@@ -62,7 +62,6 @@ function createGameRoom({ code, hostKey, hostName, io, reconnectMs }) {
         }
         if (remaining === 0) {
           this.clearTimer(true);
-          if (this.gameEngine.getState().mode === "pixel") this.gameEngine.handleAdminAction("next_image");
         }
       }, 100);
     },

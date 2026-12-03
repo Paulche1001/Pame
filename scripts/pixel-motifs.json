@@ -1,0 +1,512 @@
+{
+  "Sehenswürdigkeiten": [
+    [
+      "Brandenburger Tor",
+      "Brandenburg Gate",
+      "File:Brandenburger Tor abends.jpg"
+    ],
+    [
+      "Freiheitsstatue",
+      "Statue of Liberty",
+      "File:Front view of Statue of Liberty (cropped).jpg"
+    ],
+    [
+      "Taj Mahal",
+      "Taj Mahal",
+      "File:Taj Mahal (Edited).jpeg"
+    ],
+    [
+      "Kolosseum",
+      "Colosseum",
+      "File:Colosseo 2020.jpg"
+    ],
+    [
+      "Schiefer Turm von Pisa",
+      "Leaning Tower of Pisa",
+      "File:Campanile Dôme - Pise (IT52) - 2022-08-31 - 20.jpg"
+    ],
+    [
+      "Big Ben",
+      "Big Ben",
+      "File:Elizabeth Tower and the north front of the Palace of Westminster, London.jpg"
+    ],
+    [
+      "Opernhaus Sydney",
+      "Sydney Opera House",
+      "File:Sydney Opera House 2026.jpg"
+    ],
+    [
+      "Golden Gate Bridge",
+      "Golden Gate Bridge",
+      "File:Golden Gate Bridge as seen from Battery East.jpg"
+    ],
+    [
+      "Pyramiden von Gizeh",
+      "Giza pyramid complex",
+      "File:Pyramids of the Giza Necropolis.jpg"
+    ],
+    [
+      "Chinesische Mauer",
+      "Great Wall of China",
+      "File:The Great Wall of China at Jinshanling-edit.jpg"
+    ],
+    [
+      "Stonehenge",
+      "Stonehenge",
+      "File:Stonehenge2007 07 30.jpg"
+    ],
+    [
+      "Christusstatue in Rio",
+      "Christ the Redeemer (statue)",
+      "File:Christ the Redeemer - Cristo Redentor.jpg"
+    ],
+    [
+      "Mount Rushmore",
+      "Mount Rushmore",
+      "File:Mount Rushmore detail view (100MP).jpg"
+    ],
+    [
+      "Schloss Neuschwanstein",
+      "Neuschwanstein Castle",
+      "File:Schloss Neuschwanstein (45 mm).jpg"
+    ],
+    [
+      "Tower Bridge",
+      "Tower Bridge",
+      "File:TowerBridge.jpg"
+    ],
+    [
+      "Notre-Dame de Paris",
+      "Notre-Dame de Paris",
+      "File:Notre-Dame de Paris, 2014-03-20.jpg"
+    ],
+    [
+      "Sphinx",
+      "Great Sphinx of Giza",
+      "File:Sphinx with the third pyramid.jpg"
+    ],
+    [
+      "Triumphbogen",
+      "Arc de Triomphe",
+      "File:Arc de Triomphe - Août 2026.jpg"
+    ],
+    [
+      "Berliner Fernsehturm",
+      "Fernsehturm Berlin",
+      "File:Berliner Fernsehturm, Sicht vom Neptunbrunnen - Berlin Mitte.jpg"
+    ],
+    [
+      "Akropolis",
+      "Acropolis of Athens",
+      "File:1029 Acropolis of Athens in Greece at night Photo by Giles Laurent.jpg"
+    ]
+  ],
+  "Tiere": [
+    [
+      "Löwe",
+      "Lion",
+      "File:020 The lion king Snyggve in the Serengeti National Park Photo by Giles Laurent.jpg"
+    ],
+    [
+      "Tiger",
+      "Tiger",
+      "File:Bengal tiger (Panthera tigris tigris) female 3 crop.jpg"
+    ],
+    [
+      "Elefant",
+      "African bush elephant",
+      "File:178 Male African bush elephant in Etosha National Park Photo by Giles Laurent.jpg"
+    ],
+    [
+      "Giraffe",
+      "Giraffe",
+      "File:Three giraffes 01.jpg"
+    ],
+    [
+      "Zebra",
+      "Plains zebra",
+      "File:Equus quagga burchellii - Etosha, 2014.jpg"
+    ],
+    [
+      "Panda",
+      "Giant panda",
+      "File:Grosser Panda.JPG"
+    ],
+    [
+      "Känguru",
+      "Red kangaroo",
+      "File:Red Kangaroos at Sturt National Park NSW.jpg"
+    ],
+    [
+      "Koala",
+      "Koala",
+      "File:Koala climbing tree.jpg"
+    ],
+    [
+      "Pinguin",
+      "Emperor penguin",
+      "File:Aptenodytes forsteri -Snow Hill Island, Antarctica -adults and juvenile-8.jpg"
+    ],
+    [
+      "Delfin",
+      "Bottlenose dolphin",
+      "File:Tursiops truncatus 01.jpg"
+    ],
+    [
+      "Hai",
+      "Great white shark",
+      "File:White shark.jpg"
+    ],
+    [
+      "Schildkröte",
+      "Green sea turtle",
+      "File:Green sea turtle (Chelonia mydas) Moorea.jpg"
+    ],
+    [
+      "Krokodil",
+      "Nile crocodile",
+      "File:NileCrocodile.jpg"
+    ],
+    [
+      "Nashorn",
+      "White rhinoceros",
+      "File:109 Male White rhinoceros walking in the Kalahari Desert of Namibia Photo by Giles Laurent.jpg"
+    ],
+    [
+      "Gorilla",
+      "Western gorilla",
+      "File:Male gorilla in SF zoo.jpg"
+    ],
+    [
+      "Eichhörnchen",
+      "Red squirrel",
+      "File:Squirrel posing.jpg"
+    ],
+    [
+      "Fuchs",
+      "Red fox",
+      "File:Portrait of a red fox in Rautas fjällurskog (4×3).jpg"
+    ],
+    [
+      "Flamingo",
+      "Greater flamingo",
+      "File:010 Greater flamingos male and female in the Camargue during mating season Photo by Giles Laurent.jpg"
+    ],
+    [
+      "Pfau",
+      "Indian peafowl",
+      "File:Peacock on tree (52077240794).jpg"
+    ],
+    [
+      "Tintenfisch",
+      "Common octopus",
+      "File:Octopus2.jpg"
+    ]
+  ],
+  "Essen und Getränke": [
+    [
+      "Pizza",
+      "Pizza",
+      "File:Pizza-3007395.jpg"
+    ],
+    [
+      "Hamburger",
+      "Hamburger",
+      "File:RedDot Burger.jpg"
+    ],
+    [
+      "Sushi",
+      "Sushi",
+      "File:Sushi platter.jpg"
+    ],
+    [
+      "Spaghetti",
+      "Spaghetti",
+      "File:Шпагети.jpg"
+    ],
+    [
+      "Croissant",
+      "Croissant",
+      "File:Croissant-Petr Kratochvil.jpg"
+    ],
+    [
+      "Brezel",
+      "Pretzel",
+      "File:2014 Laugenbrezel.jpg"
+    ],
+    [
+      "Donut",
+      "Doughnut",
+      "File:Glazed-Donut.jpg"
+    ],
+    [
+      "Popcorn",
+      "Popcorn",
+      "File:Popcorn 11.jpg"
+    ],
+    [
+      "Eis",
+      "Ice cream",
+      "File:Vanilla Ice Cream Cone at Camp Manitoulin.jpg"
+    ],
+    [
+      "Wassermelone",
+      "Watermelon",
+      "File:Кавун - 20260816 121029.jpg"
+    ],
+    [
+      "Ananas",
+      "Pineapple",
+      "File:കൈതച്ചക്ക.jpg"
+    ],
+    [
+      "Erdbeere",
+      "Strawberry",
+      "File:Garden strawberry (Fragaria × ananassa) single2.jpg"
+    ],
+    [
+      "Banane",
+      "Banana",
+      "File:Cavendish banana from Maracaibo.jpg"
+    ],
+    [
+      "Brokkoli",
+      "Broccoli",
+      "File:Broccoli.jpg"
+    ],
+    [
+      "Karotte",
+      "Carrot",
+      "File:Vegetable-Carrot-Bundle-wStalks.jpg"
+    ],
+    [
+      "Spiegelei",
+      "Fried egg",
+      "File:Fried Egg 2.jpg"
+    ],
+    [
+      "Käse",
+      "Cheese",
+      "File:Somerset-Cheddar.jpg"
+    ],
+    [
+      "Pommes frites",
+      "French fries",
+      "File:French Fries.JPG"
+    ],
+    [
+      "Taco",
+      "Taco",
+      "File:001 Tacos de carnitas, carne asada y al pastor.jpg"
+    ],
+    [
+      "Pfannkuchen",
+      "Pancake",
+      "File:Foodiesfeed.com pouring-honey-on-pancakes-with-walnuts.jpg"
+    ]
+  ],
+  "Fahrzeuge": [
+    [
+      "Fahrrad",
+      "Bicycle",
+      "File:Left side of Flying Pigeon.jpg"
+    ],
+    [
+      "Motorrad",
+      "Motorcycle",
+      "File:BMW on a country road.jpg"
+    ],
+    [
+      "Sportwagen",
+      "Sports car",
+      "File:1996 Porsche 911 993 GT2 - Flickr - The Car Spy (4).jpg"
+    ],
+    [
+      "Traktor",
+      "Tractor",
+      "File:Ford 8N.jpg"
+    ],
+    [
+      "Feuerwehrauto",
+      "Fire engine",
+      "File:Dublin Fire Brigade Pump Ladder D32.jpg"
+    ],
+    [
+      "Krankenwagen",
+      "Ambulance",
+      "File:Stockholm, ambulans, 2014, 21.jpg"
+    ],
+    [
+      "Polizeiauto",
+      "Police car",
+      "File:Washington DC Metropolitan Police Department Dodge Charger No. 1605.jpg"
+    ],
+    [
+      "Bus",
+      "Bus",
+      "File:LTZ1328-19-20241030-160332.jpg"
+    ],
+    [
+      "Straßenbahn",
+      "Tram",
+      "File:Muzeum MHD, tramvaje T3 8084 a 6149, zepředu.jpg"
+    ],
+    [
+      "Dampflokomotive",
+      "Steam locomotive",
+      "File:Number 4468 Mallard in York.jpg"
+    ],
+    [
+      "ICE",
+      "Intercity Express",
+      "File:ICE 3 Oberhaider-Wald-Tunnel.jpg"
+    ],
+    [
+      "Segelboot",
+      "Sailboat",
+      "File:Sailing (32261977401).jpg"
+    ],
+    [
+      "Kreuzfahrtschiff",
+      "Cruise ship",
+      "File:Icon of the Seas Puerto Rico 2025 (cropped).jpg"
+    ],
+    [
+      "U-Boot",
+      "Submarine",
+      "File:US Navy 040730-N-1234E-002 PCU Virginia (SSN 774) returns to the General Dynamics Electric Boat shipyard.jpg"
+    ],
+    [
+      "Rakete",
+      "Space Shuttle",
+      "File:STS120LaunchHiRes-edit1.jpg"
+    ],
+    [
+      "Heißluftballon",
+      "Hot air balloon",
+      "File:2006 Ojiya balloon festival 011.jpg"
+    ],
+    [
+      "Zeppelin",
+      "Zeppelin",
+      "File:ZR3 USS Los Angeles an Kriegsschiff.jpg"
+    ],
+    [
+      "Bagger",
+      "Excavator",
+      "File:Excavator Postiguet Beach 2.jpg"
+    ],
+    [
+      "Gabelstapler",
+      "Forklift",
+      "File:Printing houses in Tehran - 11 March 2013 04.jpg"
+    ],
+    [
+      "Schneemobil",
+      "Snowmobile",
+      "File:SnowmobilesYellowstone.jpg"
+    ]
+  ],
+  "Alltagsgegenstände": [
+    [
+      "Gitarre",
+      "Acoustic guitar",
+      "File:Guitar 1.jpg"
+    ],
+    [
+      "Klavier",
+      "Piano",
+      "File:Steinway Vienna 002.JPG"
+    ],
+    [
+      "Geige",
+      "Violin",
+      "File:Violin VL100.png"
+    ],
+    [
+      "Trompete",
+      "Trumpet",
+      "File:Yamaha Trumpet YTR-8335LA crop.jpg"
+    ],
+    [
+      "Schlagzeug",
+      "Drum kit",
+      "File:N717039858 1752826 7223uu.jpg"
+    ],
+    [
+      "Kamera",
+      "Digital single-lens reflex camera",
+      "File:2017 Nikon D5300.jpg"
+    ],
+    [
+      "Fernglas",
+      "Binoculars",
+      "File:Binocular with 8x magnification and 42 mm lens diameter.jpg"
+    ],
+    [
+      "Regenschirm",
+      "Umbrella",
+      "File:M0354 000727-005 1.jpg"
+    ],
+    [
+      "Sonnenbrille",
+      "Sunglasses",
+      "File:Mezmay, Sports sunglasses, Black sunglasses, Russia.jpg"
+    ],
+    [
+      "Zahnbürste",
+      "Toothbrush",
+      "File:Toothbrush 20050716 004.jpg"
+    ],
+    [
+      "Schere",
+      "Scissors",
+      "File:Standard household scissors.jpg"
+    ],
+    [
+      "Schlüssel",
+      "Key (lock)",
+      "File:Metal brass keys.jpg"
+    ],
+    [
+      "Wecker",
+      "Alarm clock",
+      "File:2010-07-20 Black windup alarm clock face.jpg"
+    ],
+    [
+      "Telefon",
+      "Telephone",
+      "File:Telefon BW 2012-02-18 13-44-32.JPG"
+    ],
+    [
+      "Wasserkocher",
+      "Electric kettle",
+      "File:Electric kettle (LRM 20200521 132339-hdr).jpg"
+    ],
+    [
+      "Toaster",
+      "Toaster",
+      "File:Toaster.jpg"
+    ],
+    [
+      "Hammer",
+      "Hammer",
+      "File:IKEA hammer (cropped).jpg"
+    ],
+    [
+      "Fußball",
+      "Ball (association football)",
+      "File:Adidas Trionda ball.jpg"
+    ],
+    [
+      "Skateboard",
+      "Skateboard",
+      "File:1990s skateboard in Tornio 20190608 001.jpg"
+    ],
+    [
+      "Tennisschläger",
+      "Racket (sports equipment)",
+      "File:Tennis Racket and Balls.jpg"
+    ]
+  ]
+}

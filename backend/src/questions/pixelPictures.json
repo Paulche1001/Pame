@@ -2,71 +2,1199 @@
   {
     "id": 1,
     "title": "Eiffelturm",
-    "images": [
-      "/pixel/eiffelturm1.png",
-      "/pixel/eiffelturm2.png",
-      "/pixel/eiffelturm3.png",
-      "/pixel/eiffelturm4.png"
-    ]
+    "image": "/pixel/eiffelturm4.png"
   },
   {
     "id": 2,
     "title": "Igel",
-    "images": [
-      "/pixel/igel1.png",
-      "/pixel/igel2.png",
-      "/pixel/igel3.png",
-      "/pixel/igel4.png"
-    ]
+    "image": "/pixel/igel4.png"
   },
   {
     "id": 3,
     "title": "Dom",
-    "images": [
-      "/pixel/dom1.png",
-      "/pixel/dom2.png",
-      "/pixel/dom3.png",
-      "/pixel/dom4.png"
-    ]
+    "image": "/pixel/dom4.png"
   },
   {
     "id": 4,
     "title": "TVL",
-    "images": [
-      "/pixel/tvl1.png",
-      "/pixel/tvl2.png",
-      "/pixel/tvl3.png",
-      "/pixel/tvl4.png"
-    ]
+    "image": "/pixel/tvl4.png"
   },
   {
     "id": 5,
     "title": "Ureich",
-    "images": [
-      "/pixel/ureich1.png",
-      "/pixel/ureich2.png",
-      "/pixel/ureich3.png",
-      "/pixel/ureich4.png"
-    ]
+    "image": "/pixel/ureich4.png"
   },
   {
     "id": 6,
     "title": "Burger King",
-    "images": [
-      "/pixel/burgerking1.png",
-      "/pixel/burgerking2.png",
-      "/pixel/burgerking3.png",
-      "/pixel/burgerking4.png"
-    ]
+    "image": "/pixel/burgerking4.png"
   },
   {
     "id": 7,
     "title": "Helicopter",
-    "images": [
-      "/pixel/heli1.png",
-      "/pixel/heli2.png",
-      "/pixel/heli3.png",
-      "/pixel/heli4.png"
-    ]
+    "image": "/pixel/heli4.png"
+  },
+  {
+    "title": "Brandenburger Tor",
+    "image": "/pixel/commons/brandenburger-tor.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "Thomas Wolf , www.foto-tw.de",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_abends.jpg",
+      "attribution": "Thomas Wolf, www.foto-tw.de"
+    },
+    "id": 8
+  },
+  {
+    "title": "Freiheitsstatue",
+    "image": "/pixel/commons/freiheitsstatue.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "AskALotl",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Front_view_of_Statue_of_Liberty_(cropped).jpg",
+      "attribution": ""
+    },
+    "id": 9
+  },
+  {
+    "title": "Taj Mahal",
+    "image": "/pixel/commons/taj-mahal.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "Yann ; edited by Jim Carter",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_(Edited).jpeg",
+      "attribution": "This file is not in the public domain. Therefore you are requested to use the following next to the image if you reuse this file: © Yann Forget / Wikimedia Commons"
+    },
+    "id": 10
+  },
+  {
+    "title": "Kolosseum",
+    "image": "/pixel/commons/kolosseum.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "FeaturedPics",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg",
+      "attribution": ""
+    },
+    "id": 11
+  },
+  {
+    "title": "Schiefer Turm von Pisa",
+    "image": "/pixel/commons/schiefer-turm-von-pisa.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "MHoser",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Duomo_and_Tower_of_Pisa_at_sunrise.jpg",
+      "attribution": ""
+    },
+    "id": 12
+  },
+  {
+    "title": "Big Ben",
+    "image": "/pixel/commons/big-ben.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "Christian David",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster,_London.jpg",
+      "attribution": ""
+    },
+    "id": 13
+  },
+  {
+    "title": "Opernhaus Sydney",
+    "image": "/pixel/commons/opernhaus-sydney.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "BAVhah",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sydney_Opera_House_2026.jpg",
+      "attribution": ""
+    },
+    "id": 14
+  },
+  {
+    "title": "Golden Gate Bridge",
+    "image": "/pixel/commons/golden-gate-bridge.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "Frank Schulenburg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_from_Battery_East.jpg",
+      "attribution": "© Frank Schulenburg"
+    },
+    "id": 15
+  },
+  {
+    "title": "Pyramiden von Gizeh",
+    "image": "/pixel/commons/pyramiden-von-gizeh.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "KennyOMG",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pyramids_of_the_Giza_Necropolis.jpg",
+      "attribution": ""
+    },
+    "id": 16
+  },
+  {
+    "title": "Chinesische Mauer",
+    "image": "/pixel/commons/chinesische-mauer.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "Severin.stalder",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Great_Wall_of_China_at_Jinshanling-edit.jpg",
+      "attribution": "Severin.stalder"
+    },
+    "id": 17
+  },
+  {
+    "title": "Stonehenge",
+    "image": "/pixel/commons/stonehenge.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "garethwiscombe",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Stonehenge2007_07_30.jpg",
+      "attribution": ""
+    },
+    "id": 18
+  },
+  {
+    "title": "Christusstatue in Rio",
+    "image": "/pixel/commons/christusstatue-in-rio.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "Donatas Dabravolskas",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Unique_Moment_with_the_Moon_and_Christ_the_Redeemer_3.jpg",
+      "attribution": ""
+    },
+    "id": 19
+  },
+  {
+    "title": "Mount Rushmore",
+    "image": "/pixel/commons/mount-rushmore.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "Thomas Wolf , www.foto-tw.de",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mount_Rushmore_detail_view_(100MP).jpg",
+      "attribution": "Thomas Wolf, www.foto-tw.de"
+    },
+    "id": 20
+  },
+  {
+    "title": "Schloss Neuschwanstein",
+    "image": "/pixel/commons/schloss-neuschwanstein.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "AuHaidhausen",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Schloss_Neuschwanstein_(45_mm).jpg",
+      "attribution": ""
+    },
+    "id": 21
+  },
+
+  {
+    "title": "Sphinx",
+    "image": "/pixel/commons/sphinx.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "Hesham Ebaid",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sphinx_with_the_third_pyramid.jpg",
+      "attribution": ""
+    },
+    "id": 24
+  },
+  {
+    "title": "Triumphbogen",
+    "image": "/pixel/commons/triumphbogen.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "ZeusUpsistos",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Arc_de_Triomphe_-_Ao%C3%BBt_2026.jpg",
+      "attribution": ""
+    },
+    "id": 25
+  },
+  {
+    "title": "Berliner Fernsehturm",
+    "image": "/pixel/commons/berliner-fernsehturm.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "Diego Delso",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fernsehturm,_Berl%C3%ADn,_Alemania,_2016-04-21,_DD_40-42_HDR.jpg",
+      "attribution": "Diego Delso"
+    },
+    "id": 26
+  },
+  {
+    "title": "Akropolis",
+    "image": "/pixel/commons/akropolis.jpg",
+    "category": "Sehenswürdigkeiten",
+    "credit": {
+      "author": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_Giles_Laurent.jpg",
+      "attribution": ""
+    },
+    "id": 27
+  },
+  {
+    "title": "Löwe",
+    "image": "/pixel/commons/lowe.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg",
+      "attribution": "© Giles Laurent , gileslaurent.com , License CC BY-SA"
+    },
+    "id": 28
+  },
+  {
+    "title": "Tiger",
+    "image": "/pixel/commons/tiger.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg",
+      "attribution": "Charles James Sharp"
+    },
+    "id": 29
+  },
+  {
+    "title": "Elefant",
+    "image": "/pixel/commons/elefant.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg",
+      "attribution": ""
+    },
+    "id": 30
+  },
+  {
+    "title": "Giraffe",
+    "image": "/pixel/commons/giraffe.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Byrdyak",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Three_giraffes_01.jpg",
+      "attribution": ""
+    },
+    "id": 31
+  },
+  {
+    "title": "Zebra",
+    "image": "/pixel/commons/zebra.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Yathin S Krishnappa",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Equus_quagga_burchellii_-_Etosha,_2014.jpg",
+      "attribution": ""
+    },
+    "id": 32
+  },
+  {
+    "title": "Panda",
+    "image": "/pixel/commons/panda.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "J. Patrick Fischer",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Grosser_Panda.JPG",
+      "attribution": ""
+    },
+    "id": 33
+  },
+  {
+    "title": "Känguru",
+    "image": "/pixel/commons/kanguru.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "PotMart186",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Red_Kangaroos_at_Sturt_National_Park_NSW.jpg",
+      "attribution": ""
+    },
+    "id": 34
+  },
+  {
+    "title": "Koala",
+    "image": "/pixel/commons/koala.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Diliff",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg",
+      "attribution": ""
+    },
+    "id": 35
+  },
+  {
+    "title": "Pinguin",
+    "image": "/pixel/commons/pinguin.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Ian Duffy from UK",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aptenodytes_forsteri_-Snow_Hill_Island,_Antarctica_-adults_and_juvenile-8.jpg",
+      "attribution": ""
+    },
+    "id": 36
+  },
+  {
+    "title": "Delfin",
+    "image": "/pixel/commons/delfin.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "NASA",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tursiops_truncatus_01.jpg",
+      "attribution": ""
+    },
+    "id": 37
+  },
+  {
+    "title": "Hai",
+    "image": "/pixel/commons/hai.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Pterantula (Terry Goss) at en.wikipedia",
+      "license": "CC BY 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:White_shark.jpg",
+      "attribution": "Terry Goss"
+    },
+    "id": 38
+  },
+  {
+    "title": "Schildkröte",
+    "image": "/pixel/commons/schildkrote.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg",
+      "attribution": ""
+    },
+    "id": 39
+  },
+  {
+    "title": "Krokodil",
+    "image": "/pixel/commons/krokodil.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Dewet",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:NileCrocodile.jpg",
+      "attribution": ""
+    },
+    "id": 40
+  },
+
+  {
+    "title": "Gorilla",
+    "image": "/pixel/commons/gorilla.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Brocken Inaglory",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Male_gorilla_in_SF_zoo.jpg",
+      "attribution": ""
+    },
+    "id": 42
+  },
+  {
+    "title": "Eichhörnchen",
+    "image": "/pixel/commons/eichhornchen.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Peter Trimming",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Squirrel_posing.jpg",
+      "attribution": ""
+    },
+    "id": 43
+  },
+  {
+    "title": "Fuchs",
+    "image": "/pixel/commons/fuchs.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "ClaudiaTen",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Portrait_of_a_red_fox_in_Rautas_fj%C3%A4llurskog_(4%C3%973).jpg",
+      "attribution": ""
+    },
+    "id": 44
+  },
+  {
+    "title": "Flamingo",
+    "image": "/pixel/commons/flamingo.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:010_Greater_flamingos_male_and_female_in_the_Camargue_during_mating_season_Photo_by_Giles_Laurent.jpg",
+      "attribution": "© Giles Laurent , gileslaurent.com , License CC BY-SA"
+    },
+    "id": 45
+  },
+  {
+    "title": "Pfau",
+    "image": "/pixel/commons/pfau.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "Kandukuru Nagarjun from Bangalore, India",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Peacock_on_tree_(52077240794).jpg",
+      "attribution": ""
+    },
+    "id": 46
+  },
+  {
+    "title": "Tintenfisch",
+    "image": "/pixel/commons/tintenfisch.jpg",
+    "category": "Tiere",
+    "credit": {
+      "author": "albert kok",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Octopus2.jpg",
+      "attribution": ""
+    },
+    "id": 47
+  },
+  {
+    "title": "Pizza",
+    "image": "/pixel/commons/pizza.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "igorovsyannykov",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pizza-3007395.jpg",
+      "attribution": ""
+    },
+    "id": 48
+  },
+  {
+    "title": "Hamburger",
+    "image": "/pixel/commons/hamburger.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Hongreddotbrewhouse",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:RedDot_Burger.jpg",
+      "attribution": ""
+    },
+    "id": 49
+  },
+  {
+    "title": "Sushi",
+    "image": "/pixel/commons/sushi.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "chidorian from Japan",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sushi_platter.jpg",
+      "attribution": ""
+    },
+    "id": 50
+  },
+  {
+    "title": "Spaghetti",
+    "image": "/pixel/commons/spaghetti.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Nnaluci",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Spaghettoni.jpg",
+      "attribution": ""
+    },
+    "id": 51
+  },
+  {
+    "title": "Croissant",
+    "image": "/pixel/commons/croissant.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Petr Kratochvil",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Croissant-Petr_Kratochvil.jpg",
+      "attribution": ""
+    },
+    "id": 52
+  },
+  {
+    "title": "Brezel",
+    "image": "/pixel/commons/brezel.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Sundar1",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:BrezelnSalz02_(cropped).JPG",
+      "attribution": ""
+    },
+    "id": 53
+  },
+  {
+    "title": "Popcorn",
+    "image": "/pixel/commons/popcorn.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Bill Ebbesen",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Popcorn_-_Studio_-_2011.jpg",
+      "attribution": ""
+    },
+    "id": 55
+  },
+  {
+    "title": "Eis",
+    "image": "/pixel/commons/eis.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Steven Depolo",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vanilla_Ice_Cream_Cone_at_Camp_Manitoulin.jpg",
+      "attribution": ""
+    },
+    "id": 56
+  },
+
+  {
+    "title": "Ananas",
+    "image": "/pixel/commons/ananas.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Suniltg at Malayalam Wikipedia",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg",
+      "attribution": ""
+    },
+    "id": 58
+  },
+  {
+    "title": "Erdbeere",
+    "image": "/pixel/commons/erdbeere.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Ivar Leidus",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Garden_strawberry_(Fragaria_%C3%97_ananassa)_single2.jpg",
+      "attribution": ""
+    },
+    "id": 59
+  },
+
+  {
+    "title": "Brokkoli",
+    "image": "/pixel/commons/brokkoli.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "George Chernilevsky",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Romanesco_broccoli_2025_G2.jpg",
+      "attribution": ""
+    },
+    "id": 61
+  },
+  {
+    "title": "Karotte",
+    "image": "/pixel/commons/karotte.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Evan-Amos",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vegetable-Carrot-Bundle-wStalks.jpg",
+      "attribution": ""
+    },
+    "id": 62
+  },
+  {
+    "title": "Spiegelei",
+    "image": "/pixel/commons/spiegelei.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Matthew Murdoch",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fried_Egg_2.jpg",
+      "attribution": ""
+    },
+    "id": 63
+  },
+
+  {
+    "title": "Pommes frites",
+    "image": "/pixel/commons/pommes-frites.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "StockSnap",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:French_Fries.JPG",
+      "attribution": ""
+    },
+    "id": 65
+  },
+  {
+    "title": "Taco",
+    "image": "/pixel/commons/taco.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Larry Miller",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:001_Tacos_de_carnitas,_carne_asada_y_al_pastor.jpg",
+      "attribution": ""
+    },
+    "id": 66
+  },
+  {
+    "title": "Pfannkuchen",
+    "image": "/pixel/commons/pfannkuchen.jpg",
+    "category": "Essen und Getränke",
+    "credit": {
+      "author": "Mae Mu",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Foodiesfeed.com_pouring-honey-on-pancakes-with-walnuts.jpg",
+      "attribution": ""
+    },
+    "id": 67
+  },
+  {
+    "title": "Fahrrad",
+    "image": "/pixel/commons/fahrrad.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "齐健 from Peking, People's Republic of China",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Left_side_of_Flying_Pigeon.jpg",
+      "attribution": ""
+    },
+    "id": 68
+  },
+  {
+    "title": "Motorrad",
+    "image": "/pixel/commons/motorrad.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "Devanand.j",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Istockphoto-114285168-612x612.jpg",
+      "attribution": ""
+    },
+    "id": 69
+  },
+  {
+    "title": "Sportwagen",
+    "image": "/pixel/commons/sportwagen.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "The Car Spy",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:1996_Porsche_911_993_GT2_-_Flickr_-_The_Car_Spy_(4).jpg",
+      "attribution": ""
+    },
+    "id": 70
+  },
+  {
+    "title": "Feuerwehrauto",
+    "image": "/pixel/commons/feuerwehrauto.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "William Murphy",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dublin_Fire_Brigade_Pump_Ladder_D32.jpg",
+      "attribution": ""
+    },
+    "id": 72
+  },
+  {
+    "title": "Krankenwagen",
+    "image": "/pixel/commons/krankenwagen.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "AleWi",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Stockholm,_ambulans,_2014,_21.jpg",
+      "attribution": ""
+    },
+    "id": 73
+  },
+  {
+    "title": "Polizeiauto",
+    "image": "/pixel/commons/polizeiauto.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "Raymond Wambsgans",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Washington_DC_Metropolitan_Police_Department_Dodge_Charger_No._1605.jpg",
+      "attribution": ""
+    },
+    "id": 74
+  },
+  {
+    "title": "Bus",
+    "image": "/pixel/commons/bus.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "SIA321",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:LTZ1328-19-20241030-160332.jpg",
+      "attribution": ""
+    },
+    "id": 75
+  },
+  {
+    "title": "Straßenbahn",
+    "image": "/pixel/commons/strassenbahn.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "ŠJů ( cs:ŠJů )",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Muzeum_MHD,_tramvaje_T3_8084_a_6149,_zep%C5%99edu.jpg",
+      "attribution": "ŠJů, Wikimedia Commons"
+    },
+    "id": 76
+  },
+  {
+    "title": "Dampflokomotive",
+    "image": "/pixel/commons/dampflokomotive.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "PTG Dudva",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Number_4468_Mallard_in_York.jpg",
+      "attribution": ""
+    },
+    "id": 77
+  },
+  {
+    "title": "ICE",
+    "image": "/pixel/commons/ice.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "Sebastian Terfloth User:Sese_Ingolstadt",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:ICE_3_Oberhaider-Wald-Tunnel.jpg",
+      "attribution": ""
+    },
+    "id": 78
+  },
+  {
+    "title": "Segelboot",
+    "image": "/pixel/commons/segelboot.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Zoutelande_(NL),_Strand,_Blick_auf_die_Nordsee_--_2022_--_4984.jpg",
+      "attribution": "Dietmar Rabich"
+    },
+    "id": 79
+  },
+  {
+    "title": "Kreuzfahrtschiff",
+    "image": "/pixel/commons/kreuzfahrtschiff.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "Corey Seeman",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Icon_of_the_Seas_Puerto_Rico_2025_(cropped).jpg",
+      "attribution": ""
+    },
+    "id": 80
+  },
+  {
+    "title": "U-Boot",
+    "image": "/pixel/commons/u-boot.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "U.S. Navy photo by General Dynamics Electric Boat",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:US_Navy_040730-N-1234E-002_PCU_Virginia_(SSN_774)_returns_to_the_General_Dynamics_Electric_Boat_shipyard.jpg",
+      "attribution": ""
+    },
+    "id": 81
+  },
+  {
+    "title": "Rakete",
+    "image": "/pixel/commons/rakete.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "NASA; edited by jjron (tilt corrected)",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:STS120LaunchHiRes-edit1.jpg",
+      "attribution": ""
+    },
+    "id": 82
+  },
+  {
+    "title": "Heißluftballon",
+    "image": "/pixel/commons/heissluftballon.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "Kropsoq",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2006_Ojiya_balloon_festival_011.jpg",
+      "attribution": ""
+    },
+    "id": 83
+  },
+  {
+    "title": "Zeppelin",
+    "image": "/pixel/commons/zeppelin.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "USN",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:ZR3_USS_Los_Angeles_an_Kriegsschiff.jpg",
+      "attribution": ""
+    },
+    "id": 84
+  },
+  {
+    "title": "Bagger",
+    "image": "/pixel/commons/bagger.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "kallerna",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Excavator_Postiguet_Beach_2.jpg",
+      "attribution": ""
+    },
+    "id": 85
+  },
+  {
+    "title": "Gabelstapler",
+    "image": "/pixel/commons/gabelstapler.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "Hamed Malekpour",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Printing_houses_in_Tehran_-_11_March_2013_04.jpg",
+      "attribution": "Fars Media Corporation"
+    },
+    "id": 86
+  },
+  {
+    "title": "Schneemobil",
+    "image": "/pixel/commons/schneemobil.jpg",
+    "category": "Fahrzeuge",
+    "credit": {
+      "author": "(NPS Photo), uploaded by en:User:Great Scott .",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:SnowmobilesYellowstone.jpg",
+      "attribution": ""
+    },
+    "id": 87
+  },
+  {
+    "title": "Gitarre",
+    "image": "/pixel/commons/gitarre.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Wilfredor",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Man_playing_an_acoustic_brazilian_guitar_(Viol%C3%A3o)_on_Marco_Zero_Square,_Refice,_Pernambuco,_Brazil.jpg",
+      "attribution": ""
+    },
+    "id": 88
+  },
+  {
+    "title": "Klavier",
+    "image": "/pixel/commons/klavier.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Gryffindor",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Steinway_Vienna_002.JPG",
+      "attribution": ""
+    },
+    "id": 89
+  },
+  {
+    "title": "Geige",
+    "image": "/pixel/commons/geige.png",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Just plain Bill",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Violin_VL100.png",
+      "attribution": ""
+    },
+    "id": 90
+  },
+  {
+    "title": "Trompete",
+    "image": "/pixel/commons/trompete.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Yamaha Corporation",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yamaha_Trumpet_YTR-8335LA_crop.jpg",
+      "attribution": ""
+    },
+    "id": 91
+  },
+  {
+    "title": "Schlagzeug",
+    "image": "/pixel/commons/schlagzeug.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Mostafameraji",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_drum_kit_made_by_Mapex_Drums_-_Cacon_Photos-_Copyleft_-_Creative_Commons_06.jpg",
+      "attribution": ""
+    },
+    "id": 92
+  },
+  {
+    "title": "Kamera",
+    "image": "/pixel/commons/kamera.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Jacek Halicki",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2017_Nikon_D5300.jpg",
+      "attribution": ""
+    },
+    "id": 93
+  },
+  {
+    "title": "Fernglas",
+    "image": "/pixel/commons/fernglas.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Andreas Klehr",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Binocular_with_8x_magnification_and_42_mm_lens_diameter.jpg",
+      "attribution": ""
+    },
+    "id": 94
+  },
+  {
+    "title": "Regenschirm",
+    "image": "/pixel/commons/regenschirm.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "MONNIN Jacques",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:M0354_000727-005_1.jpg",
+      "attribution": ""
+    },
+    "id": 95
+  },
+  {
+    "title": "Sonnenbrille",
+    "image": "/pixel/commons/sonnenbrille.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Allef Vinicius seteales",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Allef_Vinicius_2016-10-20_(Unsplash)_(cropped).jpg",
+      "attribution": ""
+    },
+    "id": 96
+  },
+  {
+    "title": "Zahnbürste",
+    "image": "/pixel/commons/zahnburste.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Jonas Bergsten",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Toothbrush_20050716_004.jpg",
+      "attribution": ""
+    },
+    "id": 97
+  },
+  {
+    "title": "Schere",
+    "image": "/pixel/commons/schere.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Doggerelblogger",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Standard_household_scissors.jpg",
+      "attribution": ""
+    },
+    "id": 98
+  },
+  {
+    "title": "Schlüssel",
+    "image": "/pixel/commons/schlussel.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Trougnouf",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Solex_99_30_padlock_with_keys_(DSCF2659).jpg",
+      "attribution": ""
+    },
+    "id": 99
+  },
+  {
+    "title": "Wecker",
+    "image": "/pixel/commons/wecker.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Sun Ladder",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2010-07-20_Black_windup_alarm_clock_face.jpg",
+      "attribution": ""
+    },
+    "id": 100
+  },
+  {
+    "title": "Telefon",
+    "image": "/pixel/commons/telefon.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Berthold Werner",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Telefon_BW_2012-02-18_13-44-32.JPG",
+      "attribution": ""
+    },
+    "id": 101
+  },
+
+  {
+    "title": "Toaster",
+    "image": "/pixel/commons/toaster.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Photograph: SusKauz , Frankfurt am Main",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hoteltoaster_01_(sk).jpg",
+      "attribution": "Susanne Kauz"
+    },
+    "id": 103
+  },
+  {
+    "title": "Hammer",
+    "image": "/pixel/commons/hammer.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Jiří Sedláček",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:IKEA_hammer_(cropped).jpg",
+      "attribution": ""
+    },
+    "id": 104
+  },
+  {
+    "title": "Tennisschläger",
+    "image": "/pixel/commons/tennisschlager.jpg",
+    "category": "Alltagsgegenstände",
+    "credit": {
+      "author": "Vladsinger at English Wikipedia",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tennis_Racket_and_Balls.jpg",
+      "attribution": "Vladsinger at English Wikipedia"
+    },
+    "id": 107
   }
 ]

@@ -11,6 +11,7 @@
     "check": "npm test && npm --prefix frontend run lint && npm --prefix frontend run build",
     "start": "npm --prefix backend start",
     "dev": "npm --prefix frontend run dev",
-    "test:browser": "node tests/browser-smoke.cjs"
+    "test:browser": "node tests/browser-smoke.cjs",
+    "images:import": "node scripts/import-pixel-images.mjs"
   }
 }

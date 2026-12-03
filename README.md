@@ -7,13 +7,35 @@ Das gesamte Projekt liegt direkt in `party-game`: Backend, Frontend, Bilder, Fra
 ## Spielmodi
 
 - Schätzfragen
-- Pixelraten 
+- Pixelraten mit fließender Entpixelung aus einem Originalbild
 - Who Is? mit Emojis sowie Guess the Beer, jeweils mit Hinweisen und Buzzer
 - What Is? mit erfundenen Antworten und Abstimmung
 - Stadt–Land–Fluss mit eigenen Kategorien
 - Imposter mit individuellen Rollen und Abstimmungen
 - DrinkGame mit Aufgaben, Abstimmungen und Schätzfragen
 - Testchat für lokale Funktionsprüfungen
+
+## Bilder für Pixelraten
+
+Beim Auswählen von Pixelraten legt die Spielleitung die Anzahl der Bilder fest (mindestens eins, höchstens die Anzahl im Fragensatz). „Zur Vorbereitung“ zeigt allen ein separates Apfel-Beispiel, die Regeln und die Punktevergabe. Erst „Start“ durch die Spielleitung beginnt das erste Rätsel und die 30-Sekunden-Uhr. Während der Vorbereitung sind Buzzer und Auflösen gesperrt; auch Neuladen oder späteres Beitreten startet nichts. Die gewählten Motive kommen zufällig und ohne Wiederholungen innerhalb dieser Partie dran. Der Kopfbereich zeigt „Bild X von Y“; nach dem letzten Bild folgt der Punktestand.
+
+Pro Motiv wird nur ein normales Originalbild benötigt. Lege es unter `frontend/public/pixel/` ab und ergänze in `backend/src/questions/pixelPictures.json` einen Eintrag:
+
+```json
+{ "id": 8, "title": "Neues Motiv", "image": "/pixel/neues-motiv.jpg" }
+```
+
+Das Bild wird mit Canvas innerhalb von 30 Sekunden fließend von sehr pixelig zu scharf. Beim Buzzern pausiert die gemeinsame Uhr für alle. Nach „Falsch“ läuft sie mit der verbleibenden Zeit weiter; nach „Richtig“ wird das Bild sofort aufgelöst und es gibt je nach aktiver Zeit beim Buzzern 3 Punkte in den ersten 10 Sekunden, 2 Punkte ab Sekunde 10 und 1 Punkt ab Sekunde 20. Bewertungs-Pausen zählen nicht mit; eine falsche Antwort sperrt nur für dieses Bild und zieht keine Punkte ab. Nach Ablauf der Zeit bleibt das scharfe Bild stehen, bis die Spielleitung „Nächstes Bild“ wählt. „Auflösen“ erlaubt ein vorzeitiges Aufdecken. Neue Spieler und Neuladen übernehmen den aktuellen Stand. Änderungen am Fragensatz werden nach einem Backend-Neustart übernommen.
+
+Das Projekt enthält zusätzlich 100 ausgewählte Fotos aus Wikimedia Commons: je 20 Sehenswürdigkeiten, Tiere, Lebensmittel, Fahrzeuge und Alltagsgegenstände. Die sieben bisherigen Motive bleiben erhalten. Die neuen Dateien liegen unter `frontend/public/pixel/commons/`. `sources.json` dokumentiert Originalquellen, Urheber, Lizenzen, Änderungen und SHA-256-Prüfsummen. `sources.html` ist als Bildnachweisseite auf der Website erreichbar; ein dezenter Bildnachweis-Link beim Spielen verweist direkt auf die Angaben zum aktuellen Bild. Für diese Fotos gelten die jeweiligen Bildlizenzen unabhängig vom Programm-Code.
+
+Die Motivliste und die visuell ausgewählten Dateien stehen in `scripts/pixel-motifs.json`. Der Import lässt sich mit Internetzugang erneut ausführen:
+
+```sh
+npm run images:import
+```
+
+Der Import lädt Wikimedia-Vorschaubilder, prüft die Lizenzangaben und aktualisiert den Fragensatz erst nach 100 vollständigen Downloads. Vorhandene eigene Motive bleiben erhalten, importierte Einträge werden ersetzt und IDs fortlaufend vergeben. Wiederholungen verwenden einen lokalen Cache in `.test-artifacts/pixel-import/`. Diese Cache-Dateien gehören nicht ins Repository.
 
 ## Lokal starten
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import GameSymbol from "./GameSymbol";
 
-export default function GameSetupDialog({ game, onClose, onStart, disabled, children }) {
+export default function GameSetupDialog({ game, onClose, onStart, disabled, children, startLabel = "Spiel starten" }) {
   const dialog = useRef(null);
   useEffect(() => {
     const element = dialog.current;
@@ -21,7 +21,7 @@ export default function GameSetupDialog({ game, onClose, onStart, disabled, chil
         <div className="setup-dialog__body">{children}</div>
         <footer className="setup-dialog__actions">
           <button type="button" className="btn btn-quiet" onClick={onClose}>Abbrechen</button>
-          <button type="button" className="btn btn-game" onClick={onStart} disabled={disabled}>Spiel starten</button>
+          <button type="button" className="btn btn-game" onClick={onStart} disabled={disabled}>{startLabel}</button>
         </footer>
       </div>
     </dialog>

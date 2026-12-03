@@ -6,7 +6,7 @@ export default function RoundFrame({ gameState, role, children }) {
   if (!game || gameState.screen === "end") return children;
   let progress = role === "host" ? "Spielleiter" : "Du spielst mit";
   if (gameState.round && gameState.maxRounds) progress = `Runde ${gameState.round} von ${gameState.maxRounds}`;
-  else if (game.id === "pixel") progress = `Bildstufe ${Math.min((gameState.imageStep ?? 0) + 1, 4)} von 4`;
+  else if (game.id === "pixel") progress = gameState.screen === "intro" ? "Vorbereitung" : `Bild ${gameState.currentImage} von ${gameState.totalImages}${gameState.imageStep === 3 ? " · Aufgelöst" : gameState.buzzedPlayer ? " · Pausiert" : ""}`;
   else if (game.id === "whois") progress = gameState.hintStep >= 4 ? "Auflösung" : `Hinweis ${(gameState.hintStep ?? 0) + 1} von 4`;
   else if (gameState.screen === "results") progress = "Ergebnis";
   else if (gameState.screen === "selection_screen" || gameState.screen === "select") progress = "Abstimmung";

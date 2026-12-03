@@ -1,67 +1,16 @@
+import PixelImage from "../components/PixelImage";
+import PixelIntro from "../components/PixelIntro";
 
-
-export default function PixelPlayer({ gameState, socket, playerId, timer }) {
-
-
-  const { image, imageStep, buzzedPlayer, blockedPlayers } = gameState;
-
+export default function PixelPlayer({ gameState, socket, playerId }) {
+  if (gameState.screen === "intro") return <PixelIntro totalImages={gameState.totalImages} />;
+  const { image, imageStep, pixelReveal, buzzedPlayer, blockedPlayers } = gameState;
   const iAmBlocked = blockedPlayers?.includes(playerId);
-  const someoneBuzzed = !!buzzedPlayer;
   const iAmBuzzed = buzzedPlayer?.id === playerId;
-
-
-
-  const handleBuzz = () => {
-    if (iAmBlocked || someoneBuzzed) return;
-
-    socket.emit("player_action", {
-      action: "buzz",
-      playerId: playerId
-    });
-
-
-
-
-
-  };
-
-  return (
-    <div className="round-content">
-
-      {timer !== null && (
-          <p className="text-yellow-400 font-bold text-xl mb-3">
-            ⏳ Zeit: {timer}s
-          </p>
-        )}
-
-      <img alt="Verpixeltes Rätselbild" src={image} className="max-h-[50vh] w-auto rounded-xl mb-6" />
-
-      {iAmBuzzed && (
-        <p className="text-green-500 font-bold text-xl">
-          Du hast gebuzzert!
-        </p>
-      )}
-
-      {someoneBuzzed && !iAmBuzzed && (
-        <p className="text-white font-bold text-xl">
-          {buzzedPlayer.name} hat gebuzzert!
-        </p>
-      )}
-
-      {iAmBlocked && (
-        <p className="text-red-500 font-bold">
-          Du bist für dieses Bild gesperrt.
-        </p>
-      )}
-
-      {!someoneBuzzed && !iAmBlocked && imageStep < 3 && (
-        <button
-          onClick={handleBuzz}
-          className="btn btn-game"
-        >
-          BUZZ!
-        </button>
-      )}
-    </div>
-  );
+  return <div className="round-content">
+    <PixelImage src={image} reveal={pixelReveal} resolved={imageStep === 3} credit={imageStep === 3 ? gameState.imageCredit : undefined} />
+    {iAmBuzzed && <p role="status" className="text-green-400 font-bold">Du hast gebuzzert! Das Bild pausiert.</p>}
+    {buzzedPlayer && !iAmBuzzed && <p role="status">{buzzedPlayer.name} hat gebuzzert! Das Bild pausiert.</p>}
+    {iAmBlocked && <p className="text-red-300 font-bold">Du bist für dieses Bild gesperrt.</p>}
+    {!buzzedPlayer && !iAmBlocked && imageStep < 3 && <button className="btn btn-game" onClick={() => socket.emit("player_action", { action: "buzz", playerId })}>BUZZ!</button>}
+  </div>;
 }

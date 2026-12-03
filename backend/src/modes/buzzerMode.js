@@ -15,7 +15,7 @@ module.exports = class BuzzerMode {
   get currentHintStep() { return this.step; }
   get finalStep() {
     const q = this.questions[this.currentIndex];
-    return this.name === "pixel" ? (q?.images.length ?? 1) - 1 : (q?.hints.length ?? 0);
+    return this.name === "pixel" ? 3 : (q?.hints.length ?? 0);
   }
   start() { this.sendState(); }
   sendState() { this.io.emit("game_state"); }
@@ -35,7 +35,7 @@ module.exports = class BuzzerMode {
       blockedPlayers: [...this.blockedPlayers],
       title: role === "admin" || resolved ? q?.title ?? null : null,
     };
-    if (this.name === "pixel") return { ...state, imageStep: this.step, image: q?.images[this.step] ?? null };
+    if (this.name === "pixel") return { ...state, imageStep: this.step, image: q?.image ?? null, imageCredit: q?.credit ?? null };
     return { ...state, variant: this.variant, hintStep: this.step, hint: q?.hints[this.step] ?? null,
       hints: role === "admin" ? q?.hints ?? [] : q?.hints.slice(0, this.step + 1) ?? [] };
   }

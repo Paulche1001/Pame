@@ -7,6 +7,7 @@ const TestMode = require("./modes/testMode");
 const ImposterMode = require("./modes/imposterMode");
 const DrinkingMode = require("./modes/drinkingMode");
 const { publicPlayers } = require("./utils");
+const pixelPictures = require("./questions/pixelPictures.json");
 
 const estimateSets = {
   classic: require("./questions/estimateQuestions.json"),
@@ -35,7 +36,7 @@ function createGameEngine({ roomCode = null } = {}) {
     selectMode(modeName, io, options = {}) {
       const factories = {
         estimate: () => new EstimateMode(modeIO, players, { ...options, sets: estimateSets }),
-        pixel: () => new PixelMode(modeIO, players),
+        pixel: () => new PixelMode(modeIO, players, options),
         whatis: () => new WhatIsMode(modeIO, players),
         slf: () => new SLFMode(modeIO, players, options),
         test: () => new TestMode(modeIO, players),
@@ -86,6 +87,7 @@ function createGameEngine({ roomCode = null } = {}) {
       return {
         screen: "game", ...state,
         roomCode,
+        ...(viewer.role === "admin" ? { pixelImageCount: pixelPictures.length } : {}),
         gameId,
         roundKey: `${roomCode || ""}:${gameId}:${currentMode?.currentIndex ?? 0}:${currentMode?.round ?? 0}:${currentMode?.letter ?? ""}`,
         mode: state.mode ?? (state.screen === "end" || !currentMode ? null : activeModeName),

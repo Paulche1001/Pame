@@ -81,8 +81,8 @@ async function main() {
         if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
         return result.result.value;
       };
-      async function until(expression) {
-        for (let i = 0; i < 100; i++) {
+      async function until(expression, timeoutMs = 7500) {
+        for (let i = 0; i < Math.ceil(timeoutMs / 75); i++) {
           try { if (await evaluate(expression)) return; }
           catch (error) {
             if (!/Inspected target navigated or closed|Execution context was destroyed|Cannot find context with specified id/.test(error.message)) throw error;
@@ -124,6 +124,24 @@ async function main() {
       fs.writeFileSync(path.join(artifacts, name + ".png"), Buffer.from(shot.data, "base64"));
     }
     const admin = await page("/");
+    const imageChecks = await admin.evaluate(`(async () => {
+      const sources = await (await fetch('/pixel/commons/sources.json')).json();
+      const results = [];
+      let index = 0;
+      await Promise.all(Array.from({length:4}, async () => {
+        while(index < sources.length) {
+          const source = sources[index++];
+          const image = new Image();
+          await new Promise((resolve,reject) => { image.onload=resolve; image.onerror=()=>reject(Error('Cannot decode '+source.filename)); image.src='/pixel/commons/'+source.filename; });
+          results.push({filename:source.filename,width:image.naturalWidth,height:image.naturalHeight});
+          image.onload=null; image.onerror=null; image.removeAttribute('src');
+        }
+      }));
+      return results;
+    })()`);
+    assert.equal(imageChecks.length,100);
+    assert.ok(imageChecks.every(image => image.width > 0 && image.height > 0));
+    console.log("Browser smoke: all 100 imported images load and decode.");
     await admin.text("Game Night mit Pame");
     assert.equal(await admin.evaluate("document.querySelector('.settings-button').textContent.trim()"), "");
     assert.equal(await admin.evaluate("document.querySelector('.settings-button').getAttribute('aria-label')"), "Einstellungen");
@@ -329,16 +347,126 @@ async function main() {
     console.log("Browser smoke: estimate and reload passed.");
 
     await mode("Pixelraten");
-    await admin.button("Spiel starten");
-    await roundLayout(alice);
-    await roundLayout(admin);
+    await admin.input('input[type="number"]', "");
+    assert.equal(await admin.evaluate("Array.from(document.querySelectorAll('.setup-dialog button')).find(b=>b.textContent==='Zur Vorbereitung').disabled"),true);
+    await admin.input('input[type="number"]', 3);
+    await admin.button("Zur Vorbereitung");
+    for (const p of [admin,alice,bob]) await p.text("3 Bilder · 30 Sekunden pro Bild");
+    for (const p of [admin,alice]) {
+      await p.until("document.querySelector('.pixel-intro .pixel-canvas')?.dataset.revealRunning === 'false'");
+      await roundLayout(p);
+      await snapshot(p,p===admin ? "pixel-intro-host-mobile" : "pixel-intro-player-mobile");
+      await viewport(p,768,1000);
+    }
+    await viewport(admin,1440,1000);
+    await snapshot(admin,"pixel-intro-host-desktop");
+    await viewport(alice,390,844);
+    assert.equal(gameEngine.getState().screen,"intro");
+    assert.equal(gameEngine.currentMode.revealTimeout,null);
+    assert.equal(gameEngine.getState().image,null);
+    assert.equal(await alice.evaluate("Array.from(document.querySelectorAll('button')).some(b=>['Start','BUZZ!'].includes(b.textContent.trim()))"),false);
+    await send("Page.reload",{},alice.sessionId);
+    await alice.text("Der Spielleiter startet die Runde.");
+    assert.equal(gameEngine.getState().pixelReveal.elapsedMs,0,"Preparation and reload do not consume playing time");
+    await admin.button("Start");
+    for (const p of [admin,alice]) await p.until("!document.querySelector('.pixel-intro') && document.querySelector('.pixel-canvas')?.dataset.revealRunning === 'true'");
+    const importedPictures = JSON.parse(fs.readFileSync(path.resolve(__dirname,"../backend/src/questions/pixelPictures.json"),"utf8")).filter(question=>question.credit);
+    const pixelMode = gameEngine.currentMode;
+    pixelMode.pauseReveal();
+    pixelMode.questions = importedPictures.slice(0,3);
+    pixelMode.elapsedMs = 0;
+    pixelMode.resumeReveal();
+    pixelMode.sendState();
+    const creditId = path.basename(importedPictures[0].image, path.extname(importedPictures[0].image));
+    const creditHref = "/pixel/commons/sources.html#" + encodeURIComponent(creditId);
+    await admin.until(`document.querySelector('.pixel-credit a')?.getAttribute('href') === ${JSON.stringify(creditHref)}`);
+    assert.equal(await admin.evaluate("document.querySelector('.pixel-credit').textContent"),"Bildnachweis");
+    assert.equal(await admin.evaluate(`(async()=>{const html=await(await fetch('/pixel/commons/sources.html')).text();const doc=new DOMParser().parseFromString(html,'text/html');return doc.getElementById(${JSON.stringify(creditId)})?.textContent.includes(${JSON.stringify(importedPictures[0].credit.author)});})()`),true,"Compact credit link points to the current image's full attribution");
+    const pixelSignature = `(() => {
+      const canvas = document.querySelector('.pixel-canvas');
+      const context = canvas.getContext('2d');
+      const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let hash = 2166136261;
+      for (const value of data) hash = Math.imul(hash ^ value, 16777619);
+      return { width: canvas.width, height: canvas.height, hash: hash >>> 0, progress: Number(canvas.dataset.revealProgress) };
+    })()`;
+    for (const p of [admin,alice]) await p.until("document.querySelector('.pixel-canvas')?.dataset.revealRunning === 'true'");
+    assert.equal(await alice.evaluate("document.querySelector('.pixel-credit')"),null,"Player credit stays hidden while guessing");
+    const source = gameEngine.currentMode.getState().image;
+    const first = await alice.evaluate(pixelSignature);
+    await pause(600);
+    const advancing = await alice.evaluate(pixelSignature);
+    assert.ok(advancing.progress > first.progress);
+    assert.notEqual(advancing.hash,first.hash,"The image changes between animation frames");
     await alice.button("BUZZ!");
     await admin.text("Alice hat gebuzzert!");
+    for(const p of [admin,alice]) await p.until("document.querySelector('.pixel-canvas')?.dataset.revealRunning === 'false'");
+    const paused = await alice.evaluate(pixelSignature);
+    assert.deepEqual(await admin.evaluate(pixelSignature),paused,"Both roles pause at the same pixels");
+    await pause(800);
+    assert.deepEqual(await alice.evaluate(pixelSignature),paused,"Paused image does not keep changing");
+    await snapshot(alice,"pixel-paused");
+    await send("Page.reload",{},alice.sessionId);
+    await alice.until("document.querySelector('.pixel-canvas')?.dataset.revealRunning === 'false'");
+    assert.deepEqual(await alice.evaluate(pixelSignature),paused,"Reload restores the paused image exactly");
+    assert.equal(await alice.evaluate("document.querySelector('.pixel-credit')"),null,"Buzzing and reloading do not reveal the player credit");
+    await admin.button("✘ Falsch");
+    await alice.text("gesperrt");
+    await alice.until("document.querySelector('.pixel-canvas')?.dataset.revealRunning === 'true'");
+    await pause(500);
+    assert.ok((await alice.evaluate(pixelSignature)).progress > paused.progress,"Wrong answer resumes the remaining time");
+    await bob.button("BUZZ!");
+    await admin.text("Bob hat gebuzzert!");
     await admin.button("✔ Richtig");
+    await alice.until("document.querySelector('.pixel-canvas')?.dataset.revealProgress === '1'");
+    await alice.until(`document.querySelector('.pixel-credit a')?.getAttribute('href') === ${JSON.stringify(creditHref)}`);
+    assert.deepEqual(await admin.evaluate(pixelSignature),await alice.evaluate(pixelSignature));
+    const originalHash = await alice.evaluate(`(async () => {
+      const image = new Image();
+      await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = ${JSON.stringify(source)}; });
+      const current = document.querySelector('.pixel-canvas');
+      const reference = document.createElement('canvas');
+      reference.width = current.width; reference.height = current.height;
+      const context = reference.getContext('2d'); context.imageSmoothingQuality = 'high';
+      context.drawImage(image,0,0,reference.width,reference.height);
+      let hash = 2166136261;
+      for (const value of context.getImageData(0,0,reference.width,reference.height).data) hash = Math.imul(hash ^ value,16777619);
+      return hash >>> 0;
+    })()`);
+    assert.equal((await alice.evaluate(pixelSignature)).hash,originalHash,"Correct answer shows the clear original");
     await admin.button("Nächstes Bild");
+    await alice.until("document.querySelector('.pixel-canvas')?.dataset.revealRunning === 'true'");
+    const activePixelMode = gameEngine.currentMode;
+    const imageIndex = activePixelMode.currentIndex;
+    assert.equal(activePixelMode.getState().pixelReveal.durationMs,30000);
+    for(const p of [admin,alice]) await roundLayout(p);
+    const newImage = await alice.evaluate(pixelSignature);
+    assert.equal(await alice.evaluate("document.querySelector('.pixel-credit')"),null,"Next image hides the player credit again");
+    assert.ok(newImage.progress < .2,"A new image starts pixelated again");
+    await snapshot(alice,"pixel-animation-start");
+    console.log("Browser smoke: checking the full 30-second reveal.");
+    await send("Page.bringToFront", {}, alice.sessionId);
+    await alice.until("Number(document.querySelector('.pixel-canvas')?.dataset.revealProgress) >= .5",20000);
+    await snapshot(alice,"pixel-animation-15-seconds");
+    await alice.until("Number(document.querySelector('.pixel-canvas')?.dataset.revealProgress) >= .8",12000);
+    await snapshot(alice,"pixel-animation-24-seconds");
+    await alice.until("Number(document.querySelector('.pixel-canvas')?.dataset.revealProgress) >= .9",6000);
+    await snapshot(alice,"pixel-animation-27-seconds");
+    await alice.until("Number(document.querySelector('.pixel-canvas')?.dataset.revealProgress) >= 29/30",4000);
+    await snapshot(alice,"pixel-animation-29-seconds");
+    await alice.until("document.querySelector('.pixel-canvas')?.dataset.revealProgress === '1'",35000);
+    await admin.text("Aufgelöst");
+    await alice.until("document.querySelector('.pixel-credit a')?.textContent === 'Bildnachweis'");
+    assert.equal(activePixelMode.currentIndex,imageIndex,"The clear image stays until the host continues");
+    assert.equal(activePixelMode.step,3);
+    assert.equal(await alice.evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='BUZZ!')"),false);
+    await snapshot(alice,"pixel-animation-finished");
+    await admin.button("Nächstes Bild");
+    await alice.until("document.querySelector('.pixel-canvas')?.dataset.revealRunning === 'true'");
     await lobby();
+    assert.equal(activePixelMode.revealTimeout,null,"Leaving the game stops its animation timer");
 
-    console.log("Browser smoke: pixel passed.");
+    console.log("Browser smoke: pixel animation, pause/resume, reconnect and 30-second reveal passed.");
 
     await mode("Who Is?");
     await admin.input('input[type="number"]', 1);

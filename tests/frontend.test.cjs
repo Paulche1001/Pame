@@ -85,6 +85,17 @@ test("every admin/player game view renders real server states through complete p
       await render(prefix, "Player", engine.getState({ role: "player", playerId: "p0" }));
     };
     await check();
+    if (mode === "pixel") {
+      const host = await render(prefix, "Admin", engine.getState({ role: "admin" }));
+      const player = await render(prefix, "Player", engine.getState({ role: "player", playerId: "p0" }));
+      assert.ok(host.includes(">Start</button>"));
+      assert.ok(player.includes("example-apple.svg"));
+      assert.ok(player.includes("3 Punkte"));
+      assert.ok(!player.includes(">Start</button>"));
+      assert.ok(!player.includes(">BUZZ!</button>"));
+      engine.handleAdminAction("start_pixel");
+      await check();
+    }
     if (mode === "estimate") {
       engine.handlePlayerAction({ id: "s0" }, { action: "answer", value: 0 });
       engine.handleAdminAction({ action: "reveal" });

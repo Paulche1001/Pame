@@ -2,6 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createHash } = require("node:crypto");
 const { createGameEngine } = require("../backend/src/gameEngine");
 
 function fixture() {
@@ -13,7 +14,11 @@ function fixture() {
   const players = ["Alice", "Bob", "Chris"].map((name, i) => ({ id: `p${i}`, socketId: `s${i}`, name, points: 0, playerToken: "private-token" }));
   const engine = createGameEngine();
   engine.setPlayers(players);
-  const select = (mode, options = {}) => engine.selectMode(mode, io, { adminName: "Host", ...options });
+  const select = (mode, options = {}, startPixel = true) => {
+    const selected = engine.selectMode(mode, io, { adminName: "Host", ...options });
+    if (selected && mode === "pixel" && startPixel) engine.handleAdminAction("start_pixel");
+    return selected;
+  };
   const action = (index, payload) => engine.handlePlayerAction({ id: `s${index}` }, payload);
   return { engine, players, events, select, action };
 }
@@ -102,12 +107,188 @@ for (const modeName of ["pixel", "whois_emojis", "guessthebeer"]) {
     f.engine.handleAdminAction(next);
     assert.equal(mode.blockedPlayers.size, 0);
     let limit = 100;
-    while (f.engine.getState().screen !== "end" && limit--) f.engine.handleAdminAction(next);
+    while (f.engine.getState().screen !== "end" && limit--) {
+      if (modeName === "pixel") f.engine.handleAdminAction("reveal_image");
+      f.engine.handleAdminAction(next);
+    }
     assert.ok(limit > 0);
     assert.doesNotThrow(() => f.engine.handleAdminAction(next));
     assert.doesNotThrow(() => f.action(0, { action: "buzz" }));
   });
 }
+
+test("pixel: preparation hides the first image, ignores game actions and waits for an explicit start", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const f = fixture();
+  t.after(() => f.engine.disposeMode());
+  f.select("pixel", { questionCount: 3 }, false);
+  const mode = f.engine.currentMode;
+  assert.equal(mode.revealTimeout, null);
+  for (const role of ["admin", "player"]) {
+    const state = f.engine.getState({ role });
+    assert.equal(state.screen, "intro");
+    assert.equal(state.image, null);
+    assert.equal(state.title, null);
+    assert.equal(state.imageCredit, null);
+    assert.equal(state.totalImages, 3);
+    assert.equal(state.currentImage, 0);
+  }
+  t.mock.timers.tick(300000);
+  f.action(0, { action: "buzz" });
+  for (const action of ["correct", "wrong", "next_image", "reveal_image"]) f.engine.handleAdminAction(action);
+  assert.equal(mode.currentIndex, 0);
+  assert.equal(mode.buzzedPlayer, null);
+  assert.deepEqual(mode.getState().pixelReveal, { durationMs: 30000, elapsedMs: 0, running: false });
+  f.engine.handleAdminAction("start_pixel");
+  assert.equal(mode.getState().screen, "question");
+  assert.equal(mode.getState().currentImage, 1);
+  t.mock.timers.tick(1500);
+  f.engine.handleAdminAction("start_pixel");
+  assert.equal(mode.getState().pixelReveal.elapsedMs, 1500, "Repeated start does not reset the round");
+  f.action(0, { action: "buzz" });
+  f.engine.handleAdminAction("correct");
+  f.engine.handleAdminAction("next_image");
+  assert.equal(mode.getState().currentImage, 2);
+  t.mock.timers.tick(30000);
+  f.engine.handleAdminAction("next_image");
+  assert.equal(mode.getState().currentImage, 3);
+  t.mock.timers.tick(30000);
+  f.engine.handleAdminAction("next_image");
+  assert.equal(mode.getState().screen, "end");
+  assert.equal(mode.revealTimeout, null);
+  assert.equal(f.players[0].points, 3);
+});
+
+test("pixel: image counts follow the selection and are bounded by the available question bank", () => {
+  const f = fixture();
+  const available = require("../backend/src/questions/pixelPictures.json").length;
+  assert.equal(f.engine.getState({ role: "admin" }).pixelImageCount, available);
+  assert.equal(f.engine.getState({ role: "player" }).pixelImageCount, undefined);
+  for (const [count, expected] of [[1, 1], [3, 3], [available, available], [999999, available], [0, 1], ["bad", 5]]) {
+    f.select("pixel", { questionCount: count }, false);
+    assert.equal(f.engine.currentMode.questions.length, expected);
+    assert.equal(f.engine.getState().totalImages, expected);
+    assert.equal(new Set(f.engine.currentMode.questions.map(question => question.id)).size, expected);
+  }
+  f.engine.disposeMode();
+});
+
+test("pixel: 30-second reveal pauses on buzz, resumes after wrong answers and resolves exactly once", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const f = fixture();
+  t.after(() => f.engine.disposeMode());
+  f.select("pixel");
+  const mode = f.engine.currentMode;
+  const original = mode.questions[0].image;
+  assert.equal(typeof original, "string");
+  assert.deepEqual(mode.getState().pixelReveal, { durationMs: 30000, elapsedMs: 0, running: true });
+  t.mock.timers.tick(7500);
+  assert.equal(mode.getState().image, original);
+  assert.equal(mode.getState().pixelReveal.elapsedMs, 7500);
+  assert.equal(mode.getState({ role: "player" }).title, null);
+  f.action(0, { action: "buzz" });
+  const paused = mode.getState().pixelReveal;
+  assert.equal(paused.running, false);
+  t.mock.timers.tick(40000);
+  assert.deepEqual(mode.getState().pixelReveal, paused);
+  f.action(1, { action: "buzz" });
+  assert.equal(mode.buzzedPlayer.id, "p0");
+  f.engine.handleAdminAction("wrong");
+  assert.equal(mode.getState().pixelReveal.running, true);
+  t.mock.timers.tick(1000);
+  assert.equal(mode.getState().pixelReveal.elapsedMs, 8500);
+  f.action(0, { action: "buzz" });
+  assert.equal(mode.buzzedPlayer, null, "Blocked player cannot pause the reveal again");
+  f.action(1, { action: "buzz" });
+  f.engine.handleAdminAction("correct");
+  f.engine.handleAdminAction("correct");
+  assert.equal(f.players[1].points, 3);
+  assert.deepEqual(mode.getState().pixelReveal, { durationMs: 30000, elapsedMs: 30000, running: false });
+  t.mock.timers.tick(60000);
+  assert.equal(mode.currentIndex, 0);
+  f.engine.handleAdminAction("next_image");
+  assert.equal(mode.currentIndex, 1);
+  assert.equal(mode.blockedPlayers.size, 0);
+  t.mock.timers.tick(29999);
+  assert.equal(mode.getState({ role: "player" }).title, null);
+  t.mock.timers.tick(1);
+  assert.equal(mode.step, 3);
+  assert.ok(mode.getState({ role: "player" }).title);
+  f.action(0, { action: "buzz" });
+  assert.equal(mode.buzzedPlayer, null);
+});
+
+test("pixel: 3/2/1 scoring follows buzz time at both boundaries and ignores the judging pause", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  for (const [elapsedMs, expected] of [[0, 3], [9999, 3], [10000, 2], [19999, 2], [20000, 1], [29999, 1]]) {
+    const f = fixture();
+    f.select("pixel");
+    t.mock.timers.tick(elapsedMs);
+    f.action(0, { action: "buzz" });
+    t.mock.timers.tick(45000);
+    f.engine.handleAdminAction("correct");
+    f.engine.handleAdminAction("correct");
+    assert.equal(f.players[0].points, expected, `Buzz after ${elapsedMs}ms`);
+    assert.equal(f.engine.getState().imageStep, 3);
+    f.engine.disposeMode();
+  }
+});
+
+test("pixel: wrong answers preserve scores, resumed time determines points and each new image resets the clock", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const f = fixture();
+  t.after(() => f.engine.disposeMode());
+  f.select("pixel");
+  t.mock.timers.tick(9000);
+  f.action(0, { action: "buzz" });
+  t.mock.timers.tick(20000);
+  f.engine.handleAdminAction("wrong");
+  assert.equal(f.players[0].points, 0);
+  t.mock.timers.tick(1001);
+  f.action(1, { action: "buzz" });
+  t.mock.timers.tick(30000);
+  f.engine.handleAdminAction("correct");
+  assert.equal(f.players[1].points, 2);
+  f.engine.handleAdminAction("next_image");
+  f.action(1, { action: "buzz" });
+  f.engine.handleAdminAction("correct");
+  assert.equal(f.players[1].points, 5);
+  f.engine.handleAdminAction("next_image");
+  t.mock.timers.tick(30000);
+  f.action(1, { action: "buzz" });
+  f.engine.handleAdminAction("correct");
+  assert.equal(f.players[1].points, 5, "Expired image cannot award points");
+  f.engine.handleAdminAction("next_image");
+  f.engine.handleAdminAction("reveal_image");
+  f.engine.handleAdminAction("correct");
+  assert.equal(f.players[1].points, 5, "Manual reveal cannot award points");
+});
+
+test("pixel: removing the buzzed player resumes; leaving or replacing the mode cancels its animation", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const f = fixture();
+  t.after(() => f.engine.disposeMode());
+  f.select("pixel");
+  const mode = f.engine.currentMode;
+  t.mock.timers.tick(3000);
+  f.action(0, { action: "buzz" });
+  f.engine.setPlayers(f.players.slice(1));
+  assert.equal(mode.getState().pixelReveal.running, true);
+  t.mock.timers.tick(1000);
+  assert.equal(mode.getState().pixelReveal.elapsedMs, 4000);
+  f.select("estimate");
+  assert.equal(mode.revealTimeout, null);
+  const eventCount = f.events.length;
+  t.mock.timers.tick(60000);
+  assert.equal(f.events.length, eventCount);
+  assert.equal(f.engine.getState().mode, "estimate");
+  f.select("pixel");
+  const nextMode = f.engine.currentMode;
+  f.engine.handleAdminAction("lobby");
+  assert.equal(nextMode.revealTimeout, null);
+  t.mock.timers.tick(30000);
+  assert.equal(f.engine.getState().screen, "lobby");
+});
 
 test("WhatIs: opaque options hide authors/solution, voting closes on reveal, original 2/1 scoring", () => {
   const f = fixture();
@@ -250,7 +431,38 @@ test("question JSON and all pixel assets are valid", () => {
     const data = JSON.parse(fs.readFileSync(path.join(base, filename), "utf8"));
     assert.ok(Array.isArray(data) && data.length, filename);
     if (filename.startsWith("estimate")) for (const q of data) assert.ok(typeof q.question === "string" && Number.isFinite(q.answer), filename);
-    if (filename === "pixelPictures.json") for (const q of data) for (const image of q.images) assert.ok(fs.existsSync(path.resolve(__dirname, "../frontend/public" + image)), image);
+    if (filename === "pixelPictures.json") for (const q of data) {
+      assert.equal(typeof q.image, "string");
+      assert.ok(fs.existsSync(path.resolve(__dirname, "../frontend/public" + q.image)), q.image);
+    }
     if (["whoIsQuestionsEmojis.json", "guessTheBeer.json"].includes(filename)) for (const q of data) assert.equal(q.hints.length, 4);
   }
+});
+
+test("public pixel pack has 100 distinct licensed images, category balance and intact downloads", () => {
+  const base = path.resolve(__dirname, "../frontend/public/pixel/commons");
+  const sources = JSON.parse(fs.readFileSync(path.join(base, "sources.json"), "utf8"));
+  const questions = require("../backend/src/questions/pixelPictures.json");
+  const imported = questions.filter(question => question.image.startsWith("/pixel/commons/"));
+  assert.equal(sources.length, 100);
+  assert.equal(imported.length, 100);
+  assert.equal(new Set(sources.map(source => source.filename)).size, 100);
+  assert.equal(new Set(sources.map(source => source.sourceUrl)).size, 100);
+  const counts = new Map();
+  for (const source of sources) {
+    const bytes = fs.readFileSync(path.join(base, source.filename));
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), source.sha256, source.filename);
+    assert.ok(source.author.length > 0);
+    assert.match(source.license, /^(CC BY|CC0|Public domain)/);
+    assert.match(source.licenseUrl, /^https:\/\//);
+    assert.match(source.sourceUrl, /^https:\/\/commons\.wikimedia\.org\//);
+    const question = imported.find(question => question.image === "/pixel/commons/" + source.filename);
+    assert.equal(question.credit.author, source.author);
+    assert.equal(question.credit.licenseUrl, source.licenseUrl);
+    assert.equal(question.credit.sourceUrl, source.sourceUrl);
+    counts.set(source.category, (counts.get(source.category) || 0) + 1);
+  }
+  assert.equal(counts.size, 5);
+  assert.ok([...counts.values()].every(count => count === 20));
+  assert.ok(fs.existsSync(path.join(base, "sources.html")));
 });

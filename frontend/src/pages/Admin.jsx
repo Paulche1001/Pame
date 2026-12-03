@@ -52,6 +52,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
   const [modeSetup, setModeSetup] = useState(null);
 
   const [questionCount, setQuestionCount] = useState(5);
+  const [pixelCount, setPixelCount] = useState(5);
   const [whoisVariant, setWhoisVariant] = useState("whois_emojis");
 
   const [estimateSet, setEstimateSet] = useState("classic");
@@ -118,6 +119,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
     setModeSetup(game);
     if (game.id === "estimate") { setEstimateSet("classic"); setEstimateCount(10); }
     if (game.id === "whois") { setWhoisVariant("whois_emojis"); setQuestionCount(5); }
+    if (game.id === "pixel") setPixelCount(Math.min(5, gameState?.pixelImageCount ?? 5));
     if (game.id === "slf") { setSlfCats(["Stadt", "Land", "Fluss"]); setSlfCatInput(""); setSlfRounds(5); }
     if (game.id === "imposter") setImposterCount(1);
   };
@@ -131,6 +133,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
     const id = modeSetup.id;
     const settings = {
       estimate: { modeName: "estimate", options: { questionCount: estimateCount, setKey: estimateSet } },
+      pixel: { modeName: "pixel", options: { questionCount: pixelCount } },
       whois: { modeName: whoisVariant, options: { questionCount } },
       slf: { modeName: "slf", options: { categories: slfCats, rounds: slfRounds, graceSeconds: 5 } },
       imposter: { modeName: "imposter", options: { imposterCount, adminName: String(adminName).trim() } },
@@ -140,6 +143,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
     setModeSetup(null);
   };
   const startDisabled = !connected || !authorized
+    || (modeSetup?.id === "pixel" && (!Number.isInteger(pixelCount) || pixelCount < 1 || pixelCount > (gameState?.pixelImageCount ?? 0)))
     || (modeSetup?.id === "slf" && slfCats.length === 0)
     || (modeSetup?.id === "imposter" && (players.length < 2 || !String(adminName || "").trim()))
     || (modeSetup?.id === "drinking" && !String(adminName || "").trim());
@@ -185,7 +189,11 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
           </fieldset>
         </div>
         {modeSetup && (
-          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled}>
+          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={modeSetup.id === "pixel" ? "Zur Vorbereitung" : undefined}>
+            {modeSetup.id === "pixel" && <>
+              <label className="field">Anzahl der Bilder<input type="number" min={1} max={gameState?.pixelImageCount} step={1} value={pixelCount} onChange={event => setPixelCount(event.target.value === "" ? "" : Number(event.target.value))} /></label>
+              <p className="muted">Danach sehen alle das Beispiel und die Regeln. Du startest die Runde, sobald ihr bereit seid.</p>
+            </>}
             {modeSetup.id === "estimate" && <>
               <label className="field">Fragenset<select value={estimateSet} onChange={event => setEstimateSet(event.target.value)}><option value="classic">Klassisch</option><option value="traben_trabach">Traben-Trarbach</option><option value="eigene">Selbst erstellt</option></select></label>
               <label className="field">Anzahl der Fragen<input type="number" min={1} max={50} value={estimateCount} onChange={event => setEstimateCount(Number(event.target.value))} /></label>
@@ -206,7 +214,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
               {players.length < 2 && <p className="muted">Für Imposter müssen mindestens zwei Spieler beitreten.</p>}
             </>}
             {modeSetup.id === "drinking" && <label className="field">Maximale Schlücke<input type="number" min={1} max={5} value={schlueckeCount} onChange={event => setSchlueckeCount(Math.min(5, Math.max(1, Number(event.target.value))))} /></label>}
-            {["pixel", "whatis", "test"].includes(modeSetup.id) && <p className="muted">Alles bereit. Starte, sobald eure Gruppe dabei ist.</p>}
+            {["whatis", "test"].includes(modeSetup.id) && <p className="muted">Alles bereit. Starte, sobald eure Gruppe dabei ist.</p>}
           </GameSetupDialog>
         )}
       </>

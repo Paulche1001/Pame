@@ -43,10 +43,48 @@ async function fixture(t, options) {
   async function select(modeName, options = {}) {
     const state = waitFor(admin, "admin_state", s => s.mode === (modeName.startsWith("whois") || modeName === "guessthebeer" ? "whois" : modeName));
     admin.emit("admin_select_mode", { modeName, options: { adminName: "Host", ...options } });
-    return state;
+    const selected = await state;
+    if (modeName !== "pixel") return selected;
+    const started = waitFor(admin, "admin_state", s => s.mode === "pixel" && s.screen === "question");
+    admin.emit("admin_action", "start_pixel");
+    return started;
   }
   return { ...game, gameEngine, roomCode, hostKey, url, connect, join, select, admin };
 }
+
+test("pixel: real sockets restore preparation for late joiners and only the host can start", async t => {
+  const f = await fixture(t);
+  const alice = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  let changed = waitFor(f.admin, "admin_state", s => s.mode === "pixel" && s.screen === "intro");
+  f.admin.emit("admin_select_mode", { modeName: "pixel", options: { questionCount: 2 } });
+  const intro = await changed;
+  assert.equal(intro.totalImages, 2);
+  assert.equal(intro.image, null);
+  const bob = await f.connect();
+  changed = waitFor(bob, "game_state", s => s.screen === "intro");
+  await f.join(bob, "bob", "Bob");
+  assert.equal((await changed).image, null);
+  const resumedHost = await f.connect();
+  changed = waitFor(resumedHost, "admin_state", s => s.screen === "intro");
+  await resumedHost.timeout(2000).emitWithAck("admin_join", { roomCode: f.roomCode, hostKey: f.hostKey });
+  assert.equal((await changed).totalImages, 2);
+  alice.emit("admin_action", "start_pixel");
+  alice.emit("player_action", { action: "start_pixel" });
+  alice.emit("player_action", { action: "buzz" });
+  alice.emit("admin_action", "reveal_image");
+  // An acknowledged event on the same socket confirms the preceding actions were processed.
+  assert.equal((await f.join(alice, "alice", "Alice")).success, true);
+  assert.equal(f.gameEngine.getState().screen, "intro");
+  assert.equal(f.gameEngine.currentMode.revealTimeout, null);
+  changed = waitFor(bob, "game_state", s => s.screen === "question");
+  resumedHost.emit("admin_action", "start_pixel");
+  const started = await changed;
+  assert.equal(started.currentImage, 1);
+  assert.equal(started.totalImages, 2);
+  assert.equal(started.pixelReveal.running, true);
+  assert.equal(started.title, null);
+});
 
 test("host names are validated, reserved per room, restored and reused by participating modes", async t => {
   const f = await fixture(t, { hostName: "  Host  " });
@@ -194,28 +232,51 @@ test("real sockets: leave, kick, expiry and late admin sync", async t => {
   assert.equal(f.gameEngine.currentMode.players.length, 0);
 });
 
-test("real sockets: pixel timer advances exactly once, stops on buzz and cancels on mode switch", async t => {
+test("real sockets: pixel reveal pauses for everyone, restores on reconnect and resumes after wrong answers", async t => {
   const f = await fixture(t);
   const alice = await f.connect();
   await f.join(alice, "alice", "Alice");
   await f.select("pixel");
-  let state = waitFor(f.admin, "admin_state", s => s.imageStep === 1);
-  f.admin.emit("admin_start_timer", 1);
-  await state;
-  assert.equal(f.gameEngine.currentMode.step, 1);
-  const stopped = waitFor(alice, "timer_done");
-  f.admin.emit("admin_start_timer", 1);
-  state = waitFor(f.admin, "admin_state", s => s.buzzedPlayer?.id === "alice");
+  await new Promise(resolve => setTimeout(resolve, 100));
+  let state = waitFor(f.admin, "admin_state", s => s.buzzedPlayer?.id === "alice");
   alice.emit("player_action", { action: "buzz" });
-  await state;
-  await stopped;
-  await new Promise(resolve => setTimeout(resolve, 1100));
-  assert.equal(f.gameEngine.currentMode.step, 1);
-  f.admin.emit("admin_start_timer", 1);
+  const paused = (await state).pixelReveal;
+  assert.equal(paused.running, false);
+  assert.ok(paused.elapsedMs >= 100);
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.deepEqual(f.gameEngine.getState().pixelReveal, paused);
+  const otherAdmin = await f.connect();
+  state = waitFor(otherAdmin, "admin_state", s => s.mode === "pixel");
+  await otherAdmin.timeout(2000).emitWithAck("admin_join", { roomCode: f.roomCode, hostKey: f.hostKey });
+  assert.deepEqual((await state).pixelReveal, paused);
+  state = waitFor(f.admin, "admin_state", s => s.pixelReveal?.running);
+  f.admin.emit("admin_action", "wrong");
+  assert.ok((await state).blockedPlayers.includes("alice"));
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.ok(f.gameEngine.getState().pixelReveal.elapsedMs > paused.elapsedMs);
+  const oldMode = f.gameEngine.currentMode;
   await f.select("estimate");
-  await new Promise(resolve => setTimeout(resolve, 1100));
+  assert.equal(oldMode.revealTimeout, null);
   assert.equal(f.gameEngine.getState().mode, "estimate");
   assert.equal(f.gameEngine.currentMode.currentIndex, 0);
+});
+
+test("real sockets: pixel awards time-based points on the server and broadcasts the score", async t => {
+  const f = await fixture(t);
+  const alice = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  await f.select("pixel");
+  const mode = f.gameEngine.currentMode;
+  mode.pauseReveal();
+  mode.elapsedMs = 15000;
+  mode.resumeReveal();
+  const buzz = waitFor(f.admin, "admin_state", state => state.buzzedPlayer?.id === "alice");
+  alice.emit("player_action", { action: "buzz", points: 100, elapsedMs: 0 });
+  await buzz;
+  const result = waitFor(alice, "game_state", state => state.imageStep === 3);
+  f.admin.emit("admin_action", "correct");
+  assert.equal((await result).players.find(player => player.id === "alice").points, 2);
+  assert.equal(f.gameEngine.getState().players.find(player => player.id === "alice").points, 2);
 });
 
 test("two groups have separate modes, identities, points, timers, leaderboards and broadcasts", async t => {
@@ -238,6 +299,9 @@ test("two groups have separate modes, identities, points, timers, leaderboards a
   await f.select("estimate");
   let changed = waitFor(adminB, "admin_state", state => state.mode === "pixel");
   adminB.emit("admin_select_mode", { modeName: "pixel", roomCode: f.roomCode });
+  await changed;
+  changed = waitFor(adminB, "admin_state", state => state.mode === "pixel" && state.screen === "question");
+  adminB.emit("admin_action", "start_pixel");
   await changed;
   assert.equal(f.gameEngine.getState().mode, "estimate");
   assert.equal(engineB.getState().mode, "pixel");
