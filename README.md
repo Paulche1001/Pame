@@ -72,27 +72,20 @@ Der Raumcode und der Beitrittslink sind für Spieler bestimmt. Zum Verwalten ben
 
 Die Räume laufen gemeinsam in einer Node.js-Serverinstanz und liegen im Arbeitsspeicher. Ein Serverneustart setzt alle Räume und Punkte zurück. Reconnects innerhalb von fünf Sekunden erhalten den Spieler. Räume ohne verbundene Spieler oder Spielleitung werden nach 30 Minuten mit ihren Timern entfernt. Gleichzeitig können bis zu 100 Räume bestehen.
 
-## Server und Admin-Schlüssel
+## Server und Spielleiter-Schlüssel
 
-Für private lokale Runden können Räume ohne Server-Schlüssel erstellt werden. Soll der Server öffentlich erreichbar sein, einen langen zufälligen `ADMIN_TOKEN` setzen. Dieser Server-Schlüssel erlaubt das **Erstellen neuer Räume**. Er muss mindestens 16 Zeichen haben. Im Produktionsmodus startet der Server ohne diesen Schlüssel nicht.
+Jeder kann auf `/admin` mit seinem Namen einen neuen Raum erstellen, auch auf einem öffentlichen Server mit `NODE_ENV=production`. Dafür ist kein Login und kein Server-Schlüssel nötig. Ein früher gesetzter `ADMIN_TOKEN` wird nicht mehr verwendet und kann aus Coolify beziehungsweise der lokalen Konfiguration entfernt werden.
 
-`backend/.env.example` als `backend/.env` kopieren. Diese lokale Datei wird beim normalen Start eingelesen und ist durch `.gitignore` ausgeschlossen. Einen Schlüssel beispielsweise so erzeugen:
+Jeder Raum erhält automatisch einen eigenen Spielleiter-Schlüssel. Er wird in der Browsersitzung gespeichert und schützt das Verwalten dieses Raums. Zum Wiederöffnen auf einem anderen Gerät werden Raumcode und dieser Schlüssel benötigt. Spieler treten nur mit Raumcode und Namen bei. Das Limit von 100 Räumen und das automatische Entfernen leerer Räume bleiben bestehen.
 
-```sh
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-```
-
-Die erzeugte Zeichenfolge ausschließlich in der lokalen Backend-Konfiguration oder den Umgebungsvariablen des Hosters speichern:
+Für lokale Einstellungen kann `backend/.env.example` als `backend/.env` kopiert werden. Diese lokale Datei wird beim normalen Start eingelesen und ist durch `.gitignore` ausgeschlossen. Bei Coolify die Backend-Werte direkt als Umgebungsvariablen hinterlegen:
 
 ```dotenv
-ADMIN_TOKEN=HIER_DEN_ERZEUGTEN_SCHLUESSEL_EINTRAGEN
 PORT=3001
 NODE_ENV=production
 ```
 
-Auf `/admin` wird bei konfiguriertem `ADMIN_TOKEN` der Server-Schlüssel zum Erstellen eines Raums abgefragt. Zum Wiederöffnen eines bestehenden Raums reicht dessen eigener Spielleiter-Schlüssel. Spieler benötigen nur den Raumcode. Öffentliches Hosting sollte HTTPS verwenden. Den Server-Schlüssel nicht mit `VITE_` benennen oder in Frontend-Dateien eintragen: Frontend-Variablen sind für Besucher sichtbar.
-
-`GET /health` liefert den Serverstatus. Für getrenntes Frontend-/Backend-Hosting `frontend/.env.production.example` als lokale `frontend/.env.production` kopieren und `VITE_SERVER_URL` auf die eigene HTTPS-Backend-Adresse setzen. Lokal ist die Variable optional; ohne sie wird der aktuelle Host auf Port 3001 verwendet.
+`GET /health` liefert den Serverstatus. Öffentliches Hosting sollte HTTPS verwenden. Für getrenntes Frontend-/Backend-Hosting `VITE_SERVER_URL` beim Frontend-Build auf die eigene HTTPS-Backend-Adresse setzen; `frontend/.env.production.example` zeigt das Format. Lokal ist die Variable optional; ohne sie wird der aktuelle Host auf Port 3001 verwendet. Ohne explizite URL verwendet der Produktions-Build dieselbe Domain wie das Frontend; dann muss der Proxy `/socket.io/` an das Backend weiterleiten.
 
 ## Build und Tests
 
@@ -110,7 +103,7 @@ npm run test:browser
 
 Der Browserdurchlauf prüft außerdem den Einladungslink, Formularfehler, Layouts von 320 bis 1440 Pixeln, Tablet-Hoch- und Querformat, lange Fragen und Namen sowie die Lobby mit 20 Spielern. Er kontrolliert horizontales Scrollen, wichtige Touch-Ziele und sichtbaren Tastaturfokus. Eine kleinere Fensterhöhe simuliert den verfügbaren Platz bei geöffneter Bildschirmtastatur; eine echte Mobilgerät-Tastatur wird damit nicht getestet.
 
-Optional den Browserpfad über `BROWSER_BIN` festlegen. Zum Prüfen des geschützten Adminzugangs kann `SMOKE_ADMIN_TOKEN` auf einen Testschlüssel mit mindestens 16 Zeichen gesetzt werden. Browserprofile und Screenshots landen ausschließlich in `.test-artifacts` und gehören nicht ins öffentliche Repository.
+Optional den Browserpfad über `BROWSER_BIN` festlegen. Der Browserdurchlauf erstellt Räume ohne Server-Schlüssel und prüft das Wiederöffnen über den jeweiligen Spielleiter-Schlüssel. Browserprofile und Screenshots landen ausschließlich in `.test-artifacts` und gehören nicht ins öffentliche Repository.
 
 Firebase-Hosting ist optional. `frontend/firebase.json` enthält die SPA-Weiterleitung. Wer Firebase nutzt, kopiert `frontend/.firebaserc.example` nach `frontend/.firebaserc` und trägt die eigene Projekt-ID ein. Eine bestehende Hosting-Zuordnung wird nicht mitgeliefert.
 

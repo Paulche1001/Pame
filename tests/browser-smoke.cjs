@@ -20,7 +20,7 @@ async function main() {
   const artifacts = path.resolve(__dirname, "../.test-artifacts");
   const profile = path.join(artifacts, `browser-profile-${Date.now()}`);
   fs.mkdirSync(profile, { recursive: true });
-  const game = createGameServer({ adminToken: process.env.SMOKE_ADMIN_TOKEN || "" });
+  const game = createGameServer();
   let vite, browser, ws;
   const errors = [];
   const guests = [];
@@ -170,9 +170,7 @@ async function main() {
     assert.equal(await admin.evaluate("location.pathname"), "/");
     assert.equal(await admin.evaluate("sessionStorage.getItem('pameActiveHostRoom')"), null);
     await admin.evaluate("document.querySelector('a[aria-label=\"Raum erstellen\"]').click()");
-    if (process.env.SMOKE_ADMIN_TOKEN) {
-      await admin.input('input[aria-label="Server-Schlüssel"]', process.env.SMOKE_ADMIN_TOKEN);
-    }
+    assert.equal(await admin.evaluate("document.querySelector('input[aria-label=\"Server-Schlüssel\"]')"),null,"Anyone can create a room without a server key");
     const hostName = "SpielleitungMitEinemSehrLangenNamen1234567".slice(0, 40);
     await admin.input('input[aria-label="Name der Spielleitung"]', hostName);
     await admin.button("Raum erstellen");
@@ -260,7 +258,6 @@ async function main() {
 
 
     const adminB = await page("/admin");
-    if (process.env.SMOKE_ADMIN_TOKEN) await adminB.input('input[aria-label="Server-Schlüssel"]', process.env.SMOKE_ADMIN_TOKEN);
     await adminB.input('input[aria-label="Name der Spielleitung"]', "Host B");
     await adminB.button("Raum erstellen");
     await adminB.until("!!document.querySelector('[data-room-code]')");

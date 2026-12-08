@@ -7,8 +7,6 @@ import { normalizeRoomCode, roomCodeFromUrl, savedHostKey } from "../lib/rooms";
 export default function RoomSetup({ onReady, initialError = "" }) {
   const [socket] = useState(() => io(serverUrl(), { autoConnect: false }));
   const [connected, setConnected] = useState(false);
-  const [authRequired, setAuthRequired] = useState(false);
-  const [token, setToken] = useState(() => sessionStorage.getItem("pameAdminToken") || "");
   const [code, setCode] = useState(roomCodeFromUrl);
   const [hostKey, setHostKey] = useState("");
   const [hostName, setHostName] = useState("");
@@ -18,7 +16,6 @@ export default function RoomSetup({ onReady, initialError = "" }) {
   useEffect(() => {
     socket.on("connect", () => setConnected(true));
     socket.on("disconnect", () => { setConnected(false); setBusy(false); });
-    socket.on("admin_auth_required", setAuthRequired);
     socket.on("connect_error", () => setError("Der Spielserver ist nicht erreichbar. Verbindung wird erneut versucht …"));
     socket.connect();
     return () => { socket.removeAllListeners(); socket.disconnect(); };
@@ -35,7 +32,6 @@ export default function RoomSetup({ onReady, initialError = "" }) {
         setError(response?.message || "Die Anfrage ist fehlgeschlagen. Bitte erneut versuchen.");
         return;
       }
-      if (event === "room_create" && token) sessionStorage.setItem("pameAdminToken", token);
       onReady({ roomCode: response.roomCode, hostKey: response.hostKey || payload.hostKey });
     });
   };
@@ -49,10 +45,9 @@ export default function RoomSetup({ onReady, initialError = "" }) {
       </div>
       {error && <p role="alert" className="notice">{error}</p>}
       {!connected && <p role="status">Verbindung zum Spielserver wird hergestellt …</p>}
-      <form className="stack" onSubmit={event => { event.preventDefault(); request("room_create", { token, hostName: hostName.trim() }); }}>
+      <form className="stack" onSubmit={event => { event.preventDefault(); request("room_create", { hostName: hostName.trim() }); }}>
         <label className="field">Dein Name als Spielleiter<input type="text" aria-label="Name der Spielleitung" autoComplete="nickname" placeholder="Dein Name" value={hostName} maxLength={40} required onChange={event => setHostName(event.target.value)} /></label>
-        {authRequired && <label className="field">Server-Schlüssel<input aria-label="Server-Schlüssel" type="password" autoComplete="current-password" value={token} onChange={event => setToken(event.target.value)} className="rounded-lg bg-gray-800 p-3" /></label>}
-        <button disabled={!connected || busy || !hostName.trim() || (authRequired && !token)} className="btn btn-primary">Raum erstellen</button>
+        <button disabled={!connected || busy || !hostName.trim()} className="btn btn-primary">Raum erstellen</button>
       </form>
       <details className="compact-details">
         <summary className="cursor-pointer font-semibold">Bestehenden Raum verwalten</summary>

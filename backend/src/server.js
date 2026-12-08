@@ -16,12 +16,9 @@ function normalizeCode(value) {
 }
 
 function createGameServer({
-  reconnectMs = 5000, adminToken = process.env.ADMIN_TOKEN || "",
+  reconnectMs = 5000,
   roomIdleMs = 30 * 60 * 1000, maxRooms = 100,
 } = {}) {
-  if (typeof adminToken !== "string" || (adminToken && adminToken.length < 16)) {
-    throw new Error("ADMIN_TOKEN muss mindestens 16 Zeichen lang sein.");
-  }
   const app = express();
   app.use(cors());
   app.get("/health", (_, res) => res.json({ ok: true }));
@@ -74,12 +71,8 @@ function createGameServer({
   cleanupInterval.unref();
 
   io.on("connection", socket => {
-    socket.emit("admin_auth_required", Boolean(adminToken));
     socket.on("room_create", (payload, callback) => {
       const reply = replyTo(callback);
-      if (adminToken && !matchesSecret(payload?.token, adminToken)) {
-        reply({ success: false, message: "Server-Schlüssel fehlt oder ist falsch." }); return;
-      }
       const hostName = typeof payload?.hostName === "string" ? payload.hostName.trim() : "";
       if (!hostName || hostName.length > 40) {
         reply({ success: false, message: "Bitte gib einen Namen für die Spielleitung mit höchstens 40 Zeichen ein." }); return;
@@ -216,11 +209,8 @@ function createGameServer({
 }
 
 if (require.main === module) {
-  if (process.env.NODE_ENV === "production" && !process.env.ADMIN_TOKEN) {
-    throw new Error("Für öffentliches Hosting mit NODE_ENV=production muss ADMIN_TOKEN gesetzt sein.");
-  }
   const { server } = createGameServer();
   const port = process.env.PORT || 3001;
-  server.listen(port, "0.0.0.0", () => console.log(`Backend läuft auf http://0.0.0.0:${port}`));
+  server.listen(port, "0.0.0.0", () => console.log(`Backend läuft auf http://0.0.0.0:${server.address().port}`));
 }
 module.exports = { createGameServer };

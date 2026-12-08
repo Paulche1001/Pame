@@ -2,6 +2,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createRequire } = require("node:module");
 const path = require("node:path");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
 const frontendRequire = createRequire(path.resolve(__dirname, "../frontend/package.json"));
 const { io } = frontendRequire("socket.io-client");
 const { createGameServer } = require("../backend/src/server");
@@ -19,7 +21,7 @@ function waitFor(socket, event, predicate = () => true, timeout = 3000) {
   });
 }
 async function fixture(t, options) {
-  const game = createGameServer({ adminToken: "", ...options });
+  const game = createGameServer(options);
   await new Promise(resolve => game.server.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${game.server.address().port}`;
   const sockets = [];
@@ -33,7 +35,7 @@ async function fixture(t, options) {
     return socket;
   }
   const admin = await connect();
-  const created = await admin.timeout(2000).emitWithAck("room_create", { token: options?.adminToken || "", hostName: options?.hostName || "Host" });
+  const created = await admin.timeout(2000).emitWithAck("room_create", { hostName: options?.hostName || "Host" });
   assert.equal(created.success, true);
   const { roomCode, hostKey } = created;
   const gameEngine = game.getRoom(roomCode).gameEngine;
@@ -50,6 +52,42 @@ async function fixture(t, options) {
     return started;
   }
   return { ...game, gameEngine, roomCode, hostKey, url, connect, join, select, admin };
+}
+
+for (const legacyToken of [undefined, "obsolete-value"]) {
+  test(`production entry point: room creation is public ${legacyToken ? "with an unused legacy token" : "without a server token"}`, { timeout: 10000 }, async t => {
+    const env = { ...process.env, NODE_ENV: "production", PORT: "0" };
+    if (legacyToken === undefined) delete env.ADMIN_TOKEN;
+    else env.ADMIN_TOKEN = legacyToken;
+    const child = spawn(process.execPath, [path.resolve(__dirname, "../backend/src/server.js")], {
+      env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
+    });
+    const exited = once(child, "exit");
+    t.after(async () => { if (child.exitCode === null) child.kill(); await exited; });
+    let output = "";
+    let errors = "";
+    child.stderr.on("data", chunk => { errors += chunk; });
+    let timer;
+    const port = await new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("Production server did not start: " + errors)), 5000);
+      child.once("error", reject);
+      child.once("exit", code => reject(new Error(`Production server exited (${code}): ${errors}`)));
+      child.stdout.on("data", chunk => {
+        output += chunk;
+        const match = output.match(/http:\/\/0\.0\.0\.0:(\d+)/);
+        if (match) resolve(Number(match[1]));
+      });
+    }).finally(() => clearTimeout(timer));
+    const socket = io(`http://127.0.0.1:${port}`, { autoConnect: false, reconnection: false, transports: ["websocket"] });
+    t.after(() => socket.disconnect());
+    const ready = waitFor(socket, "connect");
+    socket.connect();
+    await ready;
+    const created = await socket.timeout(2000).emitWithAck("room_create", { hostName: "Public host" });
+    assert.equal(created.success, true);
+    assert.match(created.roomCode, /^[A-Z2-9]{6}$/);
+    assert.match(created.hostKey, /^[a-f0-9]{64}$/);
+  });
 }
 
 test("pixel: real sockets restore preparation for late joiners and only the host can start", async t => {
@@ -148,8 +186,7 @@ test("real sockets: player admission, unique names, role isolation and safe malf
 });
 
 test("public host key: anonymous and incorrect admin requests cannot read or control a game", async t => {
-  const adminToken = "test-only-admin-key-with-at-least-16-characters";
-  const f = await fixture(t, { adminToken });
+  const f = await fixture(t);
   const guest = await f.connect();
   const receivedAdminStates = [];
   guest.on("admin_state", state => receivedAdminStates.push(state));
@@ -161,7 +198,7 @@ test("public host key: anonymous and incorrect admin requests cannot read or con
   const state = await f.select("whois_emojis");
   assert.equal(state.variant, "whois_emojis");
   assert.equal(receivedAdminStates.length, 0);
-  assert.equal(JSON.stringify(state).includes(adminToken), false);
+  assert.equal(JSON.stringify(state).includes(f.hostKey), false);
   const accepted = await guest.timeout(2000).emitWithAck("admin_join", { roomCode: f.roomCode, hostKey: f.hostKey });
   assert.equal(accepted.success, true);
   const changed = waitFor(guest, "admin_state", s => s.mode === "pixel");
@@ -342,16 +379,14 @@ test("two groups have separate modes, identities, points, timers, leaderboards a
   }
 });
 
-test("host keys protect each room, server key only authorizes creation, failed switches retain membership", async t => {
-  const serverKey = "test-only-server-key-at-least-16-characters";
-  const f = await fixture(t, { adminToken: serverKey });
+test("rooms can be created without a server key; host keys and failed switches stay isolated", async t => {
+  const f = await fixture(t);
   const guest = await f.connect();
-  assert.equal((await guest.timeout(2000).emitWithAck("room_create", { hostName: "Host" })).success, false);
-  assert.equal((await guest.timeout(2000).emitWithAck("room_create", { token: "wrong" })).success, false);
-  const roomB = await guest.timeout(2000).emitWithAck("room_create", { token: serverKey, hostName: "Second host" });
+  const roomB = await guest.timeout(2000).emitWithAck("room_create", { hostName: "Second host" });
   assert.equal(roomB.success, true);
+  assert.notEqual(roomB.hostKey, f.hostKey);
   assert.equal((await guest.timeout(2000).emitWithAck("admin_join", { roomCode: f.roomCode, hostKey: roomB.hostKey })).success, false);
-  assert.equal((await guest.timeout(2000).emitWithAck("admin_join", { roomCode: f.roomCode, hostKey: serverKey })).success, false);
+  assert.equal((await guest.timeout(2000).emitWithAck("admin_join", { roomCode: f.roomCode })).success, false);
   assert.equal((await guest.timeout(2000).emitWithAck("player_join", { roomCode: "XXXXXX", name: "Alice" })).success, false);
   const state = waitFor(guest, "admin_state", state => state.mode === "test");
   guest.emit("admin_select_mode", "test");
