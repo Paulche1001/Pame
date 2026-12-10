@@ -9,6 +9,7 @@ module.exports = class EstimateMode {
     const selected = Object.hasOwn(sets, options.setKey) ? sets[options.setKey] : Object.values(sets)[0];
     this.questions = shuffle(selected || questions).slice(0, integer(options.questionCount ?? 10, 10, 1, (selected || questions).length));
     this.currentIndex = 0;
+    this.hasStarted = false;
     this.answers = {};
     this.revealed = false;
   }
@@ -21,10 +22,11 @@ module.exports = class EstimateMode {
   getState({ role, playerId } = {}) {
     const q = this.questions[this.currentIndex];
     return {
-      screen: !q ? "end" : this.revealed ? "results" : "question",
+      screen: !this.hasStarted ? "intro" : !q ? "end" : this.revealed ? "results" : "question",
       mode: q ? "estimate" : null,
-      question: q?.question ?? null,
-      correctAnswer: role === "admin" || this.revealed ? q?.answer ?? null : null,
+      totalQuestions: this.questions.length,
+      question: this.hasStarted ? q?.question ?? null : null,
+      correctAnswer: this.hasStarted && (role === "admin" || this.revealed) ? q?.answer ?? null : null,
       answers: role === "admin" || this.revealed ? this.answers :
         Object.fromEntries(Object.entries(this.answers).filter(([id]) => id === playerId)),
       revealed: this.revealed,
@@ -33,13 +35,21 @@ module.exports = class EstimateMode {
   }
   sendState() { this.io.emit("game_state"); }
   onPlayerAction(_, { action, playerId, value }) {
-    if (action !== "answer" || this.revealed || !this.questions[this.currentIndex] || !finiteAnswer(value)) return;
+    if (!this.hasStarted || action !== "answer" || this.revealed || !this.questions[this.currentIndex] || !finiteAnswer(value)) return;
     const player = this.players.find(p => p.id === playerId);
     if (!player) return;
     this.answers[playerId] = { name: player.name, answer: Number(value) };
     this.sendState();
   }
   onAdminAction({ action }) {
+    if (action === "start_estimate") {
+      if (!this.hasStarted) {
+        this.hasStarted = true;
+        this.sendState();
+      }
+      return;
+    }
+    if (!this.hasStarted) return;
     const q = this.questions[this.currentIndex];
     if (!q) return;
     if (action === "reveal" && !this.revealed) {

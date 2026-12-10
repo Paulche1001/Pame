@@ -46,9 +46,10 @@ async function fixture(t, options) {
     const state = waitFor(admin, "admin_state", s => s.mode === (modeName.startsWith("whois") || modeName === "guessthebeer" ? "whois" : modeName));
     admin.emit("admin_select_mode", { modeName, options: { adminName: "Host", ...options } });
     const selected = await state;
-    if (modeName !== "pixel") return selected;
-    const started = waitFor(admin, "admin_state", s => s.mode === "pixel" && s.screen === "question");
-    admin.emit("admin_action", "start_pixel");
+    const startAction = { pixel: "start_pixel", estimate: "start_estimate" }[modeName];
+    if (!startAction) return selected;
+    const started = waitFor(admin, "admin_state", s => s.mode === modeName && s.screen === "question");
+    admin.emit("admin_action", startAction);
     return started;
   }
   return { ...game, gameEngine, roomCode, hostKey, url, connect, join, select, admin };
@@ -89,6 +90,44 @@ for (const legacyToken of [undefined, "obsolete-value"]) {
     assert.match(created.hostKey, /^[a-f0-9]{64}$/);
   });
 }
+
+test("estimate: preparation survives late joins and host reconnect, only the host can start or cancel", async t => {
+  const f = await fixture(t);
+  const alice = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  let changed = waitFor(alice, "game_state", state => state.mode === "estimate" && state.screen === "intro");
+  f.admin.emit("admin_select_mode", { modeName: "estimate", options: { questionCount: 3, setKey: "traben_trabach" } });
+  const intro = await changed;
+  assert.equal(intro.totalQuestions, 3);
+  assert.equal(intro.question, null);
+  const bob = await f.connect();
+  changed = waitFor(bob, "game_state", state => state.screen === "intro");
+  await f.join(bob, "bob", "Bob");
+  assert.equal((await changed).totalQuestions, 3);
+  const resumedHost = await f.connect();
+  changed = waitFor(resumedHost, "admin_state", state => state.screen === "intro");
+  await resumedHost.timeout(2000).emitWithAck("admin_join", { roomCode: f.roomCode, hostKey: f.hostKey });
+  assert.equal((await changed).correctAnswer, null);
+  alice.emit("admin_action", "start_estimate");
+  alice.emit("player_action", { action: "start_estimate" });
+  alice.emit("player_action", { action: "answer", value: 1500 });
+  alice.emit("admin_action", "lobby");
+  await f.join(alice, "alice", "Alice");
+  assert.equal(f.gameEngine.getState().screen, "intro");
+  assert.deepEqual(f.gameEngine.currentMode.answers, {});
+  changed = waitFor(bob, "game_state", state => state.screen === "lobby");
+  resumedHost.emit("admin_action", "lobby");
+  await changed;
+  changed = waitFor(alice, "game_state", state => state.screen === "intro");
+  resumedHost.emit("admin_select_mode", { modeName: "estimate", options: { questionCount: 1 } });
+  assert.equal((await changed).totalQuestions, 1);
+  changed = waitFor(alice, "game_state", state => state.screen === "question");
+  resumedHost.emit("admin_action", "start_estimate");
+  const started = await changed;
+  assert.equal(started.totalQuestions, 1);
+  assert.ok(started.question);
+  assert.equal(started.correctAnswer, null);
+});
 
 test("pixel: real sockets restore preparation for late joiners and only the host can start", async t => {
   const f = await fixture(t);

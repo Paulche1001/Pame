@@ -189,7 +189,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
           </fieldset>
         </div>
         {modeSetup && (
-          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={modeSetup.id === "pixel" ? "Zur Vorbereitung" : undefined}>
+          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
             {modeSetup.id === "pixel" && <>
               <label className="field">Anzahl der Bilder<input type="number" min={1} max={gameState?.pixelImageCount} step={1} value={pixelCount} onChange={event => setPixelCount(event.target.value === "" ? "" : Number(event.target.value))} /></label>
               <p className="muted">Danach sehen alle das Beispiel und die Regeln. Du startest die Runde, sobald ihr bereit seid.</p>

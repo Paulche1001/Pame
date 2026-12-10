@@ -294,9 +294,62 @@ async function main() {
       await viewport(admin,1440,1000);
     }
 
-    await mode("Schätzfragen");
-    await admin.input('input[type="number"]', 1);
-    await admin.button("Spiel starten");
+    async function estimatePreparation(count) {
+      await mode("Schätzfragen");
+      await admin.input('input[type="number"]', count);
+      await admin.button("Zur Vorbereitung");
+      for (const p of [admin,alice,bob]) await p.text(`${count} ${count === 1 ? "Frage" : "Fragen"} · Kein Zeitlimit`);
+      assert.equal(gameEngine.getState().screen,"intro");
+      assert.equal(gameEngine.currentMode.questions.length,count);
+      assert.equal(gameEngine.getState().question,null);
+      assert.deepEqual(gameEngine.currentMode.answers,{});
+      assert.equal(await alice.evaluate("!!document.querySelector('.estimate-intro input, .estimate-intro button')"),false);
+    }
+    await estimatePreparation(2);
+    await admin.button("Zur Spielauswahl");
+    await admin.text("Was spielt ihr heute?");
+    await alice.text("Du bist dabei, Alice!");
+    assert.equal(gameEngine.currentMode,null,"Desktop back button returns everyone to the lobby");
+    await estimatePreparation(3);
+    for (const p of [admin,alice]) {
+      await p.text("So wird gespielt");
+      await p.text("Dein Tipp lag 60 Minuten daneben.");
+      assert.equal(await p.evaluate("!!document.querySelector('.game-symbol--estimate') && document.querySelector('.round-progress').textContent === 'Vorbereitung'"),true);
+      assert.equal(await p.evaluate("document.querySelector('.game-surface').style.getPropertyValue('--game-accent')"),"#6BE4D7");
+      for (const [width,height] of [[1440,1000],[768,1024],[390,844],[360,800],[390,500]]) {
+        await viewport(p,width,height);
+        const cards = await p.evaluate("Array.from(document.querySelectorAll('.estimate-intro__card')).map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,top:r.top,left:r.left};})");
+        assert.equal(cards.length,2);
+        assert.ok(Math.abs(cards[0].width-cards[1].width)<1 && Math.abs(cards[0].height-cards[1].height)<1,"Example cards have equal size");
+        if(width<=600) assert.equal(cards[0].left,cards[1].left,"Mobile examples stack vertically");
+        else assert.equal(cards[0].top,cards[1].top,"Desktop examples sit side by side");
+        if(width===1440 || width===360) await snapshot(p,`estimate-intro-${p===admin ? 'host' : 'player'}-${width}`);
+      }
+    }
+    await send("Page.reload",{},alice.sessionId);
+    await alice.text("3 Fragen · Kein Zeitlimit");
+    await send("Page.reload",{},admin.sessionId);
+    await admin.text("3 Fragen · Kein Zeitlimit");
+    await viewport(admin,360,800);
+    await admin.button("Zur Spielauswahl");
+    await admin.text("Was spielt ihr heute?");
+    assert.equal(gameEngine.currentMode,null,"Mobile back button returns to the lobby without starting");
+    await estimatePreparation(2);
+    const preparedEstimate = gameEngine.currentMode;
+    await admin.button("Start");
+    await alice.until("!!document.querySelector('input[type=number]')");
+    assert.equal(gameEngine.currentMode,preparedEstimate,"Desktop start uses the prepared game");
+    assert.equal(preparedEstimate.currentIndex,0);
+    for(let i=0;i<2;i++) {
+      assert.equal(preparedEstimate.currentIndex,i);
+      await admin.button("Antworten aufdecken");
+      await admin.button("Nächste Frage");
+    }
+    await admin.text("Punktestand");
+    await admin.button("Lobby");
+    await estimatePreparation(1);
+    await viewport(admin,360,800);
+    await admin.button("Start");
     await alice.until("!!document.querySelector('input[type=number]')");
     assert.equal(await admin.evaluate("document.querySelector('.app-content .room-banner')"),null);
     const runningMode=gameEngine.currentMode;

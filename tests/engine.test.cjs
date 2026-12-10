@@ -14,9 +14,10 @@ function fixture() {
   const players = ["Alice", "Bob", "Chris"].map((name, i) => ({ id: `p${i}`, socketId: `s${i}`, name, points: 0, playerToken: "private-token" }));
   const engine = createGameEngine();
   engine.setPlayers(players);
-  const select = (mode, options = {}, startPixel = true) => {
+  const select = (mode, options = {}, startPrepared = true) => {
     const selected = engine.selectMode(mode, io, { adminName: "Host", ...options });
-    if (selected && mode === "pixel" && startPixel) engine.handleAdminAction("start_pixel");
+    const startAction = { pixel: "start_pixel", estimate: "start_estimate" }[mode];
+    if (selected && startAction && startPrepared) engine.handleAdminAction(startAction);
     return selected;
   };
   const action = (index, payload) => engine.handlePlayerAction({ id: `s${index}` }, payload);
@@ -55,6 +56,62 @@ test("late joins and removals update every mode; invalid selections leave the cu
     const previous = f.engine.currentMode;
     assert.equal(f.select("__proto__"), false);
     assert.equal(f.engine.currentMode, previous);
+  }
+});
+
+test("estimate: preparation hides the question, ignores early actions and starts the selected questions exactly once", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const f = fixture();
+  f.select("estimate", { questionCount: 2, setKey: "traben_trabach" }, false);
+  const mode = f.engine.currentMode;
+  const selectedQuestions = [...mode.questions];
+  for (const role of ["admin", "player"]) {
+    const state = f.engine.getState({ role, playerId: "p0" });
+    assert.equal(state.screen, "intro");
+    assert.equal(state.mode, "estimate");
+    assert.equal(state.totalQuestions, 2);
+    assert.equal(state.question, null);
+    assert.equal(state.correctAnswer, null);
+    assert.deepEqual(state.answers, {});
+  }
+  f.action(0, { action: "answer", value: 1500 });
+  f.action(0, { action: "start_estimate" });
+  f.engine.handleAdminAction("reveal");
+  f.engine.handleAdminAction("next");
+  t.mock.timers.tick(300000);
+  assert.equal(mode.getState().screen, "intro");
+  assert.equal(mode.currentIndex, 0);
+  assert.deepEqual(mode.answers, {});
+  assert.deepEqual(f.players.map(player => player.points), [0, 0, 0]);
+  f.engine.handleAdminAction("start_estimate");
+  assert.equal(mode.getState().screen, "question");
+  assert.equal(mode.getState().question, selectedQuestions[0].question);
+  assert.equal(mode.getState({ role: "player" }).correctAnswer, null);
+  f.action(0, { action: "answer", value: 0 });
+  f.engine.handleAdminAction("start_estimate");
+  assert.equal(mode.answers.p0.answer, 0, "A duplicate start preserves submitted answers");
+  assert.deepEqual(mode.questions, selectedQuestions);
+  f.engine.handleAdminAction("reveal");
+  f.engine.handleAdminAction("next");
+  assert.equal(mode.getState().question, selectedQuestions[1].question);
+  f.engine.handleAdminAction("reveal");
+  f.engine.handleAdminAction("next");
+  assert.equal(mode.getState().screen, "end");
+  f.engine.handleAdminAction("start_estimate");
+  assert.equal(mode.getState().screen, "end");
+});
+
+test("estimate: preparation reports the actual configured count for every existing question set and can return to the lobby", () => {
+  const f = fixture();
+  for (const [setKey, questionCount] of [["classic", 1], ["traben_trabach", 3], ["eigene", 5], ["eigene", 50]]) {
+    f.select("estimate", { setKey, questionCount }, false);
+    assert.equal(f.engine.getState().totalQuestions, f.engine.currentMode.questions.length);
+    assert.equal(f.engine.getState().screen, "intro");
+    assert.ok(f.engine.getState().totalQuestions <= questionCount);
+    f.engine.handleAdminAction("lobby");
+    assert.equal(f.engine.currentMode, null);
+    assert.equal(f.engine.getState().screen, "lobby");
+    assert.deepEqual(f.players.map(player => player.points), [0, 0, 0]);
   }
 });
 

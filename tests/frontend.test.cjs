@@ -97,6 +97,21 @@ test("every admin/player game view renders real server states through complete p
       await check();
     }
     if (mode === "estimate") {
+      const host = await render(prefix, "Admin", engine.getState({ role: "admin" }));
+      const player = await render(prefix, "Player", engine.getState({ role: "player", playerId: "p0" }));
+      for (const html of [host, player]) {
+        assert.ok(html.includes(`${engine.currentMode.questions.length} Fragen · Kein Zeitlimit`));
+        assert.ok(html.includes("1.500 Minuten"));
+        assert.ok(html.includes("1.440 Minuten"));
+        assert.ok(html.includes("60 Minuten daneben"));
+        assert.ok(html.includes("0 Punkte"));
+      }
+      assert.ok(host.includes(">Start</button>"));
+      assert.ok(host.includes(">Zur Spielauswahl</button>"));
+      assert.ok(!player.includes(">Start</button>"));
+      assert.ok(!player.includes("<input"));
+      engine.handleAdminAction("start_estimate");
+      await check();
       engine.handlePlayerAction({ id: "s0" }, { action: "answer", value: 0 });
       engine.handleAdminAction({ action: "reveal" });
       await check();

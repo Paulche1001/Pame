@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { rankBy } from "../lib/ranking";
+import EstimateIntro from "../components/EstimateIntro";
 
 export default function EstimatePlayer({ gameState, socket, playerId }) {
   const [answer, setAnswer] = useState(() => gameState.answers?.[playerId]?.answer ?? "");
   const [submitted, setSubmitted] = useState(() => !!gameState.answers?.[playerId]);
+  if (gameState.screen === "intro") return <EstimateIntro totalQuestions={gameState.totalQuestions} />;
   if (gameState.screen === "question") return <div className="round-content">
     <h1 className="question-text">{gameState.question}</h1>
     <label className="field">Deine Schätzung<input type="number" value={answer} onChange={event => { setAnswer(event.target.value); setSubmitted(false); }} /></label>

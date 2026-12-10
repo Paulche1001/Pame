@@ -1,4 +1,7 @@
+import EstimateIntro from "../components/EstimateIntro";
+
 export default function EstimateAdmin({ gameState, socket, toggleLeaderboard }) {
+  if (gameState.screen === "intro") return <EstimateIntro totalQuestions={gameState.totalQuestions} socket={socket} isAdmin />;
   const revealed = gameState.screen === "results";
   return <div className="round-content">
     <p className="question-text">{gameState.question}</p>
