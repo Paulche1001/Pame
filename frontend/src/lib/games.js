@@ -3,6 +3,7 @@ export const games = [
   { id: "pixel", title: "Pixelraten", description: "Ein Bild, immer mehr Details. Wer erkennt das Motiv zuerst?", color: "#B8A1FF", symbol: "pixel", label: "Bild für Bild" },
   { id: "whois", title: "Who Is?", description: "Löst Hinweise und Emojis – oder erkennt das gesuchte Bier.", color: "#FFBF70", symbol: "whois", label: "Auf die Hinweise achten" },
   { id: "whatis", title: "What Is?", description: "Erfindet überzeugende Antworten und findet die richtige.", color: "#8AC8FF", symbol: "whatis", label: "Gut geblufft?" },
+  { id: "montagsmaler", title: "Montagsmaler", description: "Zeichnet Begriffe und ratet mit. Jeder ist mal am Pinsel!", color: "#FFD17A", symbol: "drawing", label: "Ein Bild sagt mehr" },
   { id: "slf", title: "Stadt–Land–Fluss", description: "Ein Buchstabe, eure Kategorien. Wer ist zuerst fertig?", color: "#B9E77F", symbol: "slf", label: "Schnell denken" },
   { id: "imposter", title: "Imposter", description: "Nicht jeder kennt das Wort. Entlarvt die falsche Fährte.", color: "#FF909F", symbol: "imposter", label: "Wem vertraut ihr?" },
   { id: "drinking", title: "DrinkGame", description: "Gemeinsame Aufgaben, Abstimmungen und Schätzrunden.", color: "#FFACD5", symbol: "drinking", label: "Für eure Runde" },

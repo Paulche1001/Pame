@@ -294,6 +294,135 @@ async function main() {
       await viewport(admin,1440,1000);
     }
 
+    await mode("Montagsmaler");
+    await admin.button("Zur Vorbereitung");
+    await admin.text("Maximal");
+    const drawingMode = gameEngine.currentMode;
+    assert.equal(drawingMode.rounds,2);
+    assert.equal(drawingMode.drawSeconds,90);
+    await admin.evaluate("(()=>{const e=document.querySelector('#montags-rounds');e.value='1';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+    for (const seconds of [20,90,300]) {
+      await admin.input('#montags-time',seconds);
+      await alice.text(`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')} Minuten`);
+      assert.equal(drawingMode.drawSeconds,seconds);
+    }
+    for (const p of [admin,alice]) {
+      for (const width of [320,360,430,768,1440]) await viewport(p,width,900);
+      await snapshot(p,p===admin ? 'montags-intro-host' : 'montags-intro-player');
+    }
+    await admin.button('Start');
+    await admin.until("!!document.querySelector('.montags-selection')");
+    const drawingActors = new Map([[drawingMode.host.id,admin], ...[...game.getRoom(roomCode).players.values()].map(player=>[player.id,player.name==='Alice' ? alice : bob])]);
+    const drawingOrder = [...drawingMode.order];
+    assert.equal(drawingOrder.length,3,'Wait for the server to create the full drawing order');
+    async function canvasPoint(p,x=.5,y=.5) {
+      return p.evaluate(`(()=>{const c=document.querySelector('.drawing-canvas');return [...c.getContext('2d').getImageData(Math.floor(c.width*${x}),Math.floor(c.height*${y}),1,1).data];})()`);
+    }
+    async function gesture(p,points,touch=false) {
+      await send('Page.bringToFront',{},p.sessionId);
+      await p.evaluate("document.querySelector('.drawing-canvas').scrollIntoView({block:'center'})");
+      const box=await p.evaluate("(()=>{const r=document.querySelector('.drawing-canvas').getBoundingClientRect();return {x:r.x,y:r.y,width:r.width};})()");
+      const position=([x,y])=>({x:box.x+x*box.width,y:box.y+y*box.width});
+      if(touch) {
+        await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...position(points[0]),id:1,radiusX:2,radiusY:2}]},p.sessionId);
+        for(const point of points.slice(1)) await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...position(point),id:1,radiusX:2,radiusY:2}]},p.sessionId);
+        await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]},p.sessionId);
+      } else {
+        await send('Input.dispatchMouseEvent',{type:'mousePressed',...position(points[0]),button:'left',buttons:1,clickCount:1},p.sessionId);
+        for(const point of points.slice(1)) await send('Input.dispatchMouseEvent',{type:'mouseMoved',...position(point),button:'left',buttons:1},p.sessionId);
+        await send('Input.dispatchMouseEvent',{type:'mouseReleased',...position(points.at(-1)),button:'left',buttons:0,clickCount:1},p.sessionId);
+      }
+    }
+    for(let turn=0;turn<drawingOrder.length;turn++) {
+      const drawerId=drawingOrder[turn],drawer=drawingActors.get(drawerId);
+      await drawer.until("document.querySelectorAll('.montags-choices button').length===3");
+      const word=drawingMode.offers[0].word;
+      for(const [id,p] of drawingActors) if(id!==drawerId) assert.equal(await p.evaluate("document.querySelectorAll('.montags-choices button').length"),0);
+      await drawer.button(word);
+      for(const p of drawingActors.values()) await p.until("!!document.querySelector('.drawing-canvas')");
+      assert.equal(drawingMode.drawerId(),drawerId);
+      const guessers=[...drawingActors].filter(([id])=>id!==drawerId);
+      if(turn===0) {
+        const reader=guessers[0][1];
+        for(const width of [320,360,430,768]) await viewport(drawer,width,900);
+        await viewport(drawer,360,850); await viewport(reader,390,850);
+        assert.equal(await drawer.evaluate("document.querySelector('[aria-label=Schwarz]').getAttribute('aria-pressed')"),'true');
+        // Local HTTP / older browsers can expose getRandomValues without randomUUID.
+        await drawer.evaluate("Object.defineProperty(crypto,'randomUUID',{value:undefined,configurable:true})");
+        await gesture(drawer,[[.1,.2],[.4,.4],[.8,.7]]);
+        await reader.until("document.querySelector('.drawing-canvas').dataset.strokeCount==='1'");
+        assert.deepEqual(await canvasPoint(reader,.1,.2),[24,24,24,255]);
+        await drawer.button('Rückgängig');
+        await reader.until("document.querySelector('.drawing-canvas').dataset.strokeCount==='0'");
+        await drawer.button('Rot');
+        await gesture(drawer,[[.5,.5]],true);
+        await reader.until("document.querySelector('.drawing-canvas').dataset.strokeCount==='1'");
+        assert.deepEqual(await canvasPoint(reader),[229,57,53,255]);
+        await viewport(reader,768,1024); await viewport(reader,1024,768);
+        assert.deepEqual(await canvasPoint(reader),[229,57,53,255]);
+        await drawer.button('Radiergummi');
+        await gesture(drawer,[[.5,.5]],true);
+        await reader.until("document.querySelector('.drawing-canvas').dataset.strokeCount==='2'");
+        assert.deepEqual(await canvasPoint(reader),[255,255,255,255]);
+        await drawer.button('Rückgängig');
+        await reader.until("document.querySelector('.drawing-canvas').dataset.strokeCount==='1'");
+        assert.deepEqual(await canvasPoint(reader),[229,57,53,255]);
+        await drawer.button('Zeichenfläche löschen');
+        await reader.until("document.querySelector('.drawing-canvas').dataset.strokeCount==='0'");
+        await drawer.button('Schwarz');
+        await gesture(drawer,[[.1,.2],[.4,.4],[.8,.7]],true);
+        await reader.until("document.querySelector('.drawing-canvas').dataset.strokeCount==='1'");
+        await send('Page.reload',{},reader.sessionId);
+        await reader.until("document.querySelector('.drawing-canvas')?.dataset.strokeCount==='1'");
+        assert.deepEqual(await canvasPoint(reader,.1,.2),[24,24,24,255]);
+        await send('Page.reload',{},drawer.sessionId);
+        await drawer.until("document.querySelector('.drawing-canvas')?.dataset.strokeCount==='1'");
+        await drawer.text(word);
+        await viewport(reader,390,500);
+        await reader.input('#montags-guess','Testtipp');
+        await reader.evaluate("document.querySelector('#montags-guess').focus()");
+        await reader.until("document.querySelector('.montags-play').dataset.keyboard==='true'");
+        const usable=await reader.evaluate("(()=>{const c=document.querySelector('.drawing-canvas').getBoundingClientRect(),i=document.querySelector('#montags-guess').getBoundingClientRect();return c.top>=0&&c.bottom<=innerHeight&&i.top>=0&&i.bottom<=innerHeight;})()");
+        assert.equal(usable,true,'Canvas and guess input remain visible with reduced keyboard height');
+        await snapshot(reader,'montags-keyboard-390');
+        await reader.button('Senden');
+        await drawer.text('Testtipp');
+        await reader.input('#montags-guess','Die Lösung ist '+word);
+        await reader.button('Senden');
+        await reader.text('Bitte gib nur deinen Tipp ein.');
+        assert.ok(!drawingMode.chat.some(message=>message.text?.includes(word)));
+        await snapshot(drawer,'montags-drawing-mobile');
+      }
+      for(const [index,[,p]] of guessers.entries()) {
+        await p.input('#montags-guess',word);
+        await p.button('Senden');
+        if(index===0) await p.until("document.querySelector('#montags-guess')?.disabled===true");
+      }
+      await admin.until("!!document.querySelector('.montags-results')");
+      assert.equal(drawingMode.drawerPoints,3);
+      assert.equal(drawingMode.correct.size,2);
+      assert.equal(drawingMode.phase,'results');
+      const next=drawingMode.getState().nextDrawer;
+      if(next) {
+        for(const [id,p] of drawingActors) assert.equal(await p.evaluate("Array.from(document.querySelectorAll('.montags-results button')).some(b=>b.textContent==='Weiter')"),id===next.id);
+        await drawingActors.get(next.id).button('Weiter');
+      }
+    }
+    assert.deepEqual(drawingMode.order,drawingOrder);
+    assert.equal(drawingMode.getState().finalDrawing,true);
+    await snapshot(admin,'montags-final-result');
+    await admin.button('Zur Siegerehrung');
+    await admin.text('Punktestand');
+    await admin.text(hostName);
+    await admin.button('Weitere Partie');
+    await admin.text('So wird gespielt');
+    assert.equal(drawingMode.phase,'intro');
+    assert.deepEqual(drawingMode.order,[]);
+    await admin.button('Zur Spielauswahl');
+    await admin.text('Was spielt ihr heute?');
+    await playerB.text('Nur Raum B');
+    console.log('Browser smoke: Montagsmaler settings, mouse/touch strokes, eraser, undo/clear, rotation, reconnect, keyboard layout, scoring, all drawers and restart passed.');
+
     async function estimatePreparation(count) {
       await mode("Schätzfragen");
       await admin.input('input[type="number"]', count);
@@ -713,7 +842,7 @@ async function main() {
     await admin.text("Was spielt ihr heute?");
     assert.equal(await admin.evaluate("document.querySelector('[data-room-code]').textContent"), roomCode);
     assert.deepEqual(errors, [], "Uncaught browser errors");
-    console.log("Browser smoke passed: all seven games, two isolated groups, manual room code, room switch, host resume, reconnect, no uncaught errors.");
+    console.log("Browser smoke passed: all eight games, two isolated groups, manual room code, room switch, host resume, reconnect, no uncaught errors.");
   } finally {
     guests.forEach(guest=>guest.disconnect());
     if (ws?.readyState === WebSocket.OPEN) ws.close();

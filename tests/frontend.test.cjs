@@ -70,7 +70,7 @@ test("every admin/player game view renders real server states through complete p
   const players = ["Alice", "Bob"].map((name, i) => ({ name, id: `p${i}`, socketId: `s${i}`, points: 0 }));
   engine.setPlayers(players);
   const io = { emit() {}, to() { return this; } };
-  const modes = { estimate: "Estimate", pixel: "Pixel", whois_emojis: "WhoIs", guessthebeer: "WhoIs", whatis: "WhatIs", slf: "SLF", test: "Test", imposter: "Imposter", drinking: "Drinking" };
+  const modes = { estimate: "Estimate", pixel: "Pixel", whois_emojis: "WhoIs", guessthebeer: "WhoIs", whatis: "WhatIs", slf: "SLF", test: "Test", imposter: "Imposter", drinking: "Drinking", montagsmaler: "Montagsmaler" };
   async function render(prefix, suffix, state) {
     const { default: Component } = await server.ssrLoadModule(`/src/pages/${prefix}${suffix}.jsx`);
     const html = renderToStaticMarkup(React.createElement(Component, { gameState: state, playerId: "p0", socket: { emit() {} }, timer: null, toggleLeaderboard() {} }));
@@ -85,6 +85,27 @@ test("every admin/player game view renders real server states through complete p
       await render(prefix, "Player", engine.getState({ role: "player", playerId: "p0" }));
     };
     await check();
+    if (mode === "montagsmaler") {
+      const current = engine.currentMode;
+      const act = (id, action, data = {}) => {
+        const payload = { action, sessionId: current.sessionId, drawingId: current.drawingId, ...data };
+        if (id === current.host.id) engine.handleAdminAction(payload);
+        else engine.handlePlayerAction({ id: players.find(player => player.id === id).socketId }, payload);
+      };
+      const intro = await render(prefix, "Admin", engine.getState({ role: "admin" }));
+      assert.ok(intro.includes('type="range"'));
+      assert.ok(intro.includes('max="300"'));
+      assert.ok(intro.includes('>Start</button>'));
+      act(current.host.id, "start_montags");
+      await check();
+      act(current.drawerId(), "choose_word", { wordId: current.offers[0].id });
+      await check();
+      for (const id of current.order.filter(id => id !== current.drawerId())) act(id, "guess_word", { value: current.word.word });
+      await check();
+      const next = current.getState().nextDrawer;
+      act(next.id, "continue_montags");
+      await check();
+    }
     if (mode === "pixel") {
       const host = await render(prefix, "Admin", engine.getState({ role: "admin" }));
       const player = await render(prefix, "Player", engine.getState({ role: "player", playerId: "p0" }));

@@ -6,6 +6,7 @@ const SLFMode = require("./modes/slfMode");
 const TestMode = require("./modes/testMode");
 const ImposterMode = require("./modes/imposterMode");
 const DrinkingMode = require("./modes/drinkingMode");
+const MontagsmalerMode = require("./modes/montagsmalerMode");
 const { publicPlayers } = require("./utils");
 const pixelPictures = require("./questions/pixelPictures.json");
 
@@ -28,6 +29,7 @@ function createGameEngine({ roomCode = null } = {}) {
 
   const engine = {
     get currentMode() { return currentMode; },
+    getPublicPlayers() { return publicPlayers(currentMode?.getScorePlayers?.() || players); },
     setPlayers(list) {
       players = list;
       if (currentMode?.updatePlayers) currentMode.updatePlayers(list);
@@ -42,6 +44,7 @@ function createGameEngine({ roomCode = null } = {}) {
         test: () => new TestMode(modeIO, players),
         imposter: () => new ImposterMode(modeIO, players, require("./questions/imposterWords.json"), options),
         drinking: () => new DrinkingMode(modeIO, players, options),
+        montagsmaler: () => new MontagsmalerMode(modeIO, players, options),
       };
       for (const [variant, questions] of Object.entries(whoIsSets)) {
         factories[variant] = () => new WhoIsMode(modeIO, players, questions, variant, options);
@@ -91,7 +94,7 @@ function createGameEngine({ roomCode = null } = {}) {
         gameId,
         roundKey: `${roomCode || ""}:${gameId}:${currentMode?.currentIndex ?? 0}:${currentMode?.round ?? 0}:${currentMode?.letter ?? ""}`,
         mode: state.mode ?? (state.screen === "end" || !currentMode ? null : activeModeName),
-        players: publicPlayers(players),
+        players: this.getPublicPlayers(),
         buzzedPlayer: state.buzzedPlayer ? publicPlayers([state.buzzedPlayer])[0] : null,
       };
     },
@@ -105,9 +108,10 @@ function createGameEngine({ roomCode = null } = {}) {
   };
   // All mode updates, including timer callbacks, use the same state projection.
   const modeIO = {
-    emit(event) {
+    emit(event, value) {
       if (event === "game_state") engine.broadcastState();
-      if (event === "players_update") ioRef?.emit(event, publicPlayers(players));
+      if (event === "players_update") ioRef?.emit(event, engine.getPublicPlayers());
+      if (event === "drawing_update") ioRef?.emit(event, value);
     },
   };
   return engine;

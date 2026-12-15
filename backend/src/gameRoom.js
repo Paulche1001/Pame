@@ -1,5 +1,5 @@
 const { createGameEngine } = require("./gameEngine");
-const { publicPlayers, integer } = require("./utils");
+const { integer } = require("./utils");
 
 function createGameRoom({ code, hostKey, hostName, io, reconnectMs }) {
   const channel = "game:" + code;
@@ -10,11 +10,27 @@ function createGameRoom({ code, hostKey, hostName, io, reconnectMs }) {
   };
   const room = {
     code, hostKey, hostName, channel, adminChannel, transport,
+    hostParticipant: { id: "host:" + code, name: hostName, points: 0 }, hostDisconnectTimer: null,
     gameEngine: createGameEngine({ roomCode: code }),
     players: new Map(), bannedPlayers: new Set(), disconnectTimers: new Map(),
     timerInterval: null, timerRemaining: null, timerDeadline: null,
     showLeaderboard: false, lastActiveAt: Date.now(),
     touch() { this.lastActiveAt = Date.now(); },
+    connectedPlayerIds() { return [...this.players.values()].filter(player => io.sockets.sockets.get(player.socketId)?.connected).map(player => player.id); },
+    refreshPresence() {
+      const mode = this.gameEngine.currentMode;
+      if (!mode?.setPresence) { clearTimeout(this.hostDisconnectTimer); this.hostDisconnectTimer = null; return; }
+      const hostConnected = Boolean(io.sockets.adapter.rooms.get(adminChannel)?.size);
+      if (hostConnected) { clearTimeout(this.hostDisconnectTimer); this.hostDisconnectTimer = null; }
+      else if (!this.hostDisconnectTimer) {
+        this.hostDisconnectTimer = setTimeout(() => {
+          this.hostDisconnectTimer = null;
+          if (this.gameEngine.currentMode === mode) mode.expireHost();
+        }, reconnectMs);
+        this.hostDisconnectTimer.unref?.();
+      }
+      mode.setPresence({ playerIds: this.connectedPlayerIds(), hostConnected });
+    },
     clearTimer(reset = false) {
       clearInterval(this.timerInterval);
       this.timerInterval = null;
@@ -26,11 +42,12 @@ function createGameRoom({ code, hostKey, hostName, io, reconnectMs }) {
     },
     updatePlayers() {
       this.gameEngine.setPlayers([...this.players.values()]);
-      transport.emit("players_update", publicPlayers([...this.players.values()]));
+      this.refreshPresence();
+      transport.emit("players_update", this.gameEngine.getPublicPlayers());
       this.gameEngine.broadcastState();
     },
     sync(socket, role) {
-      socket.emit("players_update", publicPlayers([...this.players.values()]));
+      socket.emit("players_update", this.gameEngine.getPublicPlayers());
       socket.emit(role === "admin" ? "admin_state" : "game_state",
         this.gameEngine.getState({ role, playerId: socket.data.playerId }));
       socket.emit("leaderboard_toggle", this.showLeaderboard);
@@ -45,6 +62,7 @@ function createGameRoom({ code, hostKey, hostName, io, reconnectMs }) {
     },
     disconnected(socket) {
       this.touch();
+      this.refreshPresence();
       const player = this.players.get(socket.data.playerId);
       if (!player || player.socketId !== socket.id) return;
       clearTimeout(this.disconnectTimers.get(player.id));
@@ -85,6 +103,7 @@ function createGameRoom({ code, hostKey, hostName, io, reconnectMs }) {
     dispose() {
       this.clearTimer();
       this.gameEngine.disposeMode();
+      clearTimeout(this.hostDisconnectTimer);
       for (const timer of this.disconnectTimers.values()) clearTimeout(timer);
       this.disconnectTimers.clear();
     },

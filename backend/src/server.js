@@ -35,6 +35,7 @@ function createGameServer({
       socket.leave(room.channel);
       socket.leave(room.adminChannel);
       room.touch();
+      room.refreshPresence();
     }
     socket.data.role = null;
     socket.data.playerId = null;
@@ -49,6 +50,7 @@ function createGameServer({
     if (role === "admin") socket.join(room.adminChannel);
     else socket.leave(room.adminChannel);
     room.touch();
+    room.refreshPresence();
   }
   function adminHandler(socket, event, handler) {
     socket.on(event, (...args) => {
@@ -168,24 +170,29 @@ function createGameServer({
     adminHandler(socket, "admin_select_mode", (room, payload) => {
       const modeName = typeof payload === "string" ? payload : payload?.modeName;
       const options = typeof payload?.options === "object" && payload.options && !Array.isArray(payload.options) ? payload.options : {};
-      const modeOptions = ["imposter", "drinking"].includes(modeName) ? { ...options, adminName: room.hostName } : options;
+      const modeOptions = modeName === "montagsmaler"
+        ? { ...options, host: room.hostParticipant, hostConnected: true, connectedPlayerIds: room.connectedPlayerIds() }
+        : ["imposter", "drinking"].includes(modeName) ? { ...options, adminName: room.hostName } : options;
       if (room.gameEngine.selectMode(modeName, room.transport, modeOptions)) {
+        room.refreshPresence();
         room.clearTimer(true);
         room.showLeaderboard = false;
         room.transport.emit("leaderboard_toggle", false);
       }
     });
     adminHandler(socket, "admin_change_points", (room, payload) => {
-      const player = room.players.get(payload?.playerId);
+      const player = room.players.get(payload?.playerId) || room.gameEngine.currentMode?.getScorePlayers?.().find(entry => entry.id === payload?.playerId);
       const amount = payload?.amount;
       if (!player || typeof amount !== "number" || !Number.isSafeInteger(amount)) return;
       player.points = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, player.points + amount));
       room.updatePlayers();
     });
     adminHandler(socket, "admin_action", (room, payload) => {
+      const wasMontagsmaler = room.gameEngine.currentMode?.name === "montagsmaler";
       room.gameEngine.handleAdminAction(payload, room.transport);
       const action = typeof payload === "string" ? payload : payload?.action;
       if (action === "lobby") { room.showLeaderboard = false; room.transport.emit("leaderboard_toggle", false); }
+      if (action === "lobby" && wasMontagsmaler) room.updatePlayers();
       if (["lobby", "next", "next_question", "next_image", "next_hint", "next_round", "slf_next_round", "correct"].includes(action)) room.clearTimer(true);
     });
     adminHandler(socket, "admin_toggle_leaderboard", (room, state) => {

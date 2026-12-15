@@ -20,6 +20,7 @@ import SLFAdmin from "./SLFAdmin";
 import TestAdmin from "./TestAdmin";
 import ImposterAdmin from "./ImposterAdmin";
 import DrinkingAdmin from "./DrinkingAdmin";
+import MontagsmalerAdmin from "./MontagsmalerAdmin";
 
 export default function Admin() {
   const [room, setRoom] = useState(readHostRoom);
@@ -189,7 +190,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
           </fieldset>
         </div>
         {modeSetup && (
-          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate", "whatis"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
+          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate", "whatis", "montagsmaler"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
             {modeSetup.id === "pixel" && <>
               <label className="field">Anzahl der Bilder<input type="number" min={1} max={gameState?.pixelImageCount} step={1} value={pixelCount} onChange={event => setPixelCount(event.target.value === "" ? "" : Number(event.target.value))} /></label>
               <p className="muted">Danach sehen alle das Beispiel und die Regeln. Du startest die Runde, sobald ihr bereit seid.</p>
@@ -215,6 +216,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
             </>}
             {modeSetup.id === "drinking" && <label className="field">Maximale Schlücke<input type="number" min={1} max={5} value={schlueckeCount} onChange={event => setSchlueckeCount(Math.min(5, Math.max(1, Number(event.target.value))))} /></label>}
             {modeSetup.id === "whatis" && <p className="muted">Danach sehen alle ein Beispiel und die Regeln. Du startest die Runde, sobald ihr bereit seid.</p>}
+            {modeSetup.id === "montagsmaler" && <p className="muted">Du zeichnest und rätst als {adminName} mit. Rundenanzahl und Zeichenzeit stellt ihr gemeinsam auf der Vorbereitungsseite ein.</p>}
             {modeSetup.id === "test" && <p className="muted">Alles bereit. Starte, sobald eure Gruppe dabei ist.</p>}
           </GameSetupDialog>
         )}
@@ -224,7 +226,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
 
   if (showLeaderboard) return renderRoom(<Scoreboard overlay players={gameState.players || []} onClose={() => toggleLeaderboard(false)} onChangePoints={(playerId, amount) => socket.emit("admin_change_points", { playerId, amount })} />);
   if (gameState.screen === "end") return renderRoom(<EndAdmin gameState={gameState} socket={socket} />);
-  const screens = { estimate: EstimateAdmin, pixel: PixelAdmin, whois: WhoIsAdmin, whatis: WhatIsAdmin, slf: SLFAdmin, test: TestAdmin, imposter: ImposterAdmin, drinking: DrinkingAdmin };
+  const screens = { estimate: EstimateAdmin, pixel: PixelAdmin, whois: WhoIsAdmin, whatis: WhatIsAdmin, slf: SLFAdmin, test: TestAdmin, imposter: ImposterAdmin, drinking: DrinkingAdmin, montagsmaler: MontagsmalerAdmin };
   const Screen = screens[gameState.mode];
   return renderRoom(<>
     {error && <p role="alert" className="notice">{error}</p>}

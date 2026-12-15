@@ -10,10 +10,45 @@ Das gesamte Projekt liegt direkt in `party-game`: Backend, Frontend, Bilder, Fra
 - Pixelraten mit fließender Entpixelung aus einem Originalbild
 - Who Is? mit Emojis sowie Guess the Beer, jeweils mit Hinweisen und Buzzer
 - What Is? mit erfundenen Antworten und Abstimmung
+- Montagsmaler mit Live-Zeichnung, Chat und automatischen Buchstabenhinweisen
 - Stadt–Land–Fluss mit eigenen Kategorien
 - Imposter mit individuellen Rollen und Abstimmungen
 - DrinkGame mit Aufgaben, Abstimmungen und Schätzfragen
 - Testchat für lokale Funktionsprüfungen
+
+## Montagsmaler
+
+Die Spielleitung spielt mit ihrem beim Erstellen des Raums angegebenen Namen mit. Auf der Vorbereitungsseite stellt sie ausschließlich Runden (1–5, Standard 2) und Zeichenzeit (20–300 Sekunden in Zehnerschritten, Standard 90 Sekunden) ein. Alle sehen die Einstellungen, die Anzahl der Zeichnungen und die maximale reine Zeichenzeit. Mindestens zwei aktive Personen einschließlich Spielleitung werden benötigt.
+
+Beim Start mischt der Server die Zeichenreihenfolge einmal. Pro Runde zeichnet jede Person genau einmal in dieser Reihenfolge. Der Zeichner bekommt drei private Begriffe und hat 15 Sekunden zur Auswahl; danach wählt der Server automatisch. Die 320 Begriffe stehen in `backend/src/questions/montagsmalerWords.json`. Bereits gezeichnete Begriffe werden erst wieder angeboten, wenn weniger als drei unbenutzte Begriffe übrig sind.
+
+Die quadratische weiße Zeichenfläche unterstützt Maus und Touch, zehn Farben, drei Pinselstärken, weißes Radieren, Rückgängig und bestätigtes Löschen. Striche bestehen aus normalisierten Punkten und Pinselstärken. Punkte werden in kleinen Paketen über die bestehende Socket.IO-Verbindung übertragen; Canvas-Bilder werden nicht hochgeladen. Die Darstellung verwendet Refs und zeichnet neue Segmente direkt, ohne für jeden Zeichenpunkt React-Spielstände zu ersetzen. Der Server speichert nur die aktuelle Zeichnung im Raum. Größenänderungen, Bildschirmrotation und Reconnects rekonstruieren sie aus den Strichen.
+
+Rateversuche werden auf dem Server geprüft: Großschreibung, überflüssige Leerzeichen, Umlaute/ae/oe/ue und ß/ss werden normalisiert. Bis vier Zeichen gilt exakte Übereinstimmung, bei fünf bis acht Zeichen ist ein Tippfehler erlaubt, danach zwei. Es gibt keine zusätzlichen Antwort-Aliasse. Richtige Antworten erscheinen ausschließlich als Erfolgsmeldung mit dem Namen; eingebettete Lösungen in längeren Nachrichten werden nicht veröffentlicht. Der Chat ist auf 80 Nachrichten mit je höchstens 120 Zeichen begrenzt. Kurze Rate-Bursts sind erlaubt, dauerhaftes Spam-Raten wird gebremst.
+
+Nach einem Drittel, zwei Dritteln und fünf Sechsteln der aktiven Zeichenzeit gibt der Server jeweils eine neue Buchstabenposition frei, höchstens drei und niemals mehr als die Hälfte der Buchstaben. Ein gemeinsamer Endzeitpunkt bestimmt den Countdown. Die Zeichenphase endet bei Zeitablauf oder wenn alle aktiven Ratenden richtig liegen. Der erste richtige Tipp erhält 3 Punkte, der zweite 2, weitere jeweils 1. Der Zeichner erhält 0/1/2/3 Punkte bei niemandem/weniger als der Hälfte/mindestens der Hälfte/allen richtigen Ratenden. Bei der Berechnung zählt er nicht mit.
+
+Die Auflösung bleibt stehen, bis der nächste Zeichner „Weiter“ drückt. Nach der letzten Zeichnung öffnet die Spielleitung die bestehende Rangliste; „Weitere Partie“ kehrt zu den Einstellungen zurück. Wie bei den übrigen Pame-Spielen bleibt der gemeinsame Punktestand beim Wechsel und bei einer weiteren Partie erhalten. Die Spielleitung ist mit einem reservierten, serverseitig bestimmten Teilnehmer vertreten. Sie erhält ausschließlich die Geheimnisse ihrer eigenen Zeichenzüge; ihre Adminrechte verraten keine Begriffe anderer Zeichner.
+
+Kurze Ausfälle des Zeichners pausieren die Phase innerhalb der bestehenden Reconnect-Frist von fünf Sekunden. Danach wird sein Zug aufgelöst beziehungsweise übersprungen; bereits gewonnene Ratepunkte bleiben erhalten. Ein dauerhaft fehlender nächster Zeichner wird in der Reihenfolge übersprungen. Bei weniger als zwei aktiven Personen pausiert die Auswahl oder Zeichenphase; zwischen Zeichnungen wartet das Spiel auf weitere Personen. Später neu beitretende Personen schauen bis zur nächsten Partie zu. Die ursprüngliche Reihenfolge wird dadurch nicht verändert. Raumwechsel, Verlassen und leere Räume verwenden weiterhin die bestehenden Pame-Mechanismen.
+
+Die Phasen heißen intern `intro`, `selection`, `drawing`, `results` und `end`. Aktionen laufen über `admin_action` und `player_action`; die Spielleitung kann zusätzlich konfigurieren, starten, die Siegerehrung öffnen und neu starten. Jede Partie und Zeichnung besitzt eine eigene Kennung, damit verspätete Nachrichten verworfen werden. `drawing_update` überträgt ausschließlich bestätigte Strichsegmente, Rückgängig- und Löschoperationen an denselben Raum. Vollständige Spielstände mit Zeichnung werden beim Wiederverbinden rollenbezogen synchronisiert. Die Geheimwörter werden nicht in Broadcast-Zeichenereignisse geschrieben. Timer und Listener werden beim Wechsel und Verlassen entfernt.
+
+`tests/montagsmaler.test.cjs` prüft Ablauf, Zeiten, Hinweise, Antwortschutz, Punkte, Zeichenaktionen und Verbindungszustände. Die Socket-Tests prüfen zusätzlich zwei Räume, Identitätsbindung, Spielleiter-Beteiligung und Wiederbeitritt. Der Browserdurchlauf prüft Maus- und Touch-Zeichnen, Punkte auf verschiedenen Canvas-Größen, Radieren, Rückgängig/Löschen, Rotation, Reconnects, alle Zeichner, Siegerehrung und Neustart. Ein auf 500 Pixel reduzierter Viewport simuliert Platz bei geöffneter Tastatur. Echte iOS-/Android-Tastaturen, Stiftbedienung und instabile Mobilfunkverbindungen sollten ergänzend auf Geräten getestet werden.
+
+Die Implementierung verteilt sich auf folgende Dateien:
+
+| Dateien | Aufgabe |
+| --- | --- |
+| Neu: `backend/src/modes/montagsmalerMode.js`, `backend/src/montagsmalerUtils.js` | Phasen, Timer, Aktionen, Geheimhaltung, Antwortprüfung und Punkte |
+| Neu: `backend/src/questions/montagsmalerWords.json` | 320 deutsche Begriffe mit fortlaufenden IDs |
+| Neu: `frontend/src/components/DrawingCanvas.jsx`, `frontend/src/components/MontagsmalerRound.jsx` | Canvas, mobile Spielansicht, Werkzeuge, Chat und Vorbereitung |
+| Neu: `frontend/src/lib/montagsmaler.js`, `frontend/src/pages/MontagsmalerAdmin.jsx`, `frontend/src/pages/MontagsmalerPlayer.jsx` | Werkzeugwerte, Zeitformat und Einbindung beider Rollen |
+| Neu: `tests/montagsmaler.test.cjs` | Eigenständige Tests für den Modus |
+| Angepasst: `backend/src/gameEngine.js`, `backend/src/gameRoom.js`, `backend/src/server.js` | Registrierung, Spielleiter-Teilnahme, Raum-Streaming und Anwesenheit |
+| Angepasst: `frontend/src/pages/Admin.jsx`, `frontend/src/pages/Player.jsx`, `frontend/src/pages/EndAdmin.jsx` | Modusauswahl, Ansichten und weitere Partie |
+| Angepasst: `frontend/src/lib/games.js`, `frontend/src/components/GameSymbol.jsx`, `frontend/src/components/RoundFrame.jsx`, `frontend/src/index.css` | Spielkarte, Pinsel-Icon, Status und Styles |
+| Angepasst: `tests/engine.test.cjs`, `tests/frontend.test.cjs`, `tests/server.test.cjs`, `tests/browser-smoke.cjs`, `README.md` | Integrationstests, Browserprüfung und Dokumentation |
 
 ## Vorbereitung für Schätzfragen
 

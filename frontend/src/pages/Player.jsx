@@ -15,6 +15,7 @@ import SLFPlayer from "./SLFPlayer.jsx";
 import TestPlayer from "./TestPlayer.jsx";
 import ImposterPlayer from "./ImposterPlayer";
 import DrinkingPlayer from "./DrinkingPlayer";
+import MontagsmalerPlayer from "./MontagsmalerPlayer";
 
 
 export default function Player() {
@@ -162,6 +163,10 @@ export default function Player() {
   // Endscreen anzeigen
   if (gameState.screen === "end") {
     return renderGame(<EndPlayer gameState={gameState} socket={socket} />);
+  }
+
+  if (gameState.mode === "montagsmaler") {
+    return renderGame(<MontagsmalerPlayer key={gameState.roundKey} gameState={gameState} socket={socket} playerId={PLAYER_ID} />);
   }
 
   // Schätzfragen starten

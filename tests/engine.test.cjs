@@ -24,9 +24,9 @@ function fixture() {
   return { engine, players, events, select, action };
 }
 
-test("all nine mode selections start, retain their state and return to the lobby", () => {
+test("all mode selections start, retain their state and return to the lobby", () => {
   const f = fixture();
-  for (const mode of ["estimate", "pixel", "whois_emojis", "guessthebeer", "whatis", "slf", "test", "imposter", "drinking"]) {
+  for (const mode of ["estimate", "pixel", "whois_emojis", "guessthebeer", "whatis", "slf", "test", "imposter", "drinking", "montagsmaler"]) {
     assert.equal(f.select(mode), true, mode);
     assert.ok(f.engine.currentMode);
     assert.notEqual(f.engine.getState().screen, "lobby");
