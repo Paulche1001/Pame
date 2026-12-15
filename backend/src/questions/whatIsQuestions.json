@@ -33,5 +33,195 @@
         "id": 7,
         "quest": "Wo treten Race Condition auf?",
         "answer": "Bei Fehlern in der Informatik"
+    },
+    {
+        "id": 8,
+        "quest": "Was ist eine Arachibutyrophobie?",
+        "answer": "Die Angst davor, dass Erdnussbutter am Gaumen kleben bleibt"
+    },
+    {
+        "id": 9,
+        "quest": "Was ist ein Aglet?",
+        "answer": "Das kleine Endstück eines Schnürsenkels"
+    },
+    {
+        "id": 10,
+        "quest": "Was ist das Besondere am Kot von Wombats?",
+        "answer": "Er ist würfelförmig"
+    },
+    {
+        "id": 11,
+        "quest": "Was ist eine Petrichor genannte Erscheinung?",
+        "answer": "Der typische Geruch von Regen auf trockenem Boden"
+    },
+    {
+        "id": 12,
+        "quest": "Was wurde ursprünglich mit einer Kettensäge gemacht?",
+        "answer": "Geburtshilfliche Eingriffe"
+    },
+    {
+        "id": 13,
+        "quest": "Was ist ein Philtrum?",
+        "answer": "Die kleine Rinne zwischen Nase und Oberlippe"
+    },
+    {
+        "id": 14,
+        "quest": "Welchen ungewöhnlichen Beruf übte ein sogenannter Knocker-up aus?",
+        "answer": "Er weckte Menschen durch Klopfen an ihre Fenster"
+    },
+    {
+        "id": 15,
+        "quest": "Was ist ein Zarf?",
+        "answer": "Eine Halterung für eine henkellose Kaffeetasse"
+    },
+    {
+        "id": 16,
+        "quest": "Wozu hatten manche Teetassen im 19. Jahrhundert innen einen kleinen Steg?",
+        "answer": "Damit der Schnurrbart trocken blieb"
+    },
+    {
+        "id": 17,
+        "quest": "Was schenken männliche Listspinnen den Weibchen beim Werben?",
+        "answer": "Ein in Spinnseide verpacktes Insekt"
+    },
+    {
+        "id": 18,
+        "quest": "Wofür hatten manche Apollo-Astronauten ein Stück Klettband im Helm?",
+        "answer": "Um sich die Nase zu kratzen"
+    },
+    {
+        "id": 19,
+        "quest": "Was ist die Laffe an einem Löffel?",
+        "answer": "Der Teil, in dem die Suppe liegt"
+    },
+    {
+        "id": 20,
+        "quest": "Wie kühlen sich manche Neuweltgeier bei großer Hitze ab?",
+        "answer": "Sie lassen ihren Kot über die Beine laufen"
+    },
+    {
+        "id": 21,
+        "quest": "Was benutzte man im Mittelalter bei Tisch als essbaren Teller?",
+        "answer": "Eine dicke Scheibe altes Brot"
+    },
+    {
+        "id": 22,
+        "quest": "Was ist ein Zwiebelfisch im modernen Schriftsatz?",
+        "answer": "Ein Buchstabe in der falschen Schriftart"
+    },
+    {
+        "id": 23,
+        "quest": "Was gestalten manche männlichen Kugelfische am Meeresboden, um Weibchen anzulocken?",
+        "answer": "Große Kreismuster im Sand"
+    },
+    {
+        "id": 24,
+        "quest": "Was schmuggelte John Young 1965 an Bord von Gemini 3?",
+        "answer": "Ein Sandwich mit Corned Beef"
+    },
+    {
+        "id": 25,
+        "quest": "Was war ein Bourdalou im Haushalt wohlhabender Frauen?",
+        "answer": "Ein länglicher Nachttopf für Frauen"
+    },
+    {
+        "id": 26,
+        "quest": "Was trinken manche Schmetterlinge im Amazonasgebiet, um an Salz zu kommen?",
+        "answer": "Die Tränen von Schildkröten"
+    },
+    {
+        "id": 27,
+        "quest": "Was ist das Besondere an einem Pangramm?",
+        "answer": "Es enthält alle Buchstaben des Alphabets"
+    },
+    {
+        "id": 28,
+        "quest": "Wozu benutzten römische Sportler nach dem Training eine Strigilis?",
+        "answer": "Um Öl und Schweiß von der Haut zu schaben"
+    },
+    {
+        "id": 29,
+        "quest": "Was dient einem Biber beim Tauchen als Schwimmbrille?",
+        "answer": "Durchsichtige innere Augenlider"
+    },
+    {
+        "id": 30,
+        "quest": "Woher hat der Bierschinken seinen Namen?",
+        "answer": "Man servierte ihn gerne zum Bier"
+    },
+    {
+        "id": 31,
+        "quest": "Was befand sich in einer silbernen Vinaigrette, die man früher bei sich trug?",
+        "answer": "Ein kleiner Schwamm mit Duftessig"
+    },
+    {
+        "id": 32,
+        "quest": "Wie wehren sich Japanische Honigbienen gemeinsam gegen eine angreifende Riesenhornisse?",
+        "answer": "Sie bilden einen heißen Ball um sie"
+    },
+    {
+        "id": 33,
+        "quest": "Was ist der Schmutztitel eines Buches?",
+        "answer": "Das erste Blatt mit dem meist verkürzten Titel"
+    },
+    {
+        "id": 34,
+        "quest": "Was machen manche Papageifische vor dem Einschlafen zum Schutz vor Parasiten?",
+        "answer": "Sie hüllen sich in einen Kokon aus Schleim"
+    },
+    {
+        "id": 35,
+        "quest": "Wozu klemmte man früher die Ferse zwischen die Fühler eines gusseisernen Käfers?",
+        "answer": "Um den Stiefel auszuziehen"
+    },
+    {
+        "id": 36,
+        "quest": "Warum sind Tortillas auf der ISS praktischer als normales Brot?",
+        "answer": "Sie krümeln kaum"
+    },
+    {
+        "id": 37,
+        "quest": "Was haben junge Hoatzine an den Flügeln, das ihnen beim Klettern hilft?",
+        "answer": "Kleine Krallen"
+    },
+    {
+        "id": 38,
+        "quest": "Was trug man früher an den Kettchen einer Chatelaine am Gürtel?",
+        "answer": "Kleine Alltagsgegenstände wie Schlüssel und Scheren"
+    },
+    {
+        "id": 39,
+        "quest": "Was werfen manche Seegurken bei Gefahr aus ihrem Körper?",
+        "answer": "Teile ihrer inneren Organe"
+    },
+    {
+        "id": 40,
+        "quest": "Was ist ein Kummet?",
+        "answer": "Ein gepolsterter Halsbügel für Zugtiere"
+    },
+    {
+        "id": 41,
+        "quest": "Was klauen sich Eselspinguine gegenseitig beim Nestbau?",
+        "answer": "Kieselsteine"
+    },
+    {
+        "id": 42,
+        "quest": "Was ist ein Kofferwort?",
+        "answer": "Ein Wort, das aus zwei anderen verschmolzen ist"
+    },
+    {
+        "id": 43,
+        "quest": "Wie macht die Afrikanische Mähnenratte ihr Fell giftig?",
+        "answer": "Sie kaut giftige Baumrinde und reibt den Brei ins Fell"
+    },
+    {
+        "id": 44,
+        "quest": "Wozu trugen manche Frauen im 19. Jahrhundert eine Klammer an einer langen Kette am Gürtel?",
+        "answer": "Um den Rock beim Gehen hochzuhalten"
+    },
+    {
+        "id": 45,
+        "quest": "Welche Sportart übte Alan Shepard auf dem Mond aus?",
+        "answer": "Golf"
     }
 ]

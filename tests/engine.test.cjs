@@ -16,7 +16,7 @@ function fixture() {
   engine.setPlayers(players);
   const select = (mode, options = {}, startPrepared = true) => {
     const selected = engine.selectMode(mode, io, { adminName: "Host", ...options });
-    const startAction = { pixel: "start_pixel", estimate: "start_estimate" }[mode];
+    const startAction = { pixel: "start_pixel", estimate: "start_estimate", whatis: "start_whatis" }[mode];
     if (selected && startAction && startPrepared) engine.handleAdminAction(startAction);
     return selected;
   };
@@ -345,6 +345,52 @@ test("pixel: removing the buzzed player resumes; leaving or replacing the mode c
   assert.equal(nextMode.revealTimeout, null);
   t.mock.timers.tick(30000);
   assert.equal(f.engine.getState().screen, "lobby");
+});
+
+test("WhatIs: preparation hides the first question and rejects answers, votes and reveals until the host starts", () => {
+  const f = fixture();
+  f.select("whatis", {}, false);
+  const mode = f.engine.currentMode;
+  const selectedQuestions = [...mode.questions];
+  for (const role of ["admin", "player"]) {
+    const state = f.engine.getState({ role, playerId: "p0" });
+    assert.equal(state.mode, "whatis");
+    assert.equal(state.screen, "intro");
+    assert.equal(state.totalQuestions, selectedQuestions.length);
+    assert.equal(state.question, null);
+    assert.equal(state.correctAnswerId, null);
+    assert.deepEqual(state.answers, {});
+    assert.deepEqual(state.votes, {});
+  }
+  f.action(0, { action: "submit_fake", value: "Too early" });
+  f.action(0, { action: "select_answer", value: "p0" });
+  f.action(0, { action: "start_whatis" });
+  for (const action of ["reveal", "reveal_answer", "next"]) f.engine.handleAdminAction({ action, answerId: "p0" });
+  assert.equal(mode.getState().screen, "intro");
+  assert.equal(mode.currentIndex, 0);
+  assert.equal(mode.scored, false);
+  assert.deepEqual(mode.answers, {});
+  assert.deepEqual(f.players.map(player => player.points), [0, 0, 0]);
+  f.engine.handleAdminAction("start_whatis");
+  assert.equal(mode.getState().screen, "fake");
+  assert.equal(mode.getState().question, selectedQuestions[0].quest);
+  f.action(0, { action: "submit_fake", value: "A convincing bluff" });
+  f.engine.handleAdminAction("start_whatis");
+  assert.equal(mode.answers.p0.answer, "A convincing bluff");
+  assert.deepEqual(mode.questions, selectedQuestions, "Start reuses the already selected questions");
+  f.engine.handleAdminAction("reveal");
+  f.action(0, { action: "select_answer", value: mode.correctId });
+  f.engine.handleAdminAction("start_whatis");
+  assert.equal(mode.getState().screen, "select", "Repeated start cannot reset voting");
+  assert.equal(mode.votes.p0, mode.correctId);
+  f.engine.handleAdminAction("next");
+  assert.equal(mode.getState().screen, "fake");
+  assert.equal(mode.getState().question, selectedQuestions[1].quest);
+  assert.equal(f.players[0].points, 2);
+  while (mode.currentIndex < selectedQuestions.length) f.engine.handleAdminAction("next");
+  assert.equal(mode.getState().screen, "end");
+  f.engine.handleAdminAction("start_whatis");
+  assert.equal(mode.getState().screen, "end");
 });
 
 test("WhatIs: opaque options hide authors/solution, voting closes on reveal, original 2/1 scoring", () => {

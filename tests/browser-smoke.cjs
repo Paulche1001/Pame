@@ -534,8 +534,49 @@ async function main() {
 
     console.log("Browser smoke: WhoIs passed.");
 
-    await mode("What Is?");
-    await admin.button("Spiel starten");
+    async function whatIsPreparation() {
+      await mode("What Is?");
+      await admin.button("Zur Vorbereitung");
+      const prepared = gameEngine.currentMode;
+      const count = prepared.questions.length;
+      for (const p of [admin,alice,bob]) await p.text(`${count} ${count===1 ? 'Frage' : 'Fragen'} · Bluffen und abstimmen`);
+      assert.equal(prepared.getState().screen,"intro");
+      assert.equal(prepared.getState().question,null);
+      assert.deepEqual(prepared.answers,{});
+      assert.equal(await alice.evaluate("!!document.querySelector('.whatis-intro input, .whatis-intro button')"),false);
+      return prepared;
+    }
+    for (const width of [1440,360]) {
+      await whatIsPreparation();
+      for (const p of [admin,alice]) {
+        await viewport(p,width,width===360 ? 800 : 1000);
+        await p.text("So wird gespielt");
+        await p.text("1 Punkt pro Stimme");
+        assert.equal(await p.evaluate("document.querySelector('.round-progress').textContent"),"Vorbereitung");
+        assert.equal(await p.evaluate("document.querySelector('.game-surface').style.getPropertyValue('--game-accent')"),"#8AC8FF");
+        assert.equal(await p.evaluate("document.querySelectorAll('.whatis-intro .estimate-intro__card').length"),2);
+        await snapshot(p,`whatis-intro-${p===admin ? 'host' : 'player'}-${width}`);
+      }
+      if(width===360) {
+        await send("Page.reload",{},alice.sessionId);
+        await alice.text("Der Spielleiter startet die Runde.");
+        await send("Page.reload",{},admin.sessionId);
+        await admin.until("!!document.querySelector('.whatis-intro')");
+      }
+      await admin.button("Zur Spielauswahl");
+      await admin.text("Was spielt ihr heute?");
+      await alice.text("Du bist dabei, Alice!");
+      assert.equal(gameEngine.currentMode,null,"Back returns to the lobby at "+width+"px");
+      const prepared = await whatIsPreparation();
+      await viewport(admin,width,width===360 ? 800 : 1000);
+      await admin.button("Start");
+      await alice.until("!!document.querySelector('input[aria-label=\"Deine Antwort\"]')");
+      assert.equal(gameEngine.currentMode,prepared,"Start reuses the prepared game at "+width+"px");
+      assert.equal(prepared.currentIndex,0);
+      if(width===1440) await lobby();
+    }
+    const whatIsAlice = [...game.getRoom(roomCode).players.values()].find(player=>player.name==='Alice');
+    const whatIsPointsBefore = whatIsAlice.points;
     for (const [p, value] of [[alice, "Fake Alice"], [bob, "Fake Bob"]]) {
       await p.input("input", value);
       await p.button("Abschicken");
@@ -545,10 +586,12 @@ async function main() {
     await admin.button("Abstimmung starten");
     const correct = gameEngine.currentMode.questions[0].answer;
     await alice.button(correct.toUpperCase());
+    await bob.button("FAKE ALICE");
     await admin.evaluate(`Array.from(document.querySelectorAll('button[data-answer-option]')).find(d=>d.textContent.includes(${JSON.stringify(correct)})).click()`);
     await alice.text("✔ Richtige Antwort");
     await admin.button("Nächste Frage");
     await alice.until("document.querySelector('input')?.value === ''");
+    assert.equal(whatIsAlice.points,whatIsPointsBefore+3,"Correct answer and one other player's vote award 2+1 points");
     await lobby();
 
     console.log("Browser smoke: WhatIs passed.");

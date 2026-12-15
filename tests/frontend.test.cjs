@@ -123,6 +123,21 @@ test("every admin/player game view renders real server states through complete p
       await check();
     }
     if (mode === "whatis") {
+      const host = await render(prefix, "Admin", engine.getState({ role: "admin" }));
+      const player = await render(prefix, "Player", engine.getState({ role: "player", playerId: "p0" }));
+      for (const html of [host, player]) {
+        assert.ok(html.includes(`${engine.currentMode.questions.length} Fragen · Bluffen und abstimmen`));
+        assert.ok(html.includes("Was ist ein Anemometer?"));
+        assert.ok(html.includes("1 Punkt pro Stimme"));
+        assert.ok(html.includes("2 Punkte"));
+      }
+      assert.ok(host.includes(">Start</button>"));
+      assert.ok(host.includes(">Zur Spielauswahl</button>"));
+      assert.ok(player.includes("Der Spielleiter startet die Runde."));
+      assert.ok(!player.includes(">Start</button>"));
+      assert.ok(!player.includes("<input"));
+      engine.handleAdminAction("start_whatis");
+      await check();
       engine.handlePlayerAction({ id: "s0" }, { action: "submit_fake", value: "A fake answer" });
       engine.handleAdminAction({ action: "reveal" });
       await check();

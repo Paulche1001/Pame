@@ -19,6 +19,10 @@ Das gesamte Projekt liegt direkt in `party-game`: Backend, Frontend, Bilder, Fra
 
 Nach der Auswahl von Fragenset und Fragenanzahl führt „Zur Vorbereitung“ zu einem gemeinsamen Erklärbildschirm mit einem statischen Beispiel und der Punktevergabe. Die angezeigte Anzahl entspricht den tatsächlich ausgewählten Fragen des Fragensatzes. Mitspielende sehen die Erklärung und warten auf die Spielleitung. Erst deren „Start“ gibt die erste Frage frei; es gibt kein automatisches Zeitlimit. „Zur Spielauswahl“ führt während der Vorbereitung zurück in die Lobby. Neuladen und spätes Beitreten übernehmen die Vorbereitung. Die bisherige Wertung nach Abstand zur richtigen Antwort und die Behandlung von Gleichständen bleiben erhalten.
 
+## Vorbereitung für What Is?
+
+„Zur Vorbereitung“ zeigt bei What Is? ein separates Beispiel, die Schritte zum Bluffen und Abstimmen sowie die Punktevergabe: 2 Punkte für die gewählte richtige Antwort und 1 Punkt für jede fremde Stimme auf den eigenen Bluff. Die Anzahl entspricht den bis zu fünf zufällig ausgewählten Fragen der Partie. Mitspielende warten auf „Start“ durch die Spielleitung; vorher sind Antworten, Abstimmen und Aufdecken gesperrt. „Zur Spielauswahl“ führt zurück in die Lobby. Neuladen und spätes Beitreten übernehmen die Vorbereitung. Der anschließende Spielablauf und die Wertung bleiben erhalten.
+
 ## Bilder für Pixelraten
 
 Beim Auswählen von Pixelraten legt die Spielleitung die Anzahl der Bilder fest (mindestens eins, höchstens die Anzahl im Fragensatz). „Zur Vorbereitung“ zeigt allen ein separates Apfel-Beispiel, die Regeln und die Punktevergabe. Erst „Start“ durch die Spielleitung beginnt das erste Rätsel und die 30-Sekunden-Uhr. Während der Vorbereitung sind Buzzer und Auflösen gesperrt; auch Neuladen oder späteres Beitreten startet nichts. Die gewählten Motive kommen zufällig und ohne Wiederholungen innerhalb dieser Partie dran. Der Kopfbereich zeigt „Bild X von Y“; nach dem letzten Bild folgt der Punktestand.

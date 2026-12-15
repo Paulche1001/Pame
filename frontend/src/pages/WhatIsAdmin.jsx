@@ -1,5 +1,8 @@
+import WhatIsIntro from "../components/WhatIsIntro";
+
 export default function WhatIsAdmin({ gameState, socket, toggleLeaderboard, timer}) {
   if (!gameState) return <p>Warte...</p>;
+  if (gameState.screen === "intro") return <WhatIsIntro totalQuestions={gameState.totalQuestions} socket={socket} isAdmin />;
 
   const {
     screen,

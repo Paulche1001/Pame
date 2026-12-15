@@ -2,102 +2,91 @@
     {
         "id": 1,
         "title": "Cro",
-        "hints": [
-        "♾️",
-        "🏝️",
-        "🎙️",
-        "🐼"
-        ]
+        "hints": ["♾️", "🏝️", "🎙️", "🐼"]
     },
     {
         "id": 2,
         "title": "Angela Merkel",
-        "hints": [
-        "👩",
-        "🤝",
-        "🏛️",
-        "🇩🇪"
-        ]
+        "hints": ["👩", "🤝", "🏛️", "🇩🇪"]
     },
     {
         "id": 3,
-        "title": "Ronaldo",
-        "hints": [
-        "⚡",
-        "7️⃣",
-        "🇵🇹",
-        "⚽"
-        ]
+        "title": "Cristiano Ronaldo",
+        "hints": ["⚡", "7️⃣", "🇵🇹", "⚽"]
     },
     {
         "id": 4,
         "title": "Albert Einstein",
-        "hints": [
-        "🧠",
-        "⏳",
-        "👨‍🦳",
-        "🧮"
-        ]
+        "hints": ["🧠", "⏳", "👨‍🦳", "🧮"]
     },
     {
         "id": 5,
         "title": "Knossi",
-        "hints": [
-        "🏕️",
-        "🎰",
-        "📺",
-        "👑"
-        ]
+        "hints": ["🏕️", "🎰", "📺", "👑"]
     },
     {
         "id": 6,
         "title": "Günther Jauch",
-        "hints": [
-        "❓",
-        "🪑",
-        "📺",
-        "💶"
-        ]
+        "hints": ["❓", "🪑", "📺", "💶"]
     },
     {
         "id": 7,
-        "title": "Homer Simpsons",
-        "hints": [
-        "🍺",
-        "🟡",
-        "☢️",
-        "🍩"
-        ]
+        "title": "Homer Simpson",
+        "hints": ["🍺", "🟡", "☢️", "🍩"]
     },
     {
         "id": 8,
-        "title": "Peter fox",
-        "hints": [
-        "🌆",
-        "🎶",
-        "🐒",
-        "🆕"
-        ]
+        "title": "Peter Fox",
+        "hints": ["🌆", "🎶", "🐒", "🆕"]
     },
     {
         "id": 9,
-        "title": "Spongebob",
-        "hints": [
-        "👙",
-        "🍔",
-        "🧽",
-        "🍍"
-        ]
+        "title": "SpongeBob",
+        "hints": ["👙", "🍔", "🧽", "🍍"]
     },
     {
         "id": 10,
         "title": "James Bond",
-        "hints": [
-        "🕶️",
-        "🍸",
-        "🎰",
-        "🔫"
-        ]
+        "hints": ["🕶️", "🍸", "🎰", "🔫"]
+    },
+    {
+        "id": 11,
+        "title": "Michael Jackson",
+        "hints": ["🌕", "🧟", "🧤", "🕺"]
+    },
+    {
+        "id": 12,
+        "title": "Elon Musk",
+        "hints": ["💰", "❌", "🚗", "🚀"]
+    },
+    {
+        "id": 13,
+        "title": "Jack Sparrow",
+        "hints": ["🧭", "🍾", "🏴‍☠️", "🚢"]
+    },
+    {
+        "id": 14,
+        "title": "Darth Vader",
+        "hints": ["👨‍👦", "🌌", "⚫", "😮‍💨"]
+    },
+    {
+        "id": 15,
+        "title": "Mario",
+        "hints": ["⭐", "👸", "🍄", "👨🏻‍🔧"]
+    },
+    {
+        "id": 16,
+        "title": "MrBeast",
+        "hints": ["🍫", "🏝️", "💸", "▶️"]
+    },
+    {
+        "id": 17,
+        "title": "Heidi Klum",
+        "hints": ["🎃", "✂️", "📸", "👠"]
+    },
+    {
+        "id": 18,
+        "title": "Walter White",
+        "hints": ["🚐", "👨‍🏫", "🧪", "💎"]
     }
-
 ]

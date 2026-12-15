@@ -1,4 +1,5 @@
 import { useState } from "react";
+import WhatIsIntro from "../components/WhatIsIntro";
 
 export default function WhatIsPlayer({ gameState, socket, playerId, timer }) {
   const [input, setInput] = useState("");
@@ -6,6 +7,7 @@ export default function WhatIsPlayer({ gameState, socket, playerId, timer }) {
 
 
   if (!gameState) return <p>...</p>;
+  if (gameState.screen === "intro") return <WhatIsIntro totalQuestions={gameState.totalQuestions} />;
 
   const { screen, question, answers, revealedAnswers, votes, players } = gameState;
   const hasRevealStarted = Object.keys(revealedAnswers || {}).length > 0;

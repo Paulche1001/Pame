@@ -8,6 +8,7 @@ module.exports = class WhatIsMode {
     this.players = players;
     this.questions = shuffle(questions).slice(0, 5);
     this.currentIndex = 0;
+    this.hasStarted = false;
     this.name = "whatis";
     this.loadQuestion(false);
   }
@@ -28,8 +29,9 @@ module.exports = class WhatIsMode {
       .filter(([, a]) => admin || this.revealed || a.author === playerId)
       .map(([id, a]) => [id, admin || this.revealedAnswers[id] || !this.revealed ? a : { answer: a.answer }]));
     return {
-      mode: q ? "whatis" : null, screen: !q ? "end" : this.revealed ? "select" : "fake",
-      question: q?.quest ?? null,
+      mode: q ? "whatis" : null, screen: !this.hasStarted ? "intro" : !q ? "end" : this.revealed ? "select" : "fake",
+      totalQuestions: this.questions.length,
+      question: this.hasStarted ? q?.quest ?? null : null,
       answers,
       votes: this.votes,
       revealedAnswers: this.revealedAnswers,
@@ -39,7 +41,7 @@ module.exports = class WhatIsMode {
   }
   sendState() { this.io.emit("game_state"); }
   onPlayerAction(_, { action, playerId, value }) {
-    if (!this.questions[this.currentIndex]) return;
+    if (!this.hasStarted || !this.questions[this.currentIndex]) return;
     const player = this.players.find(p => p.id === playerId);
     if (!player) return;
     if (action === "submit_fake" && !this.revealed && typeof value === "string" && value.trim()) {
@@ -52,6 +54,14 @@ module.exports = class WhatIsMode {
     }
   }
   onAdminAction({ action, answerId }) {
+    if (action === "start_whatis") {
+      if (!this.hasStarted) {
+        this.hasStarted = true;
+        this.sendState();
+      }
+      return;
+    }
+    if (!this.hasStarted) return;
     const q = this.questions[this.currentIndex];
     if (!q) return;
     if (action === "reveal" && !this.revealed) {

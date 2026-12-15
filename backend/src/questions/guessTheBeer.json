@@ -1,119 +1,302 @@
 [
     {
         "id": 1,
-        "title": "Corona",
+        "title": "Corona Extra",
         "hints": [
-        "Leichtes Lager, oft im Sommer",
-        "Lateinamerika",
-        "Viele trinken es mit Limette im Flaschenhals",
-        "Mexikanisches Bier mit dem Namen wie „Krone“"
+            "Ein helles Lager in einer farblosen Glasflasche",
+            "Die Marke stammt aus Mexiko",
+            "Auf der Flasche prangt eine goldene Krone",
+            "Oft steckt eine Limettenspalte im Flaschenhals"
         ]
-    },{
-    "id": 2,
-    "title": "Beck's",
-    "hints": [
-      "Ein sehr bekanntes deutsches Pils",
-      "Kommt aus Norddeutschland",
-      "Auf dem Etikett ist oft ein Schlüssel zu sehen",
-      "Wird in Bremen gebraut"
-    ]
-  },
-  {
-    "id": 3,
-    "title": "Heineken",
-    "hints": [
-      "Internationales Lager, sehr weit verbreitet",
-      "Kommt aus Westeuropa",
-      "Grüne Flasche, roter Stern auf dem Logo",
-      "Eine der bekanntesten Marken aus den Niederlanden"
-    ]
-  },{
-    "id": 4,
-    "title": "Guinness",
-    "hints": [
-        "Bekannt für Nitro-Zapfung und samtige Textur",
-        "Kommt von einer Inselnation in Europa",
-        "Dunkel, cremiger Schaum",
-        "Irisches Stout aus Dublin"
-    ]
-  },
-  {
-    "id": 5,
-    "title": "Paulaner Münchner Hell",
-    "hints": [
-      "Helles Lager",
-      "Süddeutschland",
-      "Süddeutschland",
-      "Oft im Biergarten, sehr „Münchner“ Auftreten"
-    ]
-  },
-  {
-    "id": 6,
-    "title": "Erdinger Weißbier",
-    "hints": [
-      "Weizenbier",
-      "Bayern",
-      "Blau-weißes Etikett, häufig 0,5l-Flasche",
-      "Kommt aus Erding"
-    ]
-  },
-  {
-    "id": 7,
-    "title": "Krombacher Pils",
-    "hints": [
-      "Pils, sehr bekannt in Deutschland",
-      "Kommt aus Westdeutschland",
-      "Werbung oft mit Natur/Seen verbunden",
-      "Brauerei aus dem Sauerland"
-    ]
-  },
-  {
-    "id": 8,
-    "title": "Jever",
-    "hints": [
-      "Pils mit deutlich herbem Geschmack",
-      "Norddeutschland",
-      "Wird oft als „herb“ beworben",
-      "Kommt aus Friesland"
-    ]
-  },
-  {
-    "id": 9,
-    "title": "Rothaus Tannenzäpfle",
-    "hints": [
-      "Pils, eher Kult-Charakter",
-      "Südwestdeutschland",
-      "Kleines Fläschchen, sehr markantes Etikett",
-      "Aus dem Schwarzwald"
-    ]
-  },
-  {
-    "id": 10,
-    "title": "Franziskaner Weißbier",
-    "hints": [
-      "Weizenbier",
-      "Bayern",
-      "Logo erinnert an einen Mönch",
-      "Weißbier aus München"
-    ]
-  },{
-    "id": 11,
-    "title": "Eichbaum Ureich",
-    "hints": [
-        "Ein malziges, eher kerniges Bier",
-        "Kommt aus Deutschland",
-        "Die Marke ist besonders im Rhein-Neckar-Raum bekannt",
-        "Kommt aus Mannheim"
-    ]
     },
-  {
-    "id": 12,
-    "title": "Sander Plan B Alkoholfreies Pils",
-    "hints": [
-      "Ein Bier ohne Alkohol",
-      "Geschmacklich in Richtung Pils",
-      "Der Name klingt nach „Alternative“",
-      "Kommt aus Worms"
-    ]
-  }
+    {
+        "id": 2,
+        "title": "Beck's",
+        "hints": [
+            "Ein Pils aus einer norddeutschen Hafenstadt",
+            "In der Werbung fuhr ein Segelschiff mit grünen Segeln",
+            "Dazu lief der Song „Sail Away“",
+            "Auf dem Etikett ist der Bremer Schlüssel zu sehen"
+        ]
+    },
+    {
+        "id": 3,
+        "title": "Heineken Original",
+        "hints": [
+            "Im Kalten Krieg änderte die Marke die Farbe ihres Sterns",
+            "Die Geschichte dieses Lagers begann in Amsterdam",
+            "Die typische Flasche ist grün",
+            "Heute leuchtet auf dem Etikett wieder ein roter Stern"
+        ]
+    },
+    {
+        "id": 4,
+        "title": "Guinness Draught",
+        "hints": [
+            "Der Gründer unterschrieb einen Pachtvertrag über 9.000 Jahre",
+            "Über dem Markennamen steht eine Harfe",
+            "Im Glas wirkt es fast schwarz und hat eine cremige Schaumkrone",
+            "Dieses irische Stout stammt aus Dublin"
+        ]
+    },
+    {
+        "id": 5,
+        "title": "Paulaner Münchner Hell",
+        "hints": [
+            "Im Glas ist es klar und hellgolden",
+            "Es gehört zu den Münchner Bieren, die man im Biergarten trinkt",
+            "Im roten Kreis des Logos sieht man einen bärtigen Mönch im Profil",
+            "Die Brauerei ist für den Starkbieranstich auf dem Nockherberg bekannt"
+        ]
+    },
+    {
+        "id": 6,
+        "title": "Erdinger Weißbier",
+        "hints": [
+            "Die Brauerei ist in Privatbesitz",
+            "Gesucht ist ein bayerisches Weizenbier",
+            "Im Werbelied reimt sich „Pracht“ auf „Nacht“",
+            "Der Markenname verrät die Heimatstadt Erding"
+        ]
+    },
+    {
+        "id": 7,
+        "title": "Krombacher Pils",
+        "hints": [
+            "Der See aus der Werbung liegt gar nicht am Brauort",
+            "Dieses Pils stammt aus dem Siegerland",
+            "Im Werbespot sieht man eine kleine bewaldete Insel in der Wiehltalsperre",
+            "Die Brauerei wirbt mit ihrem Felsquellwasser"
+        ]
+    },
+    {
+        "id": 8,
+        "title": "Jever Pilsener",
+        "hints": [
+            "Ein Pils in einer grünen Flasche",
+            "Die Marke trägt den Namen einer Stadt in Niedersachsen",
+            "Die Stadt liegt im Landkreis Friesland",
+            "Die zwei Wörter aus der Werbung lauten „friesisch-herb“"
+        ]
+    },
+    {
+        "id": 9,
+        "title": "Rothaus Tannenzäpfle",
+        "hints": [
+            "Die kleine Flasche kam 1956 auf den Markt",
+            "Dieses Pils aus dem Schwarzwald wird in 0,33-Liter-Flaschen verkauft",
+            "Die Frau auf dem Etikett heißt Biergit",
+            "Über ihr hängen die Zapfen, denen das Bier seinen Namen verdankt"
+        ]
+    },
+    {
+        "id": 10,
+        "title": "Franziskaner Weißbier",
+        "hints": [
+            "Die Geschichte der Brauerei reicht bis 1363 zurück",
+            "Gesucht ist ein Münchner Weizenbier",
+            "Ein Kloster schräg gegenüber gab der Brauerei ihren Namen",
+            "Der Markenname ist auch der Name eines von Franz von Assisi gegründeten Ordens"
+        ]
+    },
+    {
+        "id": 11,
+        "title": "Eichbaum Ureich Premium Pils",
+        "hints": [
+            "Auf dem Etikett steht die Jahreszahl 1679",
+            "Dieses Pils kommt aus der Rhein-Neckar-Region",
+            "Die Brauerei sitzt in Mannheim",
+            "Im Namen der Brauerei steckt der Baum, an dem Eicheln wachsen"
+        ]
+    },
+    {
+        "id": 12,
+        "title": "Sander Plan B Alkoholfreies Pils",
+        "hints": [
+            "Eine der verwendeten Hopfensorten heißt Mandarina Bavaria",
+            "Dieses alkoholfreie Pils kommt aus Rheinhessen",
+            "Die Braumanufaktur sitzt in Worms-Weinsheim",
+            "Der Biername klingt nach dem, was man braucht, wenn Plan A scheitert"
+        ]
+    },
+    {
+        "id": 13,
+        "title": "Augustiner Lagerbier Hell",
+        "hints": [
+            "Die Brauerei führt ihre Geschichte auf das Jahr 1328 zurück",
+            "Die Brautradition begann in einem Kloster nahe dem Münchner Dom",
+            "Auf der Flasche steht „Lagerbier Hell“",
+            "Der Name des Ordens geht auf den heiligen Augustinus zurück"
+        ]
+    },
+    {
+        "id": 14,
+        "title": "Bitburger Premium Pils",
+        "hints": [
+            "Die Geschichte der Familienbrauerei beginnt 1817",
+            "Dieses Pils kommt aus der Eifel",
+            "Der Markenname leitet sich von einer Stadt in Rheinland-Pfalz ab",
+            "Der Werbespruch beginnt mit „Bitte ein …“"
+        ]
+    },
+    {
+        "id": 15,
+        "title": "Veltins Pilsener",
+        "hints": [
+            "Die Brauerei begann 1824 als kleine Landbrauerei",
+            "Dieses Pils kommt aus Grevenstein im Sauerland",
+            "Die Marke ist Namensgeber einer Fußballarena im Ruhrgebiet",
+            "In dieser Arena spielt Schalke 04"
+        ]
+    },
+    {
+        "id": 16,
+        "title": "Warsteiner Premium Pilsener",
+        "hints": [
+            "Die Familie Cramer braut seit 1753 Bier",
+            "Die Heimat der Marke liegt im Sauerland",
+            "Eine goldene Krone sitzt über dem runden Etikett",
+            "Der bekannte Werbespruch lautet „Eine Königin unter den Bieren“"
+        ]
+    },
+    {
+        "id": 17,
+        "title": "Desperados Original",
+        "hints": [
+            "Die Idee für dieses Bier entstand im Elsass",
+            "Der spanische Name klingt nach einem Western",
+            "Die Flasche ist durchsichtig und trägt einen auffälligen roten Schriftzug",
+            "Bekannt wurde das Bier durch seinen Tequila-Geschmack"
+        ]
+    },
+    {
+        "id": 18,
+        "title": "Gösser Märzen",
+        "hints": [
+            "Die Geschichte der Brauerei ist mit einem ehemaligen Stift verbunden",
+            "Gesucht ist ein österreichisches Märzen aus der Steiermark",
+            "Die Marke ist auch für ihren NaturRadler bekannt",
+            "Die Werbung steigert „Gut“ und „Besser“ mit dem Markennamen"
+        ]
+    },
+    {
+        "id": 19,
+        "title": "Astra Urtyp",
+        "hints": [
+            "Die Marke ist für ihre frechen Werbeplakate bekannt",
+            "Ihre Heimat ist Hamburg-St. Pauli",
+            "Den Namen trägt auch ein Modell von Opel",
+            "Das Logo kombiniert ein rotes Herz mit einem Anker"
+        ]
+    },
+    {
+        "id": 20,
+        "title": "Flensburger Pilsener",
+        "hints": [
+            "Dieses Pils kommt aus Schleswig-Holstein",
+            "Seine Heimatstadt liegt nahe der dänischen Grenze",
+            "Zum Öffnen klappt man einen Drahtbügel hoch",
+            "Das „Plop“ beim Öffnen ist das Markenzeichen"
+        ]
+    },
+    {
+        "id": 21,
+        "title": "Köstritzer Schwarzbier",
+        "hints": [
+            "Die Brauerei wurde 1543 erstmals urkundlich erwähnt",
+            "Ihre Heimat liegt in Thüringen nahe Gera",
+            "Die gesuchte Sorte ist fast schwarz und schmeckt nach Röstmalz",
+            "Der Name stammt von der Stadt Bad Köstritz"
+        ]
+    },
+    {
+        "id": 22,
+        "title": "Pilsner Urquell",
+        "hints": [
+            "Ein bayerischer Braumeister namens Josef Groll braute es zuerst",
+            "Der erste Sud entstand 1842 im heutigen Tschechien",
+            "Seine Heimatstadt gab einem ganzen Bierstil den Namen",
+            "Gesucht ist das goldene Original aus Pilsen mit der Quelle im Namen"
+        ]
+    },
+    {
+        "id": 23,
+        "title": "Peroni Nastro Azzurro",
+        "hints": [
+            "Für dieses Lager wird neben Gerstenmalz auch Mais verwendet",
+            "Die Marke stammt aus Italien",
+            "Diese Sorte kam 1963 auf den Markt",
+            "Ein blaues Band ziert das Etikett und heißt auf Italienisch „Nastro Azzurro“"
+        ]
+    },
+    {
+        "id": 24,
+        "title": "Budweiser",
+        "hints": [
+            "Dieses Lager kam 1876 auf den Markt",
+            "In der Werbung ziehen große Kaltblutpferde einen Wagen",
+            "Gesucht ist die US-Marke aus St. Louis",
+            "Auf dem Etikett nennt es sich „King of Beers“"
+        ]
+    },
+    {
+        "id": 25,
+        "title": "Oettinger Pils",
+        "hints": [
+            "Die Familienbrauerei führt ihre Geschichte auf 1731 zurück",
+            "Ihr Stammsitz liegt im bayerischen Schwaben",
+            "Die Marke ist für günstige Bierkästen bekannt",
+            "Die namensgebende Stadt heißt Oettingen in Bayern"
+        ]
+    },
+    {
+        "id": 26,
+        "title": "Welde No1 Slow Beer Pils",
+        "hints": [
+            "Die Brauerei hat ihre Wurzeln in Schwetzingen",
+            "Heute sitzt sie in Plankstadt bei Heidelberg",
+            "Der Hals der grünen Flasche ist auffällig geschwungen",
+            "Auf dem Etikett steht „No1 Slow Beer Pils“"
+        ]
+    },
+    {
+        "id": 27,
+        "title": "Kirner Pils",
+        "hints": [
+            "Die Privatbrauerei wurde 1798 gegründet",
+            "Für dieses Pils werden unter anderem Hopfensorten aus der Hallertau und aus Tettnang verwendet",
+            "Die Brauerei liegt an der Nahe in Rheinland-Pfalz",
+            "Die Brauerei ist nach der Stadt Kirn benannt"
+        ]
+    },
+    {
+        "id": 28,
+        "title": "Pfungstädter Edel-Pils",
+        "hints": [
+            "Die Brauerei führt das Jahr 1831 auf dem Etikett",
+            "Die Marke stammt aus Südhessen",
+            "Ein rotes Hufeisen und ein grüner Stern gehören zum Logo",
+            "Namensgeber ist die Stadt Pfungstadt südlich von Darmstadt"
+        ]
+    },
+    {
+        "id": 29,
+        "title": "Karlsberg UrPils",
+        "hints": [
+            "Die Geschichte der Brauerei begann 1878 mit Christian Weber",
+            "Die Marke stammt aus dem Saarland",
+            "Die Brauerei sitzt in Homburg",
+            "Der Name klingt wie der einer dänischen Biermarke, beginnt aber mit K"
+        ]
+    },
+    {
+        "id": 30,
+        "title": "Park Premium Pils",
+        "hints": [
+            "Das Brauwasser stammt aus einem Naturpark",
+            "Dieses Pils kommt aus der Pfalz",
+            "Die Geschichte der Marke ist eng mit Pirmasens verbunden",
+            "Der Markenname besteht aus den letzten vier Buchstaben von „Naturpark“"
+        ]
+    }
 ]

@@ -46,9 +46,9 @@ async function fixture(t, options) {
     const state = waitFor(admin, "admin_state", s => s.mode === (modeName.startsWith("whois") || modeName === "guessthebeer" ? "whois" : modeName));
     admin.emit("admin_select_mode", { modeName, options: { adminName: "Host", ...options } });
     const selected = await state;
-    const startAction = { pixel: "start_pixel", estimate: "start_estimate" }[modeName];
+    const startAction = { pixel: "start_pixel", estimate: "start_estimate", whatis: "start_whatis" }[modeName];
     if (!startAction) return selected;
-    const started = waitFor(admin, "admin_state", s => s.mode === modeName && s.screen === "question");
+    const started = waitFor(admin, "admin_state", s => s.mode === modeName && s.screen === (modeName === "whatis" ? "fake" : "question"));
     admin.emit("admin_action", startAction);
     return started;
   }
@@ -127,6 +127,45 @@ test("estimate: preparation survives late joins and host reconnect, only the hos
   assert.equal(started.totalQuestions, 1);
   assert.ok(started.question);
   assert.equal(started.correctAnswer, null);
+});
+
+test("WhatIs: preparation is restored for joining players and hosts; only the host can start or cancel", async t => {
+  const f = await fixture(t);
+  const alice = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  let changed = waitFor(alice, "game_state", state => state.mode === "whatis" && state.screen === "intro");
+  f.admin.emit("admin_select_mode", "whatis");
+  const intro = await changed;
+  assert.equal(intro.question, null);
+  assert.equal(intro.totalQuestions, f.gameEngine.currentMode.questions.length);
+  const bob = await f.connect();
+  changed = waitFor(bob, "game_state", state => state.mode === "whatis" && state.screen === "intro");
+  await f.join(bob, "bob", "Bob");
+  assert.equal((await changed).totalQuestions, intro.totalQuestions);
+  const resumedHost = await f.connect();
+  changed = waitFor(resumedHost, "admin_state", state => state.screen === "intro");
+  await resumedHost.timeout(2000).emitWithAck("admin_join", { roomCode: f.roomCode, hostKey: f.hostKey });
+  assert.equal((await changed).question, null);
+  alice.emit("admin_action", "start_whatis");
+  alice.emit("player_action", { action: "start_whatis" });
+  alice.emit("player_action", { action: "submit_fake", value: "Too early" });
+  alice.emit("admin_action", "reveal");
+  await f.join(alice, "alice", "Alice");
+  assert.equal(f.gameEngine.getState().screen, "intro");
+  assert.deepEqual(f.gameEngine.currentMode.answers, {});
+  changed = waitFor(bob, "game_state", state => state.screen === "lobby");
+  resumedHost.emit("admin_action", "lobby");
+  await changed;
+  assert.equal(f.gameEngine.currentMode, null);
+  changed = waitFor(alice, "game_state", state => state.screen === "intro");
+  resumedHost.emit("admin_select_mode", "whatis");
+  await changed;
+  changed = waitFor(alice, "game_state", state => state.screen === "fake");
+  resumedHost.emit("admin_action", "start_whatis");
+  const started = await changed;
+  assert.ok(started.question);
+  assert.equal(started.correctAnswerId, null);
+  assert.deepEqual(started.answers, {});
 });
 
 test("pixel: real sockets restore preparation for late joiners and only the host can start", async t => {
