@@ -32,6 +32,8 @@ export default function MontagsmalerPlay({ state, socket, isAdmin, seconds, onAc
   const [guess, setGuess] = useState("");
   const draft = useRef("");
   const composing = useRef(false);
+  const sendPointer = useRef(null);
+  const pointerHandled = useRef(false);
   const inputRef = useRef(null);
   const areaRef = useRef(null);
   const boardRef = useRef(null);
@@ -41,17 +43,38 @@ export default function MontagsmalerPlay({ state, socket, isAdmin, seconds, onAc
   const sendStroke = useCallback(stroke => onAction("draw_stroke", { stroke }), [onAction]);
   const ownPoints = state.correct.find(player => player.id === state.viewerId)?.points || 0;
   const limit = state.isDrawer ? 2 : keyboardOpen && !state.guessed ? 1 : 3;
-  const keepInputFocused = event => {
-    if (event.button === 0 && document.activeElement === inputRef.current) event.preventDefault();
-  };
   const submitGuess = event => {
     event.preventDefault();
     const value = draft.current.trim();
-    if (!canGuess || !value || composing.current) return;
+    if (!canGuess || !value || (event.type === "submit" && composing.current)) return;
     // Clear the draft synchronously so repeated click/submit events cannot send it twice.
     draft.current = "";
+    composing.current = false;
     setGuess("");
     onAction("guess_word", { value });
+  };
+  const beginSend = event => {
+    sendPointer.current = null;
+    pointerHandled.current = false;
+    if (event.button !== 0 || event.isPrimary === false || document.activeElement !== inputRef.current) return;
+    // Keep the keyboard open. Some mobile browsers then omit the compatibility click.
+    event.preventDefault();
+    sendPointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+  const finishSend = event => {
+    const pointer = sendPointer.current;
+    sendPointer.current = null;
+    if (!pointer || pointer.id !== event.pointerId) return;
+    pointerHandled.current = true;
+    event.preventDefault();
+    const box = event.currentTarget.getBoundingClientRect();
+    if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 12 || event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
+    submitGuess(event);
+  };
+  const clickSend = event => {
+    // A pointer activation was already handled, even if a delayed click arrives.
+    if (pointerHandled.current && event.detail > 0) { event.preventDefault(); return; }
+    submitGuess(event);
   };
 
   return <div className="montags-play" ref={areaRef} data-role={state.isDrawer ? "drawer" : "guesser"}>
@@ -72,7 +95,7 @@ export default function MontagsmalerPlay({ state, socket, isAdmin, seconds, onAc
       <form className="montags-guess" hidden={state.guessed} onSubmit={submitGuess}>
         <label className="sr-only" htmlFor="montags-guess">Dein Rateversuch</label>
         <input id="montags-guess" ref={inputRef} value={guess} onChange={event => { draft.current = event.target.value; setGuess(event.target.value); }} onKeyDown={event => { if (event.key === "Enter" && !composing.current && !event.nativeEvent.isComposing && event.keyCode !== 229) submitGuess(event); }} onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }} disabled={!canGuess} maxLength={120} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="send" placeholder="Dein Tipp …" />
-        <button className="btn btn-game" type="submit" disabled={!canGuess || !guess.trim()} onPointerDown={keepInputFocused} onMouseDown={keepInputFocused}>Senden</button>
+        <button className="btn btn-game" type="submit" disabled={!canGuess || !guess.trim()} onPointerDown={beginSend} onPointerUp={finishSend} onPointerCancel={() => { sendPointer.current = null; pointerHandled.current = true; }} onMouseDown={event => { if (event.button === 0 && document.activeElement === inputRef.current) event.preventDefault(); }} onClick={clickSend}>Senden</button>
       </form>
       {state.guessed && <p className="montags-success montags-personal-success" role="status">✓ Du hast den Begriff erraten! +{ownPoints} {ownPoints === 1 ? "Punkt" : "Punkte"}</p>}
     </div>}
