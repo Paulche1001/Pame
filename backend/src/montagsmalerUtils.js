@@ -1,5 +1,20 @@
 const COLORS = ["#181818", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#795548", "#ffffff", "#ec407a"];
 const WIDTHS = [0.005, 0.012, 0.025];
+const DIFFICULTIES = ["easy", "medium", "hard"];
+
+function hintFractions(word) {
+  const length = Array.from(word.normalize("NFC")).filter(letter => /\p{L}/u.test(letter)).length;
+  if (length <= 3) return [];
+  if (length <= 5) return [0.75];
+  if (length <= 8) return [0.5, 0.8];
+  if (length <= 12) return [0.4, 0.65, 0.85];
+  return [0.35, 0.55, 0.75, 0.9];
+}
+function drawerScore(difficulty, solved, total) {
+  if (!solved) return 0;
+  const base = solved >= total ? 3 : solved / total >= 0.5 ? 2 : 1;
+  return base + Math.max(0, DIFFICULTIES.indexOf(difficulty));
+}
 
 function normalizeAnswer(value) {
   return String(value).normalize("NFKC").toLocaleLowerCase("de-DE")
@@ -32,4 +47,4 @@ function containsAnswer(guess, word) {
   }
   return false;
 }
-module.exports = { COLORS, WIDTHS, normalizeAnswer, matchesAnswer, containsAnswer };
+module.exports = { COLORS, WIDTHS, DIFFICULTIES, hintFractions, drawerScore, normalizeAnswer, matchesAnswer, containsAnswer };

@@ -201,10 +201,27 @@ img { max-width: 100%; }
 .montags-countdown--urgent { color: #FF909F; }
 .montags-choices { display: flex; flex-direction: column; gap: 14px; }
 .montags-choices .btn { min-height: 64px; font-size: 1.15rem; }
-.montags-play { display: flex; flex-direction: column; gap: 12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.montags-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; border-left: 3px solid var(--difficulty-color); white-space: normal; overflow-wrap: anywhere; }
+.montags-choice-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: .8rem; font-weight: 400; }
+[data-difficulty="easy"] { --difficulty-color: #B9E77F; }
+[data-difficulty="medium"] { --difficulty-color: #FFD57A; }
+[data-difficulty="hard"] { --difficulty-color: #FF909F; }
+.montags-difficulty { display: inline-flex; vertical-align: middle; padding: 2px 7px; border: 1px solid var(--difficulty-color); border-radius: 999px; color: var(--difficulty-color); font-size: .7rem; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+.montags-result-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.montags-play { display: flex; flex-direction: column; gap: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.montags-play .montags-status { grid-area: header; align-items: center; }
+.montags-identity { flex: 1; min-width: 0; }
+.montags-round { font-size: .75rem; color: var(--muted); }
+.montags-drawer-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.montags-play[data-role="drawer"] .montags-drawer-name { white-space: normal; overflow: visible; text-overflow: clip; }
+.montags-play .montags-status p { line-height: 1.35; }
+.montags-pause { grid-area: notice; margin: 0; padding: 6px 10px; font-size: .8rem; }
+.montags-spectator { grid-area: entry; font-size: .8rem; }
 .montags-small { font-size: .8rem; }
-.montags-hint { display: flex; justify-content: center; flex-wrap: wrap; gap: .25em; font-size: clamp(1rem, 3.8vw, 1.5rem); font-weight: 700; letter-spacing: .03em; min-height: 28px; }
+.montags-hint { grid-area: hint; display: flex; justify-content: center; flex-wrap: wrap; gap: .25em; font-size: clamp(1rem, 3.8vw, 1.5rem); font-weight: 700; letter-spacing: .03em; min-height: 24px; line-height: 1.25; }
 .montags-board, .montags-result-canvas { width: min(100%, 520px); margin-inline: auto; }
+.montags-play .montags-board { grid-area: board; }
+.montags-play .drawing-canvas { width: min(100%, var(--montags-board-size, 520px)); margin-inline: auto; }
 .drawing-canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; background: #ffffff; border-radius: 12px; border: 1px solid #D7CFE1; }
 .drawing-canvas[data-editable="true"] { touch-action: none; cursor: crosshair; }
 .montags-tools { display: flex; flex-direction: column; gap: 6px; }
@@ -215,14 +232,16 @@ img { max-width: 100%; }
 .montags-toolrow { display: flex; flex-wrap: wrap; gap: 6px; }
 .montags-tool { width: 44px; min-height: 44px; height: 44px; padding: 8px; border-radius: 9px; }
 .montags-brush { display: block; border-radius: 50%; background: currentColor; }
-.montags-chat { min-width: 0; }
-.montags-messages { height: 130px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel); font-size: .85rem; }
-.montags-messages p + p { margin-top: 5px; }
+.montags-recent { grid-area: messages; display: flex; flex-direction: column; justify-content: flex-end; height: calc(var(--recent-count) * 1.35rem); min-width: 0; overflow: hidden; padding: 0; margin: 0; font-size: .8rem; }
+.montags-recent p { flex: 0 0 1.35rem; min-width: 0; max-width: 100%; margin: 0; line-height: 1.35rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .montags-success { color: #B9E77F; font-size: .85rem; font-weight: 600; }
-.montags-guess { display: flex; gap: 8px; margin-top: 8px; }
-.montags-guess input { width: 100%; flex: 1; min-width: 0; }
+.montags-entry { grid-area: entry; min-width: 0; }
+.montags-guess { display: flex; gap: 8px; margin: 0; }
+.montags-guess[hidden] { display: none; }
+.montags-guess input { width: 100%; flex: 1; min-width: 0; font-size: 16px; }
 .montags-guess .btn { flex-shrink: 0; padding-inline: 14px; }
-.montags-leave { align-self: flex-start; font-size: .8rem; min-height: 44px; padding: 8px 12px; }
+.montags-personal-success { line-height: 1.4; }
+.montags-leave { grid-area: footer; align-self: flex-start; justify-self: start; font-size: .8rem; min-height: 44px; padding: 8px 12px; }
 .montags-results { max-width: 720px; margin-inline: auto; }
 .montags-results .scoreboard { padding-top: 0; }
 .montags-results .scoreboard__content { padding: 18px; }
@@ -230,9 +249,13 @@ img { max-width: 100%; }
 @media (max-width: 600px) {
   .montags-settings { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .montags-colors { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .montags-play[data-keyboard="true"] { position: fixed; z-index: 20; top: 0; left: 0; right: 0; height: var(--drawing-viewport, 100dvh); padding: max(8px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom)); overflow-y: auto; background: #151022; gap: 6px; }
-  .montags-play[data-keyboard="true"] .montags-board { width: min(100%, calc(var(--drawing-viewport, 100dvh) * .36), 230px); }
-  .montags-play[data-keyboard="true"] .montags-messages { height: 60px; }
+  .game-surface[data-game="montagsmaler"][data-screen="drawing"] > .round-heading { display: none; }
+  .montags-play[data-role="guesser"] { display: grid; grid-template-areas: "header" "notice" "hint" "board" "messages" "entry" "footer"; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto; height: min(var(--montags-play-height, calc(100dvh - 100px)), var(--montags-fit-height, 100dvh)); min-height: 0; gap: 4px; }
+  .montags-play[data-role="guesser"] .montags-board { width: 100%; height: 100%; min-width: 0; min-height: 0; display: grid; place-items: center; }
+  .montags-play .montags-clock-prefix { display: none; }
+  .montags-play[data-keyboard="true"] { position: fixed; z-index: 20; top: var(--montags-viewport-top, 0px); left: 0; right: 0; height: var(--montags-viewport-height, 100dvh); padding: max(4px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: #151022; gap: 3px; }
+  .montags-play[data-keyboard="true"] .montags-status { gap: 8px; font-size: .85rem; }
+  .montags-play[data-keyboard="true"] .montags-round { font-size: .7rem; }
   .montags-play[data-keyboard="true"] .montags-leave { display: none; }
 }
 @media (max-width: 600px) {

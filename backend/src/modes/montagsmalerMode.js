@@ -1,7 +1,7 @@
 const { randomUUID } = require("node:crypto");
 const { shuffle, integer } = require("../utils");
 const words = require("../questions/montagsmalerWords.json");
-const { COLORS, WIDTHS, matchesAnswer, containsAnswer } = require("../montagsmalerUtils");
+const { COLORS, WIDTHS, DIFFICULTIES, hintFractions, drawerScore, matchesAnswer, containsAnswer } = require("../montagsmalerUtils");
 
 module.exports = class MontagsmalerMode {
   constructor(io, players, options = {}) {
@@ -50,6 +50,7 @@ module.exports = class MontagsmalerMode {
     this.paused = false;
     this.reason = "";
     this.drawerPoints = 0;
+    this.resultGuesserCount = null;
   }
   start() { this.sendState(); }
   sendState() { if (!this.disposed) this.io.emit("game_state"); }
@@ -79,17 +80,17 @@ module.exports = class MontagsmalerMode {
     this.deadline = Date.now() + Math.max(0, duration - this.elapsedMs);
     this.phaseTimer = setTimeout(() => {
       if (this.disposed || this.drawingId !== id || this.phase !== phase) return;
-      if (phase === "selection") this.chooseWord(this.offers[Math.floor(Math.random() * this.offers.length)]?.id);
+      if (phase === "selection") this.chooseRandomWord();
       else this.finishTurn("Zeit abgelaufen");
     }, Math.max(0, duration - this.elapsedMs));
     this.phaseTimer.unref?.();
     if (phase === "drawing") {
-      for (const [index, fraction] of [1 / 3, 2 / 3, 5 / 6].entries()) {
+      for (const [index, fraction] of hintFractions(this.word.word).entries()) {
         const timer = setTimeout(() => {
           if (this.disposed || this.drawingId !== id || this.phase !== "drawing" || this.paused) return;
           this.hintsRevealed = Math.max(this.hintsRevealed, Math.min(index + 1, this.hintPositions.length));
           this.sendState();
-        }, Math.max(0, duration * fraction - this.elapsedMs));
+        }, Math.max(0, Math.round(duration * fraction) - this.elapsedMs));
         timer.unref?.();
         this.hintTimers.push(timer);
       }
@@ -100,13 +101,20 @@ module.exports = class MontagsmalerMode {
     this.currentIndex = index;
     this.resetTurn();
     this.phase = "selection";
-    let pool = words.filter(entry => !this.usedWords.has(entry.id));
-    if (pool.length < 3) { this.usedWords.clear(); pool = words; }
-    this.offers = shuffle(pool).slice(0, 3);
+    this.offers = DIFFICULTIES.map(difficulty => {
+      const pool = words.filter(entry => entry.difficulty === difficulty);
+      let unused = pool.filter(entry => !this.usedWords.has(entry.id));
+      if (!unused.length) {
+        for (const entry of pool) this.usedWords.delete(entry.id);
+        unused = pool;
+      }
+      return unused[Math.floor(Math.random() * unused.length)];
+    });
     this.schedule();
     this.reconcile();
     this.sendState();
   }
+  chooseRandomWord() { this.chooseWord(this.offers[Math.floor(Math.random() * this.offers.length)]?.id); }
   chooseWord(id) {
     if (this.phase !== "selection" || this.paused) return;
     const selected = this.offers.find(entry => entry.id === id);
@@ -120,8 +128,8 @@ module.exports = class MontagsmalerMode {
     this.startedAt = null;
     this.turnGuessers = this.order.filter(playerId => playerId !== this.drawerId() && this.present.has(playerId));
     const letters = Array.from(selected.word);
-    const positions = letters.flatMap((letter, index) => /[\p{L}\p{N}]/u.test(letter) ? [index] : []);
-    this.hintPositions = shuffle(positions).slice(0, Math.min(3, Math.floor(positions.length / 2), Math.max(0, positions.length - 1)));
+    const positions = letters.flatMap((letter, index) => /\p{L}/u.test(letter) ? [index] : []);
+    this.hintPositions = shuffle(positions).slice(0, hintFractions(selected.word).length);
     this.schedule();
     this.sendState();
   }
@@ -137,7 +145,8 @@ module.exports = class MontagsmalerMode {
     this.reason = reason;
     const eligible = this.turnGuessers.filter(id => this.connected.has(id) || this.correct.has(id));
     const solved = this.correct.size;
-    this.drawerPoints = !solved ? 0 : solved >= eligible.length ? 3 : solved / eligible.length >= 0.5 ? 2 : 1;
+    this.resultGuesserCount = eligible.length;
+    this.drawerPoints = drawerScore(this.word?.difficulty, solved, eligible.length);
     const drawer = this.roster.get(this.drawerId());
     if (drawer) drawer.points = (drawer.points || 0) + this.drawerPoints;
     this.io.emit("players_update");
@@ -190,7 +199,7 @@ module.exports = class MontagsmalerMode {
     const nextIndex = this.nextIndex();
     const nextId = nextIndex === null ? null : this.order[nextIndex % this.order.length];
     const revealedPositions = new Set(this.hintPositions.slice(0, this.hintsRevealed));
-    const hint = this.word ? Array.from(this.word.word).map((letter, index) => /[\p{L}\p{N}]/u.test(letter) && !revealedPositions.has(index) ? "_" : letter) : [];
+    const hint = this.word ? Array.from(this.word.word).map((letter, index) => /\p{L}/u.test(letter) && !revealedPositions.has(index) ? "_" : letter) : [];
     return {
       mode: "montagsmaler", screen: this.phase, sessionId: this.sessionId, drawingId: this.drawingId,
       rounds: this.rounds, drawSeconds: this.drawSeconds,
@@ -205,10 +214,11 @@ module.exports = class MontagsmalerMode {
       drawer: drawerId ? { id: drawerId, name: this.roster.get(drawerId)?.name || "Spielleitung" } : null,
       choices: this.phase === "selection" && isDrawer ? this.offers.map(entry => ({ ...entry })) : [],
       word: this.word && (isDrawer || this.phase === "results" || this.phase === "end") ? this.word.word : null,
+      difficulty: this.word && (isDrawer || this.phase === "results" || this.phase === "end") ? this.word.difficulty : null,
       hint: this.phase === "drawing" ? hint : [],
       drawing: { id: this.drawingId, revision: this.revision, strokes: this.strokes },
       chat: this.chat, correct: [...this.correct].map(([id, value]) => ({ id, name: this.roster.get(id)?.name, ...value })),
-      guessed: this.correct.has(viewer), guesserCount: this.turnGuessers.filter(id => this.connected.has(id) || this.correct.has(id)).length,
+      guessed: this.correct.has(viewer), guesserCount: this.resultGuesserCount ?? this.turnGuessers.filter(id => this.connected.has(id) || this.correct.has(id)).length,
       feedback: this.feedback.get(viewer) || "", drawerPoints: this.drawerPoints, reason: this.reason,
       nextDrawer: nextId ? { id: nextId, name: this.roster.get(nextId)?.name, connected: this.connected.has(nextId) } : null,
       canContinue: this.phase === "results" && viewer === nextId && this.connected.has(nextId) && this.activeIds().length >= 2,
@@ -244,7 +254,7 @@ module.exports = class MontagsmalerMode {
     }
     if (this.paused) return;
     if (this.deadline !== null && Date.now() >= this.deadline) {
-      if (this.phase === "selection") this.chooseWord(this.offers[0]?.id);
+      if (this.phase === "selection") this.chooseRandomWord();
       else if (this.phase === "drawing") this.finishTurn("Zeit abgelaufen");
       return;
     }

@@ -123,6 +123,11 @@ async function main() {
       const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, p.sessionId);
       fs.writeFileSync(path.join(artifacts, name + ".png"), Buffer.from(shot.data, "base64"));
     }
+    async function reload(p) {
+      const previous = await p.evaluate("performance.timeOrigin");
+      await send("Page.reload", {}, p.sessionId);
+      await p.until(`performance.timeOrigin !== ${previous}`);
+    }
     const admin = await page("/");
     const imageChecks = await admin.evaluate(`(async () => {
       const sources = await (await fetch('/pixel/commons/sources.json')).json();
@@ -318,6 +323,14 @@ async function main() {
     async function canvasPoint(p,x=.5,y=.5) {
       return p.evaluate(`(()=>{const c=document.querySelector('.drawing-canvas');return [...c.getContext('2d').getImageData(Math.floor(c.width*${x}),Math.floor(c.height*${y}),1,1).data];})()`);
     }
+    async function tapSend(p) {
+      await send('Page.bringToFront',{},p.sessionId);
+      const point=await p.evaluate("(()=>{const r=document.querySelector('.montags-guess button').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
+      await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...point,id:1,radiusX:2,radiusY:2}]},p.sessionId);
+      await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]},p.sessionId);
+      await p.until("document.querySelector('#montags-guess').value===''");
+    }
+    const usableDrawing = "(()=>{const c=document.querySelector('.drawing-canvas').getBoundingClientRect(),i=document.querySelector('#montags-guess').getBoundingClientRect(),v=visualViewport;return c.top>=v.offsetTop-1&&c.bottom<=v.offsetTop+v.height+1&&i.top>=v.offsetTop-1&&i.bottom<=v.offsetTop+v.height+1&&Math.abs(c.width-c.height)<1;})()";
     async function gesture(p,points,touch=false) {
       await send('Page.bringToFront',{},p.sessionId);
       await p.evaluate("document.querySelector('.drawing-canvas').scrollIntoView({block:'center'})");
@@ -336,10 +349,18 @@ async function main() {
     for(let turn=0;turn<drawingOrder.length;turn++) {
       const drawerId=drawingOrder[turn],drawer=drawingActors.get(drawerId);
       await drawer.until("document.querySelectorAll('.montags-choices button').length===3");
-      const word=drawingMode.offers[0].word;
+      assert.deepEqual(drawingMode.offers.map(choice=>choice.difficulty),['easy','medium','hard']);
+      const choiceIndex=turn%3;
+      const {word,difficulty}=drawingMode.offers[choiceIndex];
+      assert.deepEqual(await drawer.evaluate("Array.from(document.querySelectorAll('.montags-choices button')).map(b=>b.dataset.difficulty)"),['easy','medium','hard']);
+      assert.equal(await drawer.evaluate(`document.querySelectorAll('.montags-choices button')[${choiceIndex}].textContent.includes('bis zu ${3+choiceIndex} Punkte')`),true);
       for(const [id,p] of drawingActors) if(id!==drawerId) assert.equal(await p.evaluate("document.querySelectorAll('.montags-choices button').length"),0);
-      await drawer.button(word);
+      for(const width of [320,390,900]) await viewport(drawer,width,850);
+      await snapshot(drawer,'montags-choices-'+difficulty);
+      await drawer.evaluate(`document.querySelectorAll('.montags-choices button')[${choiceIndex}].click()`);
       for(const p of drawingActors.values()) await p.until("!!document.querySelector('.drawing-canvas')");
+      assert.equal(await drawer.evaluate("document.querySelector('.montags-difficulty')?.dataset.difficulty"),difficulty);
+      for(const [id,p] of drawingActors) if(id!==drawerId) assert.equal(await p.evaluate("document.querySelector('.montags-difficulty')"),null,'Guessers cannot see the difficulty');
       assert.equal(drawingMode.drawerId(),drawerId);
       const guessers=[...drawingActors].filter(([id])=>id!==drawerId);
       if(turn===0) {
@@ -372,34 +393,91 @@ async function main() {
         await drawer.button('Schwarz');
         await gesture(drawer,[[.1,.2],[.4,.4],[.8,.7]],true);
         await reader.until("document.querySelector('.drawing-canvas').dataset.strokeCount==='1'");
-        await send('Page.reload',{},reader.sessionId);
+        await reload(reader);
         await reader.until("document.querySelector('.drawing-canvas')?.dataset.strokeCount==='1'");
         assert.deepEqual(await canvasPoint(reader,.1,.2),[24,24,24,255]);
-        await send('Page.reload',{},drawer.sessionId);
+        await reload(drawer);
         await drawer.until("document.querySelector('.drawing-canvas')?.dataset.strokeCount==='1'");
         await drawer.text(word);
-        await viewport(reader,390,500);
+        for(const width of [320,360,430,390]) {
+          await viewport(reader,width,850);
+          assert.equal(await reader.evaluate(usableDrawing),true,'Full drawing and input fit '+width+'px smartphone');
+          assert.deepEqual(await canvasPoint(reader,.1,.2),[24,24,24,255]);
+        }
         await reader.input('#montags-guess','Testtipp');
-        await reader.evaluate("document.querySelector('#montags-guess').focus()");
+        await reader.evaluate("window.__montagsInput=document.querySelector('#montags-guess');window.__montagsInput.focus()");
+        await viewport(reader,390,500);
         await reader.until("document.querySelector('.montags-play').dataset.keyboard==='true'");
-        const usable=await reader.evaluate("(()=>{const c=document.querySelector('.drawing-canvas').getBoundingClientRect(),i=document.querySelector('#montags-guess').getBoundingClientRect();return c.top>=0&&c.bottom<=innerHeight&&i.top>=0&&i.bottom<=innerHeight;})()");
-        assert.equal(usable,true,'Canvas and guess input remain visible with reduced keyboard height');
+        assert.equal(await reader.evaluate(usableDrawing),true,'Canvas and input remain fully visible above the keyboard');
+        const openSize = await reader.evaluate("document.querySelector('.drawing-canvas').getBoundingClientRect().width");
+        const submitted=[];
+        const checkGuess=drawingMode.guess.bind(drawingMode);
+        drawingMode.guess=(id,value)=>{submitted.push({id,value});return checkGuess(id,value);};
         await snapshot(reader,'montags-keyboard-390');
-        await reader.button('Senden');
+        await tapSend(reader);
         await drawer.text('Testtipp');
+        assert.equal(submitted.length,1,'One native touch tap sends immediately and once');
+        assert.equal(await reader.evaluate("document.activeElement===window.__montagsInput && document.querySelector('#montags-guess')===window.__montagsInput"),true,'Input keeps focus and DOM identity');
+        assert.equal(await reader.evaluate("document.querySelector('.montags-play').dataset.keyboard"),'true');
+        assert.equal(await reader.evaluate("document.querySelector('.drawing-canvas').getBoundingClientRect().width"),openSize,'A message does not resize the drawing');
+        await reader.input('#montags-guess','Falscher Tipp eins');
+        await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13},reader.sessionId);
+        await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13},reader.sessionId);
+        await reader.until("document.querySelector('#montags-guess').value===''");
+        await reader.input('#montags-guess','Falscher Tipp zwei');
+        await reader.evaluate("document.querySelector('.montags-guess').requestSubmit();document.querySelector('.montags-guess').requestSubmit()");
+        await pause(100);
+        assert.equal(submitted.length,3,'Enter and repeated submit events send each draft once');
+        await reader.input('#montags-guess','Dieser Entwurf bleibt stehen');
+        for(let index=0;index<5;index++) drawingMode.chat.push({id:'layout-message-'+index,type:'guess',name:'EinSehrLangerSpielernameMitVierzigZeichen',text:'Ein sehr langer Rateversuch '.repeat(5)});
+        drawingMode.sendState();
+        await reader.until("document.querySelector('.montags-recent').textContent.includes('EinSehrLangerSpielername')");
+        assert.equal(await reader.evaluate("document.querySelectorAll('.montags-recent > p').length"),1,'Open keyboard shows just the latest message');
+        assert.equal(await drawer.evaluate("document.querySelectorAll('.montags-recent > p').length"),2,'Drawer sees two recent messages');
+        assert.equal(await reader.evaluate("document.activeElement===window.__montagsInput && window.__montagsInput.value==='Dieser Entwurf bleibt stehen'"),true,'Incoming messages preserve the draft and focus');
+        assert.equal(await reader.evaluate("document.querySelector('.drawing-canvas').getBoundingClientRect().width"),openSize);
+        assert.equal(await reader.evaluate("(()=>{const p=document.querySelector('.montags-recent > p'),s=getComputedStyle(p);return s.whiteSpace==='nowrap'&&s.textOverflow==='ellipsis'&&p.scrollWidth>p.clientWidth&&p.getBoundingClientRect().height<24;})()"),true,'Long guesses and names are ellipsized on one line');
+        await viewport(reader,390,850);
+        await reader.until("document.querySelector('.montags-play').dataset.keyboard==='false'");
+        assert.equal(await reader.evaluate("document.querySelectorAll('.montags-recent > p').length"),3,'Manual keyboard close restores three messages');
+        assert.equal(await reader.evaluate("document.activeElement===window.__montagsInput"),true,'Keyboard may close without forcing blur or reopening');
+        assert.ok(await reader.evaluate("document.querySelector('.drawing-canvas').getBoundingClientRect().width")>openSize);
+        await viewport(reader,390,500);
+        await reader.until("document.querySelector('.montags-play').dataset.keyboard==='true'");
+        await reader.evaluate("Object.defineProperties(visualViewport,{height:{value:460,configurable:true},offsetTop:{value:40,configurable:true}});visualViewport.dispatchEvent(new Event('scroll'))");
+        await reader.until("document.querySelector('.montags-play').getBoundingClientRect().top===40");
+        assert.equal(await reader.evaluate(usableDrawing),true,'iOS-style visual viewport offsets keep board and input inside the visible area');
+        await reader.evaluate("delete visualViewport.height;delete visualViewport.offsetTop;visualViewport.dispatchEvent(new Event('resize'))");
         await reader.input('#montags-guess','Die Lösung ist '+word);
-        await reader.button('Senden');
+        await tapSend(reader);
         await reader.text('Bitte gib nur deinen Tipp ein.');
         assert.ok(!drawingMode.chat.some(message=>message.text?.includes(word)));
         await snapshot(drawer,'montags-drawing-mobile');
       }
       for(const [index,[,p]] of guessers.entries()) {
         await p.input('#montags-guess',word);
-        await p.button('Senden');
-        if(index===0) await p.until("document.querySelector('#montags-guess')?.disabled===true");
+        if(turn===0 && index===0) await tapSend(p); else await p.button('Senden');
+        if(index===0) {
+          await p.until("document.querySelector('#montags-guess')?.disabled===true");
+          await p.text('✓ Du hast den Begriff erraten! +3 Punkte');
+          assert.equal(await p.evaluate("document.activeElement===document.querySelector('#montags-guess')"),false,'Correct answer releases keyboard focus');
+          if(turn===0) {
+            await viewport(p,390,850);
+            await p.until("document.querySelector('.montags-play').dataset.keyboard==='false'");
+            assert.equal(await p.evaluate("document.querySelectorAll('.montags-recent > p').length"),3);
+            assert.equal(await p.evaluate("document.querySelector('.montags-guess').getClientRects().length"),0);
+            assert.equal(await p.evaluate("document.querySelector('.drawing-canvas').getBoundingClientRect().width"),350);
+            await snapshot(p,'montags-correct-mobile');
+          }
+        }
       }
       await admin.until("!!document.querySelector('.montags-results')");
-      assert.equal(drawingMode.drawerPoints,3);
+      assert.equal(drawingMode.drawerPoints,3+choiceIndex);
+      for(const p of drawingActors.values()) {
+        await p.until("!!document.querySelector('.montags-results')");
+        assert.equal(await p.evaluate("document.querySelector('.montags-difficulty')?.dataset.difficulty"),difficulty);
+        await p.text('2 von 2 Spielern haben richtig geraten.');
+      }
       assert.equal(drawingMode.correct.size,2);
       assert.equal(drawingMode.phase,'results');
       const next=drawingMode.getState().nextDrawer;
@@ -418,7 +496,24 @@ async function main() {
     await admin.text('So wird gespielt');
     assert.equal(drawingMode.phase,'intro');
     assert.deepEqual(drawingMode.order,[]);
-    await admin.button('Zur Spielauswahl');
+    await admin.input('#montags-time',20);
+    await alice.text('0:20 Minuten');
+    await admin.button('Start');
+    await admin.until("!!document.querySelector('.montags-selection')");
+    const timedDrawer=drawingActors.get(drawingMode.drawerId());
+    await timedDrawer.until("document.querySelectorAll('.montags-choices button').length===3");
+    await timedDrawer.evaluate("document.querySelector('.montags-choices button').click()");
+    const timedReader=[...drawingActors].find(([id])=>id!==drawingMode.drawerId())[1];
+    await timedReader.until("!!document.querySelector('#montags-guess')");
+    await viewport(timedReader,390,850);
+    await timedReader.evaluate("document.querySelector('#montags-guess').focus()");
+    await viewport(timedReader,390,500);
+    await timedReader.until("document.querySelector('.montags-play').dataset.keyboard==='true'");
+    drawingMode.elapsedMs=19990;drawingMode.startedAt=null;drawingMode.schedule();drawingMode.sendState();
+    await timedReader.until("!!document.querySelector('.montags-results')");
+    assert.equal(await timedReader.evaluate("document.activeElement?.id==='montags-guess'"),false,'Timer expiry closes the keyboard');
+    assert.equal(await timedReader.evaluate("document.querySelector('.montags-play')"),null,'No fixed keyboard panel remains after timeout');
+    await lobby();
     await admin.text('Was spielt ihr heute?');
     await playerB.text('Nur Raum B');
     console.log('Browser smoke: Montagsmaler settings, mouse/touch strokes, eraser, undo/clear, rotation, reconnect, keyboard layout, scoring, all drawers and restart passed.');
@@ -455,9 +550,9 @@ async function main() {
         if(width===1440 || width===360) await snapshot(p,`estimate-intro-${p===admin ? 'host' : 'player'}-${width}`);
       }
     }
-    await send("Page.reload",{},alice.sessionId);
+    await reload(alice);
     await alice.text("3 Fragen · Kein Zeitlimit");
-    await send("Page.reload",{},admin.sessionId);
+    await reload(admin);
     await admin.text("3 Fragen · Kein Zeitlimit");
     await viewport(admin,360,800);
     await admin.button("Zur Spielauswahl");
@@ -511,7 +606,7 @@ async function main() {
     await alice.input('input[type="number"]', 0);
     await alice.button("Antwort abgeben");
     await alice.until("document.querySelector('button') && Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Antwort gesendet' && b.disabled)");
-    await send("Page.reload", {}, alice.sessionId);
+    await reload(alice);
     await alice.until("document.querySelector('input[type=number]')?.value === '0'");
     await admin.button("Antworten aufdecken");
     await alice.text("Richtige Antwort:");
@@ -544,7 +639,7 @@ async function main() {
     assert.equal(gameEngine.currentMode.revealTimeout,null);
     assert.equal(gameEngine.getState().image,null);
     assert.equal(await alice.evaluate("Array.from(document.querySelectorAll('button')).some(b=>['Start','BUZZ!'].includes(b.textContent.trim()))"),false);
-    await send("Page.reload",{},alice.sessionId);
+    await reload(alice);
     await alice.text("Der Spielleiter startet die Runde.");
     assert.equal(gameEngine.getState().pixelReveal.elapsedMs,0,"Preparation and reload do not consume playing time");
     await admin.button("Start");
@@ -585,7 +680,7 @@ async function main() {
     await pause(800);
     assert.deepEqual(await alice.evaluate(pixelSignature),paused,"Paused image does not keep changing");
     await snapshot(alice,"pixel-paused");
-    await send("Page.reload",{},alice.sessionId);
+    await reload(alice);
     await alice.until("document.querySelector('.pixel-canvas')?.dataset.revealRunning === 'false'");
     assert.deepEqual(await alice.evaluate(pixelSignature),paused,"Reload restores the paused image exactly");
     assert.equal(await alice.evaluate("document.querySelector('.pixel-credit')"),null,"Buzzing and reloading do not reveal the player credit");
@@ -650,7 +745,7 @@ async function main() {
     await mode("Who Is?");
     await admin.input('input[type="number"]', 1);
     await admin.button("Spiel starten");
-    await send("Page.reload", {}, admin.sessionId);
+    await reload(admin);
     await admin.text("Alle Hinweise:");
     await bob.button("BUZZ!");
     await admin.button("✘ Falsch");
@@ -687,9 +782,9 @@ async function main() {
         await snapshot(p,`whatis-intro-${p===admin ? 'host' : 'player'}-${width}`);
       }
       if(width===360) {
-        await send("Page.reload",{},alice.sessionId);
+        await reload(alice);
         await alice.text("Der Spielleiter startet die Runde.");
-        await send("Page.reload",{},admin.sessionId);
+        await reload(admin);
         await admin.until("!!document.querySelector('.whatis-intro')");
       }
       await admin.button("Zur Spielauswahl");
@@ -766,7 +861,7 @@ async function main() {
     await admin.button("Verlassen");
     await admin.text("Was spielt ihr heute?");
 
-    await send("Page.reload", {}, admin.sessionId);
+    await reload(admin);
     await admin.text("Was spielt ihr heute?");
     await mode("DrinkGame");
     await admin.text(hostName);

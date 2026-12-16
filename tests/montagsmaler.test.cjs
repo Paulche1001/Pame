@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const Mode = require("../backend/src/modes/montagsmalerMode");
 const words = require("../backend/src/questions/montagsmalerWords.json");
-const { COLORS, WIDTHS, normalizeAnswer, matchesAnswer, containsAnswer } = require("../backend/src/montagsmalerUtils");
+const { COLORS, WIDTHS, DIFFICULTIES, hintFractions, normalizeAnswer, matchesAnswer, containsAnswer } = require("../backend/src/montagsmalerUtils");
 
 function fixture(t, count = 5, options = {}) {
   const events = [];
@@ -16,10 +16,11 @@ function fixture(t, count = 5, options = {}) {
     else mode.onPlayerAction(null, payload);
   };
   const start = () => { act(host.id, "start_montags"); return mode; };
-  const hostDraws = (word = "Elefant") => {
+  const hostDraws = (word = "Elefant", difficulty) => {
     start();
     mode.order = [host.id, ...players.map(player => player.id)];
-    mode.offers = [words.find(entry => entry.word === word), ...words.filter(entry => entry.word !== word).slice(0, 2)];
+    const entry = words.find(entry => entry.word === word) || { id: 999, word, difficulty: "easy" };
+    mode.offers = [{ ...entry, ...(difficulty ? { difficulty } : {}) }, ...words.filter(entry => entry.word !== word).slice(0, 2)];
     act(host.id, "choose_word", { wordId: mode.offers[0].id });
   };
   const stroke = (data = {}) => ({ id: "stroke-1", color: COLORS[0], width: WIDTHS[1], from: 0, points: [[0.1, 0.2]], done: true, ...data });
@@ -30,10 +31,15 @@ test("Montagsmaler words: 320 distinct drawable words with consecutive IDs and n
   assert.ok(words.length >= 300);
   assert.equal(new Set(words.map(entry => normalizeAnswer(entry.word))).size, words.length);
   words.forEach((entry, index) => {
-    assert.deepEqual(Object.keys(entry).sort(), ["id", "word"]);
+    assert.deepEqual(Object.keys(entry).sort(), ["difficulty", "id", "word"]);
+    assert.ok(DIFFICULTIES.includes(entry.difficulty));
     assert.equal(entry.id, index + 1);
     assert.match(entry.word, /^[\p{L} -]+$/u);
   });
+  const counts = DIFFICULTIES.map(difficulty => words.filter(entry => entry.difficulty === difficulty).length);
+  assert.ok(Math.max(...counts) - Math.min(...counts) <= 10, "Difficulties are balanced");
+  assert.ok(words.some(entry => Array.from(entry.word).length === 3), "Three-letter words remain available");
+  for (const [word, difficulty] of [["Elefant", "easy"], ["Achterbahn", "medium"], ["Waschmaschine", "medium"], ["Leuchtturm", "medium"], ["Flughafen", "hard"]]) assert.equal(words.find(entry => entry.word === word).difficulty, difficulty);
 });
 
 test("Montagsmaler settings are shared, bounded and require two active participants including the host", t => {
@@ -69,6 +75,7 @@ test("Montagsmaler: each participant draws once per round in the same shuffled o
       assert.equal(f.mode.getState().round, Math.floor(index / count) + 1);
       assert.equal(f.mode.phase, "selection");
       assert.equal(new Set(f.mode.offers.map(entry => entry.id)).size, 3);
+      assert.deepEqual(f.mode.offers.map(entry => entry.difficulty), DIFFICULTIES);
       assert.ok(f.mode.offers.every(entry => !seenWords.has(entry.id)));
       const selected = f.mode.offers[0];
       seenWords.add(selected.id);
@@ -121,27 +128,135 @@ test("Montagsmaler: selection expires after exactly 15 seconds and offers are pr
   assert.equal(f.mode.getState({ role: "player", playerId: drawer }).word, f.mode.word.word);
 });
 
-for (const seconds of [20, 90, 300]) test(`Montagsmaler: ${seconds}s timer and three server hints use proportional elapsed time`, t => {
+test("Montagsmaler offers: one word per difficulty, exhausted pools reset independently, unchosen words remain available", t => {
+  const f = fixture(t);
+  f.start();
+  const easy = words.filter(entry => entry.difficulty === "easy");
+  const medium = words.filter(entry => entry.difficulty === "medium");
+  const hard = words.filter(entry => entry.difficulty === "hard");
+  const lastEasy = easy.at(-1), lastHard = hard.at(-1);
+  f.mode.usedWords = new Set([...easy.slice(0, -1), ...medium, ...hard.slice(0, -1)].map(entry => entry.id));
+  f.mode.beginSelection(0);
+  assert.deepEqual(f.mode.offers.map(entry => entry.difficulty), DIFFICULTIES);
+  assert.equal(f.mode.offers[0].id, lastEasy.id);
+  assert.equal(f.mode.offers[2].id, lastHard.id);
+  assert.ok(medium.some(entry => entry.id === f.mode.offers[1].id));
+  assert.ok(f.mode.usedWords.has(easy[0].id));
+  assert.ok(f.mode.usedWords.has(hard[0].id));
+  assert.ok(medium.every(entry => !f.mode.usedWords.has(entry.id)));
+  f.act(f.mode.drawerId(), "choose_word", { wordId: lastEasy.id });
+  f.mode.beginSelection(0);
+  assert.equal(f.mode.offers[2].id, lastHard.id, "Unused offers can be offered again");
+  assert.ok(hard.slice(0, -1).every(entry => f.mode.usedWords.has(entry.id)), "Resetting easy never resets hard");
+});
+
+test("Montagsmaler auto-selection: every difficulty can be chosen at 15s, including a late action before the timer callback", t => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
-  const f = fixture(t, 5, { drawSeconds: seconds });
-  f.hostDraws();
-  const duration = seconds * 1000;
-  const visible = () => f.mode.getState({ role: "player", playerId: "p0" }).hint.filter(letter => letter !== "_").length;
-  assert.equal(visible(), 0);
-  let elapsed = 0;
-  for (const [fraction, expected] of [[1 / 3, 1], [2 / 3, 2], [5 / 6, 3]]) {
-    const target = Math.ceil(duration * fraction);
-    t.mock.timers.tick(target - elapsed); elapsed = target;
-    assert.equal(visible(), expected);
+  let value = 0;
+  t.mock.method(Math, "random", () => value);
+  for (const [index, fraction] of [0, .49, .99].entries()) {
+    value = fraction;
+    const f = fixture(t);
+    f.start();
+    const chosen = f.mode.offers[index];
+    t.mock.timers.tick(14999);
+    assert.equal(f.mode.phase, "selection");
+    t.mock.timers.tick(1);
+    assert.equal(f.mode.word.id, chosen.id);
+    assert.equal(f.mode.word.difficulty, DIFFICULTIES[index]);
+    f.mode.dispose();
   }
-  t.mock.timers.tick(duration - elapsed);
-  assert.equal(f.mode.phase, "results");
-  assert.equal(f.mode.drawerPoints, 0);
-  assert.equal(f.mode.getState({ role: "player", playerId: "p0" }).word, "Elefant");
-  const points = f.mode.getScorePlayers().map(player => player.points);
-  f.mode.finishTurn();
-  t.mock.timers.tick(duration);
-  assert.deepEqual(f.mode.getScorePlayers().map(player => player.points), points);
+  const f = fixture(t);
+  f.start();
+  const chosen = f.mode.offers[2];
+  t.mock.timers.setTime(f.mode.deadline);
+  f.act(f.mode.drawerId(), "choose_word", { wordId: f.mode.offers[0].id });
+  assert.equal(f.mode.word.id, chosen.id, "Late client action also uses the random server fallback");
+});
+
+test("Montagsmaler difficulty is private until results, including the host, solved players, spectators and reconnects", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const f = fixture(t);
+  f.start();
+  f.mode.order = [...f.players.map(player => player.id), f.host.id];
+  const selected = f.mode.offers[2];
+  f.act("p0", "choose_word", { wordId: selected.id, difficulty: "easy" });
+  assert.equal(f.mode.getState({ role: "player", playerId: "p0" }).difficulty, "hard");
+  f.act("p1", "guess_word", { value: selected.word });
+  for (const viewer of [{ role: "admin" }, { role: "player", playerId: "p1" }, { role: "player", playerId: "p2" }, { role: "player", playerId: "spectator" }]) {
+    assert.equal(f.mode.getState(viewer).difficulty, null);
+    assert.equal(f.mode.getState(viewer).word, null);
+    assert.deepEqual(f.mode.getState(viewer).choices, []);
+  }
+  f.mode.setPresence({ playerIds: ["p1", "p2", "p3"], hostConnected: true });
+  t.mock.timers.tick(200000);
+  f.mode.setPresence({ playerIds: f.players.map(player => player.id), hostConnected: true });
+  assert.equal(f.mode.getState({ role: "player", playerId: "p0" }).difficulty, "hard");
+  assert.equal(f.mode.getState({ role: "admin" }).difficulty, null);
+  f.mode.finishTurn("Zeit abgelaufen");
+  assert.equal(f.mode.getState({ role: "admin" }).difficulty, "hard");
+  assert.equal(f.mode.drawerPoints, 3, "One of four solved: base 1 plus hard bonus 2");
+  f.mode.setPresence({ playerIds: ["p0", "p1"], hostConnected: false });
+  assert.equal(f.mode.getState().guesserCount, 4, "Result retains the scoring denominator");
+});
+
+test("Montagsmaler hints count only letters, treat umlauts and ß singly, preserve separators and reveal single repeated positions", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  for (const [word, expected] of [["Ä Ö-ß", []], ["Ä Ö-ßA", [.75]], ["Äöü ß-A1B", [.5, .8]], ["aaaaaaaaa", [.4, .65, .85]], ["U\u0308ber", [.75]]]) assert.deepEqual(hintFractions(word), expected);
+  const f = fixture(t);
+  f.hostDraws("Äöü ß-AAA");
+  assert.deepEqual(f.mode.getState().hint, ["_", "_", "_", " ", "_", "-", "_", "_", "_"]);
+  t.mock.timers.tick(45000);
+  const hint = f.mode.getState().hint;
+  assert.equal(hint.filter(letter => /\p{L}/u.test(letter)).length, 1);
+  f.mode.setPresence({ playerIds: f.players.map(player => player.id), hostConnected: false });
+  t.mock.timers.tick(100000);
+  f.mode.setPresence({ playerIds: f.players.map(player => player.id), hostConnected: true });
+  assert.deepEqual(f.mode.getState().hint, hint, "Reconnect restores the same positions");
+  t.mock.timers.tick(26999);
+  assert.deepEqual(f.mode.getState().hint, hint);
+  t.mock.timers.tick(1);
+  assert.equal(f.mode.getState().hint.filter(letter => /\p{L}/u.test(letter)).length, 2);
+  assert.ok(f.mode.getState().hint.includes("_"));
+  const repeated = fixture(t);
+  repeated.hostDraws("aaaaaaaaa");
+  t.mock.timers.tick(36000);
+  assert.equal(repeated.mode.getState().hint.filter(letter => letter === "a").length, 1);
+});
+
+for (const seconds of [20, 90, 300]) test(`Montagsmaler: ${seconds}s hints follow every word-length boundary and exact elapsed-time threshold`, t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const cases = [["A", []], ["Ab", []], ["Eis", []], ["Baum", [.75]], ["Apfel", [.75]], ["Banane", [.5, .8]], ["Elefant", [.5, .8]], ["Flugzeug", [.5, .8]], ["Feuerwehr", [.4, .65, .85]], ["Sonnenblume", [.4, .65, .85]], ["Regenschirme", [.4, .65, .85]], ["Feuerwehrauto", [.35, .55, .75, .9]], ["Schraubenzieher", [.35, .55, .75, .9]]];
+  for (const [word, fractions] of cases) {
+    const f = fixture(t, 5, { drawSeconds: seconds });
+    f.hostDraws(word);
+    const duration = seconds * 1000;
+    const visible = () => f.mode.getState({ role: "player", playerId: "p0" }).hint.filter(letter => letter !== "_").length;
+    assert.deepEqual(hintFractions(word), fractions, word);
+    assert.equal(visible(), 0);
+    assert.equal(f.mode.hintTimers.length, fractions.length);
+    let elapsed = 0;
+    for (const [index, fraction] of fractions.entries()) {
+      const target = Math.round(duration * fraction);
+      t.mock.timers.tick(target - elapsed - 1);
+      assert.equal(visible(), index, `${word}: no early hint`);
+      t.mock.timers.tick(1); elapsed = target;
+      assert.equal(visible(), index + 1, `${word}: exact threshold`);
+      assert.deepEqual(f.mode.getState({ role: "player", playerId: "p0" }).hint, f.mode.getState({ role: "player", playerId: "p1" }).hint);
+      assert.equal(f.mode.getState({ role: "player", playerId: "p0" }).word, null);
+    }
+    assert.equal(new Set(f.mode.hintPositions).size, fractions.length);
+    assert.ok(f.mode.getState().hint.includes("_"));
+    t.mock.timers.tick(duration - elapsed);
+    assert.equal(f.mode.phase, "results");
+    assert.equal(f.mode.drawerPoints, 0);
+    assert.equal(f.mode.getState({ role: "player", playerId: "p0" }).word, word);
+    const points = f.mode.getScorePlayers().map(player => player.points);
+    f.mode.finishTurn();
+    t.mock.timers.tick(duration);
+    assert.deepEqual(f.mode.getScorePlayers().map(player => player.points), points);
+    f.mode.dispose();
+  }
 });
 
 test("Montagsmaler hints never expose all letters, preserve hyphens and remain stable across pauses", t => {
@@ -149,9 +264,9 @@ test("Montagsmaler hints never expose all letters, preserve hyphens and remain s
   const f = fixture(t, 3, { drawSeconds: 90 });
   f.hostDraws("U-Bahn");
   assert.equal(f.mode.getState().hint[1], "-");
-  t.mock.timers.tick(60000);
+  t.mock.timers.tick(67500);
   const before = f.mode.getState().hint;
-  assert.equal(before.filter(letter => letter !== "_" && letter !== "-").length, 2);
+  assert.equal(before.filter(letter => letter !== "_" && letter !== "-").length, 1);
   f.mode.setPresence({ playerIds: ["p0", "p1"], hostConnected: false });
   assert.equal(f.mode.paused, true);
   t.mock.timers.tick(100000);
@@ -186,16 +301,19 @@ test("Montagsmaler chat: correct answers and embedded solutions never appear, po
   assert.equal(f.mode.getState({ role: "player", playerId: "p0" }).word, null);
 });
 
-test("Montagsmaler scoring: ordered 3/2/1/1 guess points and 0/1/2/2/3 drawer points", t => {
+test("Montagsmaler scoring: difficulty bonuses, zero solves, all ratios for even/odd groups, unchanged 3/2/1 guess points", t => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
-  for (let solved = 0; solved <= 4; solved++) {
-    const f = fixture(t, 5, { drawSeconds: 20 });
-    f.hostDraws();
+  for (const [bonus, difficulty] of DIFFICULTIES.entries()) for (const count of [1, 2, 3, 4, 5]) for (let solved = 0; solved <= count; solved++) {
+    const f = fixture(t, count + 1, { drawSeconds: 20 });
+    f.hostDraws("Elefant", difficulty);
     for (let index = 0; index < solved; index++) f.act("p" + index, "guess_word", { value: "Elefant" });
-    if (solved < 4) t.mock.timers.tick(20000);
+    if (solved < count) t.mock.timers.tick(20000);
     assert.equal(f.mode.phase, "results");
-    assert.equal(f.host.points, [0, 1, 2, 2, 3][solved]);
-    assert.deepEqual(f.players.map(player => player.points), [3, 2, 1, 1].map((points, index) => index < solved ? points : 0));
+    const expected = solved === 0 ? 0 : (solved === count ? 3 : solved * 2 >= count ? 2 : 1) + bonus;
+    assert.equal(f.host.points, expected, `${difficulty}: ${solved}/${count}`);
+    assert.equal(f.mode.getState().drawerPoints, expected);
+    assert.equal(f.mode.getState().guesserCount, count);
+    assert.deepEqual(f.players.map((player, index) => player.points), f.players.map((_, index) => index < solved ? index === 0 ? 3 : index === 1 ? 2 : 1 : 0));
     const oldDrawing = f.mode.drawingId;
     const next = f.mode.getState().nextDrawer;
     f.act(next.id, "continue_montags");

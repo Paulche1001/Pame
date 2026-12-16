@@ -64,6 +64,35 @@ test("rankings handle ties and zero without mutating game state", async () => {
   assert.deepEqual(rankBy([{ x: 2 }, { x: 0 }, { x: 0 }], item => item.x, 1).map(p => p.rank), [1, 1, 3]);
 });
 
+test("Montagsmaler compact messages and personal feedback show the actual 3/2/1 server scores", async t => {
+  const server = await loader();
+  const engine = createGameEngine();
+  t.after(() => engine.disposeMode());
+  const players = Array.from({ length: 4 }, (_, index) => ({ id: "compact-" + index, socketId: "compact-socket-" + index, name: "Spieler " + index, points: 0 }));
+  engine.setPlayers(players);
+  engine.selectMode("montagsmaler", { emit() {}, to() { return this; } }, { adminName: "Host" });
+  const mode = engine.currentMode;
+  const adminAction = (action, data = {}) => engine.handleAdminAction({ action, sessionId: mode.sessionId, drawingId: mode.drawingId, ...data });
+  adminAction("start_montags");
+  mode.order = [mode.host.id, ...players.map(player => player.id)];
+  adminAction("choose_word", { wordId: mode.offers[0].id });
+  for (const player of players.slice(0, 3)) engine.handlePlayerAction({ id: player.socketId }, { action: "guess_word", value: mode.word.word, sessionId: mode.sessionId, drawingId: mode.drawingId });
+  assert.equal(mode.phase, "drawing");
+  const { default: Player } = await server.ssrLoadModule("/src/pages/MontagsmalerPlayer.jsx");
+  const { default: Admin } = await server.ssrLoadModule("/src/pages/MontagsmalerAdmin.jsx");
+  const render = (Component, state) => renderToStaticMarkup(React.createElement(Component, { gameState: state, socket: { emit() {} } }));
+  for (const [index, points] of [3, 2, 1].entries()) {
+    const html = render(Player, engine.getState({ role: "player", playerId: players[index].id }));
+    assert.ok(html.includes(`+${points} ${points === 1 ? "Punkt" : "Punkte"}`));
+    assert.match(html, /class="montags-guess" hidden=""/);
+    assert.ok(html.includes("--recent-count:3"));
+  }
+  const drawer = render(Admin, engine.getState({ role: "admin" }));
+  assert.ok(drawer.includes("--recent-count:2"));
+  assert.ok(!drawer.includes("Spieler 0"));
+  assert.ok(drawer.includes("Spieler 1") && drawer.includes("Spieler 2"));
+});
+
 test("every admin/player game view renders real server states through complete phases", async () => {
   const server = await loader();
   const engine = createGameEngine();

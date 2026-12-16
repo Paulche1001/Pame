@@ -20,13 +20,33 @@ Das gesamte Projekt liegt direkt in `party-game`: Backend, Frontend, Bilder, Fra
 
 Die Spielleitung spielt mit ihrem beim Erstellen des Raums angegebenen Namen mit. Auf der Vorbereitungsseite stellt sie ausschließlich Runden (1–5, Standard 2) und Zeichenzeit (20–300 Sekunden in Zehnerschritten, Standard 90 Sekunden) ein. Alle sehen die Einstellungen, die Anzahl der Zeichnungen und die maximale reine Zeichenzeit. Mindestens zwei aktive Personen einschließlich Spielleitung werden benötigt.
 
-Beim Start mischt der Server die Zeichenreihenfolge einmal. Pro Runde zeichnet jede Person genau einmal in dieser Reihenfolge. Der Zeichner bekommt drei private Begriffe und hat 15 Sekunden zur Auswahl; danach wählt der Server automatisch. Die 320 Begriffe stehen in `backend/src/questions/montagsmalerWords.json`. Bereits gezeichnete Begriffe werden erst wieder angeboten, wenn weniger als drei unbenutzte Begriffe übrig sind.
+Beim Start mischt der Server die Zeichenreihenfolge einmal. Pro Runde zeichnet jede Person genau einmal in dieser Reihenfolge. Der Zeichner bekommt drei private Begriffe, immer in der Reihenfolge Leicht / Mittel / Schwer. Die großen Auswahlbuttons zeigen den Begriff, ein dezentes farbiges Schwierigkeitsbadge und die maximalen Zeichnerpunkte (3 / 4 / 5). Nach 15 Sekunden ohne Auswahl wählt der Server zufällig eines der drei Angebote. Die 320 unveränderten Begriffe stehen mit `id`, `word` und `difficulty` in `backend/src/questions/montagsmalerWords.json`: 110 leichte, 104 mittlere und 106 schwere. Die Einteilung berücksichtigt charakteristische Formen, notwendige Details und Kontext, nicht allein die Wortlänge. Innerhalb jedes Schwierigkeitsgrades werden bereits gezeichnete Begriffe erst nach Ausschöpfen seines unbenutzten Vorrats erneut angeboten. Nicht gewählte Angebote gelten weiterhin als unbenutzt.
 
 Die quadratische weiße Zeichenfläche unterstützt Maus und Touch, zehn Farben, drei Pinselstärken, weißes Radieren, Rückgängig und bestätigtes Löschen. Striche bestehen aus normalisierten Punkten und Pinselstärken. Punkte werden in kleinen Paketen über die bestehende Socket.IO-Verbindung übertragen; Canvas-Bilder werden nicht hochgeladen. Die Darstellung verwendet Refs und zeichnet neue Segmente direkt, ohne für jeden Zeichenpunkt React-Spielstände zu ersetzen. Der Server speichert nur die aktuelle Zeichnung im Raum. Größenänderungen, Bildschirmrotation und Reconnects rekonstruieren sie aus den Strichen.
 
 Rateversuche werden auf dem Server geprüft: Großschreibung, überflüssige Leerzeichen, Umlaute/ae/oe/ue und ß/ss werden normalisiert. Bis vier Zeichen gilt exakte Übereinstimmung, bei fünf bis acht Zeichen ist ein Tippfehler erlaubt, danach zwei. Es gibt keine zusätzlichen Antwort-Aliasse. Richtige Antworten erscheinen ausschließlich als Erfolgsmeldung mit dem Namen; eingebettete Lösungen in längeren Nachrichten werden nicht veröffentlicht. Der Chat ist auf 80 Nachrichten mit je höchstens 120 Zeichen begrenzt. Kurze Rate-Bursts sind erlaubt, dauerhaftes Spam-Raten wird gebremst.
 
-Nach einem Drittel, zwei Dritteln und fünf Sechsteln der aktiven Zeichenzeit gibt der Server jeweils eine neue Buchstabenposition frei, höchstens drei und niemals mehr als die Hälfte der Buchstaben. Ein gemeinsamer Endzeitpunkt bestimmt den Countdown. Die Zeichenphase endet bei Zeitablauf oder wenn alle aktiven Ratenden richtig liegen. Der erste richtige Tipp erhält 3 Punkte, der zweite 2, weitere jeweils 1. Der Zeichner erhält 0/1/2/3 Punkte bei niemandem/weniger als der Hälfte/mindestens der Hälfte/allen richtigen Ratenden. Bei der Berechnung zählt er nicht mit.
+Während des Zeichnens erscheinen unter der Zeichenfläche maximal drei einzeilige Rateversuche, bei geöffneter Smartphone-Tastatur einer und beim Zeichner zwei unter den Werkzeugen. Lange Texte werden gekürzt; der reservierte Platz verhindert Sprünge bei neuen Nachrichten. Die Visual Viewport API passt die quadratische Zeichnung und Eingabe an den sichtbaren Platz oberhalb der Tastatur an. Senden per Touch, Klick oder Enter nutzt dieselbe Funktion und leert den Tipp, ohne den Fokus zu verschieben. Ein bereits abgeschickter Tipp wird bei wiederholten Submit-Ereignissen nicht erneut gesendet. Nach einer serverseitig bestätigten richtigen Antwort ersetzt eine grüne Meldung mit den tatsächlich gewonnenen Punkten die Eingabe. Dabei und beim Ende der Zeichenphase wird der Eingabefokus aufgehoben, damit sich die Tastatur schließt.
+
+Die Buchstabenhilfe richtet sich nach der Anzahl tatsächlicher Buchstaben und der aktiven Zeichenzeit. Umlaute und ß zählen einzeln; Leerzeichen und Bindestriche bleiben von Beginn an sichtbar. Die Positionen wählt der Server einmal zufällig aus. Wiederholte Buchstaben werden nur an jeweils einer Position aufgedeckt. Alle Ratenden sehen dieselben Hinweise, auch nach einem Reconnect; Pausen zählen nicht mit.
+
+| Buchstaben | Hinweise | Zeitpunkte in Prozent der Zeichenzeit |
+| --- | --- | --- |
+| 1–3 | 0 | keine |
+| 4–5 | 1 | 75 % |
+| 6–8 | 2 | 50 %, 80 % |
+| 9–12 | 3 | 40 %, 65 %, 85 % |
+| ab 13 | 4 | 35 %, 55 %, 75 %, 90 % |
+
+Ein gemeinsamer Endzeitpunkt bestimmt den Countdown. Die Zeichenphase endet bei Zeitablauf oder wenn alle aktiven Ratenden richtig liegen. Der erste richtige Tipp erhält unabhängig von der Schwierigkeit 3 Punkte, der zweite 2, weitere jeweils 1. Die Zeichnerpunkte berechnet ausschließlich der Server, ohne den Zeichner im Anteil der Ratenden mitzuzählen:
+
+| Schwierigkeit | Niemand richtig | Mindestens einer, unter 50 % | Mindestens 50 %, nicht alle | Alle richtig |
+| --- | --- | --- | --- | --- |
+| Leicht | 0 | 1 | 2 | 3 |
+| Mittel | 0 | 2 | 3 | 4 |
+| Schwer | 0 | 3 | 4 | 5 |
+
+Während des Zeichnens erhält ausschließlich der Zeichner die gewählte Schwierigkeit und sieht sie neben seinem Begriff. Auch eine ratende Spielleitung oder bereits erfolgreiche Ratende erhalten sie nicht. Erst die Auflösung zeigt allen das Schwierigkeitsbadge, die Anzahl richtiger Tipps und die gewonnenen Zeichnerpunkte. Die dabei angezeigte Anzahl Ratender bleibt auf dem für die Wertung verwendeten Stand, wenn später jemand die Verbindung trennt.
 
 Die Auflösung bleibt stehen, bis der nächste Zeichner „Weiter“ drückt. Nach der letzten Zeichnung öffnet die Spielleitung die bestehende Rangliste; „Weitere Partie“ kehrt zu den Einstellungen zurück. Wie bei den übrigen Pame-Spielen bleibt der gemeinsame Punktestand beim Wechsel und bei einer weiteren Partie erhalten. Die Spielleitung ist mit einem reservierten, serverseitig bestimmten Teilnehmer vertreten. Sie erhält ausschließlich die Geheimnisse ihrer eigenen Zeichenzüge; ihre Adminrechte verraten keine Begriffe anderer Zeichner.
 
@@ -34,15 +54,19 @@ Kurze Ausfälle des Zeichners pausieren die Phase innerhalb der bestehenden Reco
 
 Die Phasen heißen intern `intro`, `selection`, `drawing`, `results` und `end`. Aktionen laufen über `admin_action` und `player_action`; die Spielleitung kann zusätzlich konfigurieren, starten, die Siegerehrung öffnen und neu starten. Jede Partie und Zeichnung besitzt eine eigene Kennung, damit verspätete Nachrichten verworfen werden. `drawing_update` überträgt ausschließlich bestätigte Strichsegmente, Rückgängig- und Löschoperationen an denselben Raum. Vollständige Spielstände mit Zeichnung werden beim Wiederverbinden rollenbezogen synchronisiert. Die Geheimwörter werden nicht in Broadcast-Zeichenereignisse geschrieben. Timer und Listener werden beim Wechsel und Verlassen entfernt.
 
-`tests/montagsmaler.test.cjs` prüft Ablauf, Zeiten, Hinweise, Antwortschutz, Punkte, Zeichenaktionen und Verbindungszustände. Die Socket-Tests prüfen zusätzlich zwei Räume, Identitätsbindung, Spielleiter-Beteiligung und Wiederbeitritt. Der Browserdurchlauf prüft Maus- und Touch-Zeichnen, Punkte auf verschiedenen Canvas-Größen, Radieren, Rückgängig/Löschen, Rotation, Reconnects, alle Zeichner, Siegerehrung und Neustart. Ein auf 500 Pixel reduzierter Viewport simuliert Platz bei geöffneter Tastatur. Echte iOS-/Android-Tastaturen, Stiftbedienung und instabile Mobilfunkverbindungen sollten ergänzend auf Geräten getestet werden.
+`tests/montagsmaler.test.cjs` prüft Ablauf, Zeiten, Hinweise, Antwortschutz, Punkte, Zeichenaktionen und Verbindungszustände. Die Socket-Tests prüfen zusätzlich zwei Räume, Identitätsbindung, Spielleiter-Beteiligung und Wiederbeitritt. Der Browserdurchlauf prüft Maus- und Touch-Zeichnen, Punkte auf verschiedenen Canvas-Größen, Radieren, Rückgängig/Löschen, Rotation, Reconnects, alle Zeichner, Siegerehrung und Neustart. Zusätzliche Prüfungen decken einmaliges Touch-Senden, Enter, wiederholte Submit-Ereignisse, stabile Eingaben bei neuen langen Nachrichten, Nachrichtenlimits und Tastaturende bei richtiger Antwort oder Zeitablauf ab. Viewports von 320 bis 430 Pixel Breite, eine reduzierte Höhe und ein verschobener Visual Viewport simulieren mobile Tastaturlayouts. Die Frontend-Tests prüfen die persönliche Anzeige für 3, 2 und 1 Punkt anhand echter Serverzustände. Echte iOS-/Android-Tastaturen, Stiftbedienung und instabile Mobilfunkverbindungen sollten ergänzend auf Geräten getestet werden.
+
+Die Schwierigkeitstests decken zusätzlich je ein Angebot pro Stufe, getrenntes Auffüllen erschöpfter Wortvorräte, alle drei zufälligen Zeitablauf-Auswahlen, alle Punktefälle bei geraden und ungeraden Gruppengrößen sowie die Geheimhaltung ab. Die Hinweistests prüfen sämtliche Wortlängen-Grenzen millisekundengenau bei 20, 90 und 300 Sekunden, kurze Wörter, Umlaute, ß, Trennzeichen, wiederholte Buchstaben und Pausen. Echte Socket-Reconnects stellen dieselben Hinweise und die rollenabhängige Schwierigkeit wieder her. Im Browser werden alle drei Stufen gewählt und die Badges sowie 3 / 4 / 5 Zeichnerpunkte überprüft.
 
 Die Implementierung verteilt sich auf folgende Dateien:
 
 | Dateien | Aufgabe |
 | --- | --- |
 | Neu: `backend/src/modes/montagsmalerMode.js`, `backend/src/montagsmalerUtils.js` | Phasen, Timer, Aktionen, Geheimhaltung, Antwortprüfung und Punkte |
-| Neu: `backend/src/questions/montagsmalerWords.json` | 320 deutsche Begriffe mit fortlaufenden IDs |
-| Neu: `frontend/src/components/DrawingCanvas.jsx`, `frontend/src/components/MontagsmalerRound.jsx` | Canvas, mobile Spielansicht, Werkzeuge, Chat und Vorbereitung |
+| Neu: `backend/src/questions/montagsmalerWords.json` | 320 deutsche Begriffe mit fortlaufenden IDs und drei Schwierigkeitsgraden |
+| Neu: `frontend/src/components/DrawingCanvas.jsx`, `frontend/src/components/MontagsmalerRound.jsx`, `frontend/src/components/MontagsmalerPlay.jsx` | Canvas, Vorbereitung, kompakte Spielansicht, Werkzeuge und Rateversuche |
+| Neu: `frontend/src/lib/useMontagsViewport.js` | Mobile Tastaturerkennung und Größenanpassung der Zeichenfläche |
+| Neu: `frontend/src/components/MontagsDifficulty.jsx` | Gemeinsames Schwierigkeitsbadge für Auswahl, Zeichner und Auflösung |
 | Neu: `frontend/src/lib/montagsmaler.js`, `frontend/src/pages/MontagsmalerAdmin.jsx`, `frontend/src/pages/MontagsmalerPlayer.jsx` | Werkzeugwerte, Zeitformat und Einbindung beider Rollen |
 | Neu: `tests/montagsmaler.test.cjs` | Eigenständige Tests für den Modus |
 | Angepasst: `backend/src/gameEngine.js`, `backend/src/gameRoom.js`, `backend/src/server.js` | Registrierung, Spielleiter-Teilnahme, Raum-Streaming und Anwesenheit |

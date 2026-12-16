@@ -12,7 +12,7 @@ export default function RoundFrame({ gameState, role, children }) {
   else if (gameState.screen === "results") progress = "Ergebnis";
   else if (gameState.screen === "selection_screen" || gameState.screen === "select") progress = "Abstimmung";
   return (
-    <section className="game-surface" data-game={game.id} style={{ "--game-accent": game.color }}>
+    <section className="game-surface" data-game={game.id} data-screen={gameState.screen} style={{ "--game-accent": game.color }}>
       <header className="round-heading">
         <div className="round-heading__title"><GameSymbol type={game.symbol} /><h2>{game.title}</h2></div>
         <span className="round-progress">{progress}</span>
