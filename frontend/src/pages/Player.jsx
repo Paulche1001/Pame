@@ -16,6 +16,7 @@ import TestPlayer from "./TestPlayer.jsx";
 import ImposterPlayer from "./ImposterPlayer";
 import DrinkingPlayer from "./DrinkingPlayer";
 import MontagsmalerPlayer from "./MontagsmalerPlayer";
+import Quizpoker from "../components/Quizpoker";
 
 
 export default function Player() {
@@ -161,6 +162,7 @@ export default function Player() {
   if (showLeaderboard) return renderGame(<Scoreboard overlay players={gameState?.players || []} />);
 
   // Endscreen anzeigen
+  if (gameState.mode === "quizpoker") return renderGame(<Quizpoker key={gameState.sessionId} state={gameState} socket={socket} />);
   if (gameState.screen === "end") {
     return renderGame(<EndPlayer gameState={gameState} socket={socket} />);
   }

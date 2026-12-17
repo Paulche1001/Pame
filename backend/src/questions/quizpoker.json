@@ -1,0 +1,156 @@
+[
+  {
+    "id": 1,
+    "question": "Wie viele Kilometer ist der Mond durchschnittlich von der Erde entfernt?",
+    "answer": 384400,
+    "unit": "km",
+    "hints": [
+      "Zwischen die Erde und den Mond würden ungefähr 30 Erdkugeln passen.",
+      "Selbst ein ICE wäre nach 50 Tagen Fahrt ohne Pause bei seinem üblichen Reisetempo noch nicht angekommen.",
+      "Wer die Erde zehnmal entlang des Äquators umrundet, legt eine etwas längere Strecke zurück."
+    ]
+  },
+  {
+    "id": 2,
+    "question": "Wie viele Fenster befinden sich in der Krone der Freiheitsstatue in New York?",
+    "answer": 25,
+    "unit": "Fenster",
+    "hints": [
+      "Die Krone hat mehr Fenster als Zacken.",
+      "Für jeden US-Bundesstaat ein eigenes Fenster würde es nicht reichen.",
+      "Die Anzahl entspricht genau der Hälfte der US-Bundesstaaten."
+    ]
+  },
+  {
+    "id": 3,
+    "question": "Wie breit ist der Mund der Freiheitsstatue in New York in Zentimetern?",
+    "answer": 91,
+    "unit": "cm",
+    "hints": [
+      "Ein Fußball wäre für sie ein ziemlich kleiner Happen.",
+      "Ein ausgewachsener Golden Retriever kann ungefähr so lang sein, wie ihr Mund breit ist.",
+      "Drei große Pizzen mit jeweils 30 cm Durchmesser würden nebeneinander gerade so hineinpassen."
+    ]
+  },
+  {
+    "id": 4,
+    "question": "Wie viele Meter beträgt die Armspannweite der Christusstatue in Rio de Janeiro?",
+    "answer": 28,
+    "unit": "m",
+    "hints": [
+      "Zwischen ihre Hände würde ein kompletter Mittelwagen eines ICE 3 passen.",
+      "Ihre Armspannweite entspricht der Länge eines Basketballfeldes nach internationalen Regeln.",
+      "Ein 30 Meter langes Seil könnte sie mit ausgestreckten Armen an den beiden Enden halten, aber nicht ganz straff spannen."
+    ]
+  },
+  {
+    "id": 5,
+    "question": "Wie lang war die Titanic in Metern, auf ganze Meter gerundet?",
+    "answer": 269,
+    "unit": "m",
+    "hints": [
+      "Hätte man die Titanic hochkant aufgestellt, wäre sie kleiner als der Eiffelturm gewesen.",
+      "Zwei hintereinanderliegende Fußballfelder hätten auf ihr der Länge nach Platz gefunden.",
+      "Wer mit 5 km/h vom Bug zum Heck läuft, wäre etwas mehr als drei Minuten unterwegs."
+    ]
+  },
+  {
+    "id": 6,
+    "question": "Wie viel Gramm wiegt eine Goldmedaille der Olympischen Spiele 2024 in Paris?",
+    "answer": 529,
+    "unit": "g",
+    "hints": [
+      "Die Medaille ist schwerer als ein gewöhnliches Smartphone.",
+      "Ein offizieller Fußball der Größe 5 ist leichter als die Medaille.",
+      "Zwei 250-Gramm-Packungen Butter reichen noch nicht ganz aus, um ihr Gewicht auszugleichen."
+    ]
+  },
+  {
+    "id": 7,
+    "question": "Welche Höchstgeschwindigkeit erreichte Felix Baumgartner 2012 bei seinem Sprung aus der Stratosphäre, auf ganze km/h gerundet?",
+    "answer": 1358,
+    "unit": "km/h",
+    "hints": [
+      "Selbst ein Bugatti Chiron hätte bei seiner Höchstgeschwindigkeit keine Chance gehabt, mit ihm mitzuhalten.",
+      "Er war schneller als ein gewöhnliches Passagierflugzeug im Reiseflug.",
+      "Bei dieser Geschwindigkeit hätte er in einer einzigen Sekunde fast die Strecke einer kompletten 400-Meter-Stadionrunde zurückgelegt."
+    ]
+  },
+  {
+    "id": 8,
+    "question": "Wie viele gefüllte Maßkrüge trug Michael Sturm 2017 bei seinem Weltrekord gleichzeitig über eine Strecke von 40 Metern?",
+    "answer": 26,
+    "unit": "Maßkrüge",
+    "hints": [
+      "Selbst mit einem Krug an jedem Finger wäre er noch lange nicht fertig gewesen.",
+      "Er hätte alle 22 Spieler auf einem Fußballplatz gleichzeitig mit Bier versorgen können.",
+      "Bei einem Preis von 15 € pro Maß hätte die Runde knapp 400 € gekostet."
+    ]
+  },
+  {
+    "id": 9,
+    "question": "Wie schnell war Simon Billy bei seinem Geschwindigkeitsweltrekord auf Skiern im Jahr 2023?",
+    "answer": 255.5,
+    "unit": "km/h",
+    "hints": [
+      "Die Achterbahn Silver Star im Europa-Park hätte gegen ihn keine Chance gehabt.",
+      "Selbst mit 200 km/h auf der Autobahn hätte man ihm hinterherschauen müssen.",
+      "Viele deutsche Sportwagen sind elektronisch auf eine Geschwindigkeit begrenzt, die er knapp übertroffen hat."
+    ]
+  },
+  {
+    "id": 10,
+    "question": "Wie lang war die Riesenschlange, die 1966 auf dem Wormser Backfischfest ausgestellt wurde?",
+    "answer": 6.3,
+    "unit": "m",
+    "hints": [
+      "Ausgestreckt war sie länger als ein Kleinwagen.",
+      "Um ein komplettes Fußballtor von Pfosten zu Pfosten abzudecken, hätte es nicht gereicht.",
+      "Auf drei hintereinanderstehenden, jeweils 2,20 Meter langen Biertischen hätte sie fast die gesamte Länge eingenommen."
+    ]
+  },
+  {
+    "id": 11,
+    "question": "Wie viele Liegestütze schaffte der Australier Lucas Helmke bei seinem Weltrekordversuch im November 2022 innerhalb einer Stunde?",
+    "answer": 3206,
+    "unit": "Liegestütze",
+    "hints": [
+      "Selbst ein Liegestütz alle zwei Sekunden hätte bei Weitem nicht gereicht.",
+      "Er schaffte mehr als dreimal so viele wie Paul bei seinen 966 Liegestützen.",
+      "Im Durchschnitt schaffte er etwas weniger als einen Liegestütz pro Sekunde."
+    ]
+  },
+  {
+    "id": 12,
+    "question": "Wie hoch wurde Robin Steiner im August 2026 bei seinem Blobbing-Weltrekord in der Schweiz in die Luft geschleudert?",
+    "answer": 28.22,
+    "unit": "m",
+    "hints": [
+      "Von dieser Höhe hätte ein Sprung vom Zehnmeterturm ziemlich harmlos ausgesehen.",
+      "Er erreichte mehr als die halbe Höhe des Wormser Nibelungenturms.",
+      "Drei übereinandergestellte Zehnmetertürme wären etwas höher gewesen."
+    ]
+  },
+  {
+    "id": 13,
+    "question": "Wie viele Höhenmeter überwindet man auf der längsten Skiabfahrt in Sölden von der Schwarzen Schneid bis ins Tal?",
+    "answer": 1970,
+    "unit": "Höhenmeter",
+    "hints": [
+      "Selbst das höchste Gebäude der Welt würde nicht einmal die Hälfte dieses Höhenunterschieds ausmachen.",
+      "Die gesamte Abfahrt ist 15 Kilometer lang und beginnt auf über 3.300 Metern Höhe.",
+      "Der Höhenunterschied entspricht ungefähr sechs übereinandergestellten Eiffeltürmen."
+    ]
+  },
+  {
+    "id": 14,
+    "question": "Wie oft stolpert Butler James in der klassischen NDR-Fassung von „Dinner for One“ über den Kopf des Tigerfells?",
+    "answer": 11,
+    "unit": "Mal",
+    "hints": [
+      "Würdest du jedes Mal einen Schluck trinken, wäre dein Getränk vermutlich ziemlich schnell leer.",
+      "Zum Mitzählen reichen die Finger einer Hand bei Weitem nicht aus.",
+      "Würde er für jeden Monat des Jahres einmal stolpern, käme er auf etwas mehr Stolperer als im Sketch."
+    ]
+  }
+]

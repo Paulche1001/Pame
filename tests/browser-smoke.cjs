@@ -299,6 +299,296 @@ async function main() {
       await viewport(admin,1440,1000);
     }
 
+    await mode("Quizpoker");
+    await admin.button("Zur Vorbereitung");
+    await admin.text("So wird gespielt");
+    const poker = gameEngine.currentMode;
+    const pokerPages = [admin, alice, bob];
+    const pokerSizes = [[360,800],[390,844],[430,932],[768,1024],[1024,768],[1366,768],[1920,1080],[2560,1440]];
+    await alice.text("Warten auf die Spielleitung");
+    assert.doesNotMatch(await alice.evaluate("document.querySelector('.qp').innerText"),/Spielleitung spielt mit|Fragenanzahl|Spielende|spielen mit|virtuelles|Fragenmodus/);
+    await snapshot(alice,"quizpoker-player-intro");
+    for (const width of [320,360,390,430,1024,1440]) await viewport(admin,width,820);
+    assert.ok(await admin.evaluate("document.querySelector('.qp-intro header').getBoundingClientRect().right < document.querySelector('.qp-settings').getBoundingClientRect().left"));
+    await snapshot(admin,"quizpoker-admin-intro");
+    await admin.input("#qp-count",1);
+    await admin.button("Start");
+    await admin.button("Frage veröffentlichen");
+    await admin.text("Entscheidet gerade");
+    const pokerActors = new Map(poker.order.map(p=>[p.id,p.name === hostName ? admin : p.name === "Alice" ? alice : bob]));
+    async function decidePoker(label) {
+      const current = poker.hand.turn;
+      const page = pokerActors.get(current);
+      await page.button(label);
+      for (let i=0;i<60 && poker.hand.turn===current;i++) await pause(25);
+      assert.notEqual(poker.hand.turn,current);
+    }
+    for (const [i,row] of poker.hand.rows.entries()) {
+      const actor = pokerActors.get(row.id);
+      await actor.text("Guthaben:");
+      assert.equal(await actor.evaluate("document.querySelector('.qp-guess')"),null);
+      if(i===0) {
+        await viewport(actor,320,680);
+        await snapshot(actor,"quizpoker-decision");
+      }
+      await decidePoker("Mitspielen · 1,00 €");
+      assert.equal(poker.getState().pot,(i+1)*100);
+    }
+    await admin.text("Überlegt …");
+    const estimateView = gameEngine.getState({role:"admin"});
+    const longUnit = {
+      ...estimateView,
+      question: { ...estimateView.question, question: "Wie viele Liegestütze schaffte der Weltrekordhalter innerhalb einer Stunde?", unit:"Liegestütze" },
+      seats: estimateView.seats.map(p=>({...p,estimated:p.name==="Alice"})),
+    };
+    game.getRoom(roomCode).transport.to("admins").emit("admin_state",longUnit);
+    await admin.text("Liegestütze");
+    await admin.text("Geschätzt");
+    assert.equal(await admin.evaluate("document.querySelectorAll('.qp-status .qp-plus').length"),1);
+    assert.equal(await admin.evaluate("document.querySelector('.qp-guess input').placeholder"),"Deine Schätzung");
+    for (const [width,height] of pokerSizes) {
+      await viewport(admin,width,height);
+      const box = await admin.evaluate(`(()=>{
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+        const input = bounds('.qp-guess input'), unit = bounds('.qp-number span'), field = bounds('.qp-number');
+        const submit = bounds('.qp-guess button'), stage = bounds('.qp-stage'), seats = bounds('.qp-seats');
+        return {
+          aligned: Math.abs(field.width-submit.width)<1 && input.right<=unit.left && unit.right<=field.right,
+          gap: submit.top-field.bottom, height: field.height, buttonHeight: submit.height,
+          stageWidth: stage.width, width: field.width, content: bounds('.qp-layout').width,
+          columns: Math.abs(stage.top-seats.top)<1 && Math.abs(seats.left-stage.right-32)<1,
+          bottom: bounds('.qp-bar').bottom
+        };
+      })()`);
+      assert.ok(box.aligned && box.gap===12 && box.buttonHeight>=50);
+      if(width>=1024) {
+        assert.ok(box.columns && box.height>=52 && box.height<=56);
+        assert.ok(box.width>=box.stageWidth-67 && box.content<=1200);
+        if(width>=1366) assert.equal(box.content,1200);
+      } else assert.ok(Math.abs(box.bottom-height)<1);
+      await snapshot(admin,"quizpoker-estimate-"+width);
+    }
+    gameEngine.broadcastState();
+    await admin.until("document.querySelectorAll('.qp-status .qp-plus').length===0");
+    for (const [i,p] of pokerPages.entries()) {
+      await viewport(p,[360,320,430][i],700);
+      await p.input('.qp-guess input',["-2,5","1.5","1,5"][i]);
+      if(i===1) {
+        await viewport(p,390,480);
+        await p.evaluate("document.querySelector('.qp-guess input').focus()");
+        assert.ok(await p.evaluate("document.querySelector('.qp-guess button').getBoundingClientRect().bottom<=visualViewport.height"));
+        await snapshot(p,"quizpoker-input");
+      }
+      await p.button("Schätzung abgeben");
+      await p.text("Deine Schätzung:");
+    }
+    await admin.until("document.querySelector('.qp-line').textContent.includes('Setzrunde 1')");
+    await admin.button("Einstellungen");
+    await admin.button("Spiel pausieren");
+    await alice.text("Spiel pausiert");
+    await admin.button("Spiel fortsetzen");
+    await admin.until("!document.body.innerText.includes('Spiel pausiert')");
+    // Exercise long lists using a display-only snapshot; keep the live hand intact.
+    const table = gameEngine.getState({role:"admin"});
+    const preview = {
+      ...table, roundNumber:4, high:250, pot:123450, ownGuess:"43534.125",
+      turn:table.viewer, moves:{call:250,min:251,max:9900},
+      question:{ question:"Wie viele Tipps sind bei einer Ziehung von sechs aus 49 Zahlen möglich?", unit:"Tipps",
+        hints:["Die Reihenfolge zählt nicht.","Es sind mehr als zehn Millionen.","Bei einem Tipp pro Sekunde bräuchtest du mehr als 150 Tage."] },
+      seats:[...table.seats,...Array.from({length:7},(_,i)=>({...table.seats[0],id:"preview-"+i,name:"Gast "+(i+1)}))]
+        .map((seat,i) => ({...seat,total:i===9?12570:12320,balance:i===9?0:9900,allIn:i===9})),
+    };
+    game.getRoom(roomCode).transport.to("admins").emit("admin_state",preview);
+    await admin.until("document.querySelectorAll('.qp-seats li').length===10");
+    await admin.text("Deine Schätzung: 43.534,125 Tipps");
+    assert.equal(await admin.evaluate("document.querySelector('.round-heading .qp-pot').textContent"),"Pot: 1.234,50 €");
+    assert.equal(await admin.evaluate("document.querySelector('.qp-seats').textContent.includes('Geschätzt')"),false);
+    assert.ok(await admin.evaluate("document.querySelector('.qp-seats li').textContent.includes('Gesetzt: 123,20 €')"));
+    for (const width of [320,360,390,430]) {
+      await viewport(admin,width,730);
+      await admin.evaluate("window.scrollTo(0,0)");
+      await admin.until("Math.abs(document.querySelector('.qp-bar').getBoundingClientRect().bottom-innerHeight)<1");
+      assert.ok(await admin.evaluate("new Set([...document.querySelectorAll('.qp-bar button')].map(b=>b.offsetHeight)).size===1"));
+      if(width===320 || width===390) await snapshot(admin,"quizpoker-group-"+width);
+      await admin.evaluate("document.querySelector('.qp-hint details').open=true;window.scrollTo(0,document.body.scrollHeight)");
+      await admin.until("document.querySelector('.qp-seats li:last-child').getBoundingClientRect().bottom<=document.querySelector('.qp-bar').getBoundingClientRect().top");
+      assert.ok(await admin.evaluate("document.querySelector('.qp-current').getBoundingClientRect().bottom<=document.querySelector('.qp-bar button').getBoundingClientRect().top"));
+      await admin.evaluate("document.querySelector('.qp-hint details').open=false");
+    }
+    for(const [width,height] of pokerSizes.filter(([width])=>width>=1024)) {
+      await viewport(admin,width,height);
+      await admin.evaluate("window.scrollTo(0,0)");
+      assert.ok(await admin.evaluate("document.querySelector('.qp-stage').getBoundingClientRect().right < document.querySelector('.qp-seats').getBoundingClientRect().left"));
+      assert.equal(await admin.evaluate("getComputedStyle(document.querySelector('.qp-bar')).position"),"static");
+      const widths = await admin.evaluate("[...document.querySelectorAll('.qp-bar button')].map(b=>b.getBoundingClientRect().width)");
+      assert.equal(widths.length,3);
+      assert.ok(Math.max(...widths)-Math.min(...widths)<1,"Buttons share the available width");
+      await snapshot(admin,"quizpoker-desktop-"+width);
+    }
+    const previewSeats = [...preview.seats].sort((a,b)=>Number(b.id===preview.viewer)-Number(a.id===preview.viewer));
+    for (let size=2;size<=9;size++) {
+      game.getRoom(roomCode).transport.to("admins").emit("admin_state",{...preview,seats:previewSeats.slice(0,size)});
+      await admin.until("document.querySelectorAll('.qp-seats li').length==="+size);
+      for (const [width,height] of pokerSizes) {
+        await viewport(admin,width,height);
+        assert.ok(await admin.evaluate("[...document.querySelectorAll('.qp-name,.qp-money')].every(e=>e.scrollWidth<=e.clientWidth && e.scrollHeight<=e.clientHeight+1)"));
+        if(size===5 && width===1366) await snapshot(admin,"quizpoker-table-1366");
+      }
+    }
+    gameEngine.broadcastState();
+    await admin.until("document.querySelectorAll('.qp-seats li').length===3");
+    await viewport(admin,360,700);
+    await admin.evaluate("window.scrollTo(0,0)");
+    for(let round=1;round<=4;round++) {
+      for(let index=0;index<3;index++) {
+        const actor = pokerActors.get(poker.hand.turn);
+        const before = poker.version;
+        if(round===1 && !index) {
+          await viewport(actor,320,640);
+          await actor.button("Setzen");
+          await actor.input(".qp-dialog input","0,01");
+          await viewport(actor,320,420);
+          assert.ok(await actor.evaluate("document.querySelector('.qp-dialog button[type=button]').getBoundingClientRect().bottom<=visualViewport.height"));
+          await snapshot(actor,"quizpoker-bet");
+          await actor.button("Bestätigen");
+          await viewport(actor,360,760);
+        } else await actor.button(round===1 ? "Mitgehen 0,01 €" : "Schieben");
+        for(let i=0;i<60 && poker.version===before;i++) await pause(25);
+        assert.ok(poker.version>before);
+      }
+      if(round<4) {
+        await admin.button("Hinweis "+round+" aufdecken");
+        await alice.text(poker.question.hints[round-1]);
+        if(round===2) {
+          await reload(alice);
+          await alice.text(poker.question.hints[1]);
+          await alice.text("Deine Schätzung: 1,5");
+          await snapshot(alice,"quizpoker-mobile");
+        }
+      }
+    }
+    for(let i=1;i<=3;i++) {
+      await admin.button("Nächste Schätzung aufdecken");
+      await admin.until("document.querySelectorAll('.qp-axis span').length==="+i);
+      for(const [id,p] of pokerActors) {
+        await p.until("document.querySelectorAll('.qp-axis span').length==="+i);
+        assert.equal(await p.evaluate("document.querySelectorAll('.qp-axis b').length"),Number(poker.shown.has(id)));
+      }
+    }
+    await admin.button("Lösung aufdecken");
+    for(const p of pokerPages) {
+      await p.text("Richtige Antwort");
+      await viewport(p,320,740);
+      assert.equal(await p.evaluate("document.querySelector('.qp-axis b').textContent"),"Du");
+      assert.ok(await p.evaluate("document.querySelector('.qp-axis b').offsetHeight<26"));
+      assert.ok(await p.evaluate("document.querySelector('.qp-results li[data-mine=true]').textContent.includes('(du)')"));
+      assert.ok(await p.evaluate("(()=>{const boxes=[...document.querySelectorAll('.qp-axis span,.qp-axis b')].map(e=>e.getBoundingClientRect());return boxes.every((a,i)=>boxes.slice(i+1).every(b=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))})()"));
+    }
+    await alice.evaluate("document.querySelector('.qp-answer').scrollIntoView()");
+    await snapshot(alice,"quizpoker-result");
+    await viewport(alice,1250,900);
+    await alice.evaluate("window.scrollTo(0,0)");
+    await snapshot(alice,"quizpoker-result-desktop");
+    await admin.button("Zur Siegerehrung");
+    await bob.text("Quizpoker · Endstand");
+    await admin.button("Weitere Partie");
+    await admin.until("document.querySelectorAll('.qp select').length===3");
+    async function pokerSelect(index,value) {
+      await admin.evaluate(`(()=>{const e=document.querySelectorAll('.qp select')[${index}];e.value='${value}';e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    }
+    await pokerSelect(1,"own");
+    await pokerSelect(3,"2");
+    await admin.button("Fragen erstellen");
+    for (const [i,p] of pokerPages.entries()) {
+      await p.text("Frage 1 von 2");
+      await viewport(p,320,700);
+      await p.input(".qp label input","   ");
+      await p.input(".qp input[aria-label]","--3");
+      await p.button("Weiter");
+      await p.until("document.querySelectorAll('.qp [aria-invalid=true]').length===6 && document.activeElement===document.querySelector('.qp textarea')");
+      if (p===admin) {
+        await viewport(p,1250,900);
+        await snapshot(p,"quizpoker-validation");
+      }
+      for(let n=0;n<2;n++) {
+        if(n===1) {
+          await p.button("Fragen verbindlich abgeben");
+          await p.text("Bitte gib eine Frage ein.");
+          await p.button("Zurück");
+          await p.text("Frage 1 von 2");
+          await p.button("Weiter");
+          await p.text("Frage 2 von 2");
+        }
+        await p.input(".qp input[aria-label]",n===0?"0":"-3,5");
+        await p.input(".qp label input","km");
+        for (let j=0;j<4;j++) {
+          await p.evaluate(`(()=>{const e=document.querySelectorAll('.qp textarea')[${j}];Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Privat ${i} Teil ${j}');e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+        }
+        await p.until("document.querySelectorAll('.qp [aria-invalid=true]').length===0");
+        if (!n) await p.button("Weiter");
+      }
+      if (p === alice) {
+        await reload(p);
+        await p.until("document.querySelector('.qp textarea')?.value==='Privat 1 Teil 0'");
+        assert.equal(await p.evaluate("document.querySelector('.qp input[aria-label]').value"),"-3,5");
+      }
+      await p.button("Fragen verbindlich abgeben");
+      await p.text("Deine Fragen sind gespeichert");
+    }
+    await admin.button("Partie starten");
+    await admin.until("!!document.querySelector('.qp-pot')");
+    const author = pokerActors.get(poker.question.author);
+    await author.text("Nur für dich");
+    for (const p of pokerPages.filter(p=>p!==author)) {
+      await p.text("Die nächste Frage wird vorbereitet");
+      assert.equal(await p.evaluate("document.body.innerText.includes('Privat')"),false);
+    }
+    await author.button("Frage veröffentlichen");
+    await author.text("Entscheidet gerade");
+    await decidePoker("Mitspielen · 1,00 €");
+    await decidePoker("Mitspielen · 1,00 €");
+    for (const p of pokerPages.filter(p=>p!==author)) {
+      await p.input(".qp-guess input","-3.5");
+      await p.button("Schätzung abgeben");
+    }
+    await author.until("document.querySelector('.qp-line').textContent.includes('Setzrunde 1')");
+    await pokerActors.get(poker.hand.turn).button("Aussteigen");
+    await author.text("entscheidet, ob die Schätzung sichtbar wird");
+    await pokerActors.get(poker.hand.live()[0].id).button("Schätzung geheim halten");
+    await author.button("Nächste Schätzung aufdecken");
+    await author.button("Lösung aufdecken");
+    await admin.text("Richtige Antwort");
+    assert.equal(await author.evaluate("document.querySelector('.qp-axis b')"),null);
+    await admin.button("Weiter");
+    await admin.text("Frage 2/6");
+    const nextAuthor = pokerActors.get(poker.question.author);
+    await nextAuthor.button("Frage veröffentlichen");
+    await nextAuthor.text("Entscheidet gerade");
+    await decidePoker("Aussetzen");
+    await decidePoker("Mitspielen · 1,00 €");
+    await nextAuthor.text("übersprungen");
+    await nextAuthor.button("Lösung aufdecken");
+    await admin.text("Richtige Antwort");
+    assert.equal(poker.getState().pot,0);
+    await admin.button("Einstellungen");
+    await admin.input(".qp-menu input","0,00");
+    await admin.button("Grundeinsatz ändern");
+    await admin.text("Der Grundeinsatz beträgt ab der nächsten Frage 0,00 €");
+    await admin.button("Weiter");
+    await admin.text("Frage 3/6");
+    const freeAuthor = pokerActors.get(poker.question.author);
+    await freeAuthor.button("Frage veröffentlichen");
+    await freeAuthor.text("Entscheidet gerade");
+    await decidePoker("Mitspielen");
+    await decidePoker("Mitspielen");
+    assert.equal(poker.phase,"estimate");
+    assert.equal(poker.getState().pot,0);
+    await admin.button("Einstellungen");
+    await admin.button("Spiel vorzeitig beenden");
+    await admin.button("Lobby");
+    await admin.text("Was spielt ihr heute?");
+    console.log("Browser smoke: Quizpoker, four rounds, private estimates, pause, reconnect and final ranking passed.");
+
     await mode("Montagsmaler");
     await admin.button("Zur Vorbereitung");
     await admin.text("Maximal");
@@ -970,7 +1260,7 @@ async function main() {
     await admin.text("Was spielt ihr heute?");
     assert.equal(await admin.evaluate("document.querySelector('[data-room-code]').textContent"), roomCode);
     assert.deepEqual(errors, [], "Uncaught browser errors");
-    console.log("Browser smoke passed: all eight games, two isolated groups, manual room code, room switch, host resume, reconnect, no uncaught errors.");
+    console.log("Browser smoke passed: all nine games, two isolated groups, manual room code, room switch, host resume, reconnect, no uncaught errors.");
   } finally {
     guests.forEach(guest=>guest.disconnect());
     if (ws?.readyState === WebSocket.OPEN) ws.close();

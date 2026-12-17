@@ -6,6 +6,7 @@ Das gesamte Projekt liegt direkt in `party-game`: Backend, Frontend, Bilder, Fra
 
 ## Spielmodi
 
+- Quizpoker mit verdeckten Schätzungen, drei Hinweisen und vier Setzrunden um virtuelles Spielgeld
 - Schätzfragen
 - Pixelraten mit fließender Entpixelung aus einem Originalbild
 - Who Is? mit Emojis sowie Guess the Beer, jeweils mit Hinweisen und Buzzer
@@ -15,6 +16,26 @@ Das gesamte Projekt liegt direkt in `party-game`: Backend, Frontend, Bilder, Fra
 - Imposter mit individuellen Rollen und Abstimmungen
 - DrinkGame mit Aufgaben, Abstimmungen und Schätzfragen
 - Testchat für lokale Funktionsprüfungen
+
+## Quizpoker
+
+Über „Quizpoker“ → „Zur Vorbereitung“ wählt die Spielleitung, ob sie mitspielt, sowie Fragenmodus, Spielende, Startguthaben und Grundeinsatz. Für vordefinierte Fragen braucht ihr zwei Mitspielende, für selbst geschriebene Fragen zusätzlich einen wechselnden Quizmaster. Wer später beitritt, kann zuschauen. Quizpoker verwendet ausschließlich virtuelles Spielgeld. Die normalen Pame-Punkte bleiben erhalten.
+
+Bei eigenen Fragen schreiben alle gleichzeitig eine bis fünf Fragen. Der Server speichert auch Entwürfe im Arbeitsspeicher des Raums. Nur der jeweilige Autor sieht seinen Entwurf. Nach verbindlicher Abgabe aller Fragen startet die Spielleitung die Partie. Ein Quizmaster liest seine Frage vor und gibt Frage, Hinweise und Auflösung frei. Er zahlt bei der eigenen Frage keinen Einsatz. Auch ausgeschiedene Autoren können moderieren. Bei nur zwei verbleibenden Ratenden werden passende Fragen anderer Autoren vorgezogen. Fehlen solche Fragen, kann die Spielleitung auf den vorbereiteten Bestand wechseln oder beenden. Nach einem vollständigen eigenen Fragenpaket kann die Gruppe mit denselben Guthaben und bisherigen Gewinnen weitere Fragen schreiben.
+
+Nach der Veröffentlichung entscheidet ihr reihum, wer mitspielt. Die erste Position rotiert pro Frage durch die einmal gemischte Sitzfolge. Erst mit der Zusage zieht der Server den Grundeinsatz ein. Reicht das Guthaben dafür nicht aus, geht der Restbetrag als All-in in den Pot. Wer aussetzt, kann bei der nächsten Frage wieder mitspielen. Bei weniger als zwei Zusagen wird die Frage übersprungen und der Einsatz sofort erstattet. Die Lösung lässt sich trotzdem aufdecken.
+
+Nach den verdeckten Schätzungen folgen vier Setzrunden. Jeder darf je Setzrunde einmal setzen oder erhöhen. Beim Erhöhen wird der neue Gesamteinsatz dieser Setzrunde eingegeben. Ohne weitere mögliche Wetten geht es zur Auflösung. Nach einem Sieg durch Aussteigen der anderen darf der Gewinner seine Schätzung dauerhaft geheim halten. Seine Abweichung bleibt dann ebenfalls privat.
+
+**Spielverwaltung** erfolgt über das Zahnrad oben rechts. Dort kann die Spielleitung den Grundeinsatz für die nächste Frage ändern, pausieren, den Zwischenstand ansehen oder vorzeitig beenden. In einer laufenden Frage sind Einsätze vorläufig. Erst die Auflösung schreibt die neuen Guthaben fest. Ein Abbruch davor stellt alle ursprünglichen Guthaben der Frage wieder her.
+
+**Spielzustand und Abrechnung** sind getrennt. `backend/src/modes/quizpokerMode.js` verwaltet Phasen, Rollen und die je nach Empfänger sichtbaren Daten. `backend/src/quizpoker.js` berechnet die erlaubten Züge und teilt die Einsätze einschließlich Grundeinsatz an jeder unterschiedlichen Beitragshöhe in Schichten. Ausgestiegene finanzieren die Schichten mit, können aber keinen Pot gewinnen. Ein allein eingezahlter Überschuss geht zurück. Jeder übrige Pot wird unter den nächsten berechtigten Schätzungen geteilt. Unteilbare Restcent gehen in Reihenfolge ab der aktuellen Startposition an die Gewinner. Wer mehrere Pots gewinnt, bekommt einen Fragensieg. Guthaben und Einsätze sind ganze Cent. Abstände zwischen Dezimalschätzungen werden exakt verglichen.
+
+Die vorhandene Socket.IO-Verbindung überträgt `admin_action` und `player_action` mit Partiekennung und Standversion. Der Server bindet Aktionen an die authentifizierte Raumrolle und prüft Zug und Phase. Parallele Abgaben sind pro Person nur einmal gültig. Die Antworten laufen getrennt über `admin_state` und `game_state`. Nach Ablauf der Wiederverbindungsfrist kann die Spielleitung fehlende Aktionen überspringen. Ein All-in mit gültiger Schätzung bleibt gewinnberechtigt. Bei Ausfall des Quizmasters übernimmt die Spielleitung die Freigaben. Fällt sie selbst aus, kann die erste verbundene Person der Sitzfolge die öffentlichen Schritte übernehmen. Sie erhält weder Adminrechte noch geheime Informationen. Nur die Spielleitung kann eine administrative Pause aufheben. Wie bei den übrigen Spielen endet die Speicherung mit dem Verlassen des Modus, dem Löschen des Raums oder einem Serverneustart.
+
+**Fragenbestand** in `backend/src/questions/quizpoker.json`. Die Fakten für die Fragen 1 bis 5 stammen von der NASA zu [Mond](https://science.nasa.gov/moon/facts/), [Mars](https://science.nasa.gov/mars/facts/) und [Venus](https://science.nasa.gov/venus/venus-facts/) sowie vom [National Park Service zur Freiheitsstatue](https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm). Für die Fragen 6 bis 16 ergeben sich die Antworten aus Kombinationen, Zeit- und Volumeneinheiten, der Summe der ersten acht Quadratzahlen, Kreislänge, Dreisatz und der Temperaturumrechnung. Das gemischte Paket wird erst nach der letzten Frage wieder aufgefüllt.
+
+Die Logiktests laufen mit `node --test tests/quizpoker.test.cjs`. `tests/server.test.cjs` prüft zusätzlich echte Socket-Verbindungen. `npm run test:browser` spielt beide Varianten über die Oberfläche und prüft unter anderem die Ansichten bei 320 bis 430 Pixel Breite. Echte Bildschirmtastaturen sowie ein Verbindungswechsel zwischen WLAN und Mobilfunk sollten zusätzlich auf Smartphones geprüft werden.
 
 ## Montagsmaler
 
@@ -96,7 +117,7 @@ Pro Motiv wird nur ein normales Originalbild benötigt. Lege es unter `frontend/
 
 Das Bild wird mit Canvas innerhalb von 30 Sekunden fließend von sehr pixelig zu scharf. Beim Buzzern pausiert die gemeinsame Uhr für alle. Nach „Falsch“ läuft sie mit der verbleibenden Zeit weiter; nach „Richtig“ wird das Bild sofort aufgelöst und es gibt je nach aktiver Zeit beim Buzzern 3 Punkte in den ersten 10 Sekunden, 2 Punkte ab Sekunde 10 und 1 Punkt ab Sekunde 20. Bewertungs-Pausen zählen nicht mit; eine falsche Antwort sperrt nur für dieses Bild und zieht keine Punkte ab. Nach Ablauf der Zeit bleibt das scharfe Bild stehen, bis die Spielleitung „Nächstes Bild“ wählt. „Auflösen“ erlaubt ein vorzeitiges Aufdecken. Neue Spieler und Neuladen übernehmen den aktuellen Stand. Änderungen am Fragensatz werden nach einem Backend-Neustart übernommen.
 
-Das Projekt enthält zusätzlich 100 ausgewählte Fotos aus Wikimedia Commons: je 20 Sehenswürdigkeiten, Tiere, Lebensmittel, Fahrzeuge und Alltagsgegenstände. Die sieben bisherigen Motive bleiben erhalten. Die neuen Dateien liegen unter `frontend/public/pixel/commons/`. `sources.json` dokumentiert Originalquellen, Urheber, Lizenzen, Änderungen und SHA-256-Prüfsummen. `sources.html` ist als Bildnachweisseite auf der Website erreichbar; ein dezenter Bildnachweis-Link beim Spielen verweist direkt auf die Angaben zum aktuellen Bild. Für diese Fotos gelten die jeweiligen Bildlizenzen unabhängig vom Programm-Code.
+Das Bildpaket unter `frontend/public/pixel/commons/` enthält 100 Fotos aus Wikimedia Commons mit je 20 Sehenswürdigkeiten, Tieren, Lebensmitteln, Fahrzeugen und Alltagsgegenständen. Welche davon im Spiel vorkommen, bestimmt `pixelPictures.json`. Aktuell sind 89 Commons-Fotos und sieben eigene Motive aktiv. `sources.json` dokumentiert Originalquellen, Urheber, Lizenzen, Änderungen und SHA-256-Prüfsummen. `sources.html` ist als Bildnachweisseite auf der Website erreichbar. Der Bildnachweis im Spiel verweist direkt auf die Angaben zum aktuellen Bild. Für diese Fotos gelten die jeweiligen Bildlizenzen unabhängig vom Programm-Code.
 
 Die Motivliste und die visuell ausgewählten Dateien stehen in `scripts/pixel-motifs.json`. Der Import lässt sich mit Internetzugang erneut ausführen:
 

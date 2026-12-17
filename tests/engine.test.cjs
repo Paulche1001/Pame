@@ -545,10 +545,7 @@ test("question JSON and all pixel assets are valid", () => {
 test("public pixel pack has 100 distinct licensed images, category balance and intact downloads", () => {
   const base = path.resolve(__dirname, "../frontend/public/pixel/commons");
   const sources = JSON.parse(fs.readFileSync(path.join(base, "sources.json"), "utf8"));
-  const questions = require("../backend/src/questions/pixelPictures.json");
-  const imported = questions.filter(question => question.image.startsWith("/pixel/commons/"));
   assert.equal(sources.length, 100);
-  assert.equal(imported.length, 100);
   assert.equal(new Set(sources.map(source => source.filename)).size, 100);
   assert.equal(new Set(sources.map(source => source.sourceUrl)).size, 100);
   const counts = new Map();
@@ -559,13 +556,26 @@ test("public pixel pack has 100 distinct licensed images, category balance and i
     assert.match(source.license, /^(CC BY|CC0|Public domain)/);
     assert.match(source.licenseUrl, /^https:\/\//);
     assert.match(source.sourceUrl, /^https:\/\/commons\.wikimedia\.org\//);
-    const question = imported.find(question => question.image === "/pixel/commons/" + source.filename);
-    assert.equal(question.credit.author, source.author);
-    assert.equal(question.credit.licenseUrl, source.licenseUrl);
-    assert.equal(question.credit.sourceUrl, source.sourceUrl);
     counts.set(source.category, (counts.get(source.category) || 0) + 1);
   }
   assert.equal(counts.size, 5);
   assert.ok([...counts.values()].every(count => count === 20));
   assert.ok(fs.existsSync(path.join(base, "sources.html")));
+});
+
+test("active pixel questions use unique images, consecutive IDs and correct Commons credits", () => {
+  const questions = require("../backend/src/questions/pixelPictures.json");
+  const sources = require("../frontend/public/pixel/commons/sources.json");
+  const byImage = new Map(sources.map(source => ["/pixel/commons/" + source.filename, source]));
+  assert.equal(new Set(questions.map(q => q.image)).size, questions.length);
+  assert.ok(questions.some(q => byImage.has(q.image)));
+  questions.forEach((question, index) => {
+    assert.equal(question.id, index + 1, question.image);
+    if (!question.image.startsWith("/pixel/commons/")) return;
+    const source = byImage.get(question.image);
+    assert.ok(source, "Missing Commons source for " + question.image);
+    const { author, license, licenseUrl, sourceUrl, attribution } = source;
+    assert.deepEqual(question.credit, { author, license, licenseUrl, sourceUrl, attribution }, question.image);
+    assert.equal(question.category, source.category, question.image);
+  });
 });

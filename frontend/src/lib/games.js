@@ -1,4 +1,5 @@
 export const games = [
+  { id: "quizpoker", title: "Quizpoker", description: "Schätzt, blufft und gewinnt den Pot mit Spielgeld.", color: "#F4CA78", symbol: "cards", label: "Wie sicher bist du?" },
   { id: "estimate", title: "Schätzfragen", description: "Wie nah liegt ihr dran? Schätzt Zahlen und sammelt Punkte.", color: "#6BE4D7", symbol: "estimate", label: "Zahlengefühl gefragt" },
   { id: "pixel", title: "Pixelraten", description: "Ein Bild, immer mehr Details. Wer erkennt das Motiv zuerst?", color: "#B8A1FF", symbol: "pixel", label: "Bild für Bild" },
   { id: "whois", title: "Who Is?", description: "Löst Hinweise und Emojis – oder erkennt das gesuchte Bier.", color: "#FFBF70", symbol: "whois", label: "Auf die Hinweise achten" },

@@ -1,6 +1,6 @@
 import { leaderboard } from "../lib/ranking";
 
-export default function Scoreboard({ players, title = "Rangliste", overlay = false, onClose, onChangePoints, children }) {
+export default function Scoreboard({ players, title = "Rangliste", overlay = false, onClose, onChangePoints, renderScore, children }) {
   return (
     <section className={overlay ? "scoreboard-overlay" : "scoreboard"} aria-label={title}>
       <div className="scoreboard__content">
@@ -11,7 +11,7 @@ export default function Scoreboard({ players, title = "Rangliste", overlay = fal
             <li key={player.id}>
               <span className="scoreboard__rank" data-rank={player.rank}>{player.rank}</span>
               <span className="scoreboard__name">{player.name}</span>
-              <strong>{player.points || 0}<small> Punkte</small></strong>
+              {renderScore ? renderScore(player) : <strong>{player.points || 0}<small> Punkte</small></strong>}
               {onChangePoints && <div className="scoreboard__adjust"><button type="button" className="btn btn-quiet" aria-label={`${player.name}: einen Punkt hinzufügen`} onClick={() => onChangePoints(player.id, 1)}>+1</button><button type="button" className="btn btn-quiet" aria-label={`${player.name}: einen Punkt abziehen`} onClick={() => onChangePoints(player.id, -1)}>−1</button></div>}
             </li>
           ))}

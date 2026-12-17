@@ -91,10 +91,10 @@
     "image": "/pixel/commons/schiefer-turm-von-pisa.jpg",
     "category": "Sehenswürdigkeiten",
     "credit": {
-      "author": "MHoser",
+      "author": "Chabe01",
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Duomo_and_Tower_of_Pisa_at_sunrise.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Campanile_D%C3%B4me_-_Pise_(IT52)_-_2022-08-31_-_20.jpg",
       "attribution": ""
     },
     "id": 12
@@ -182,11 +182,11 @@
     "image": "/pixel/commons/christusstatue-in-rio.jpg",
     "category": "Sehenswürdigkeiten",
     "credit": {
-      "author": "Donatas Dabravolskas",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Unique_Moment_with_the_Moon_and_Christ_the_Redeemer_3.jpg",
-      "attribution": ""
+      "author": "Arne Müseler",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor.jpg",
+      "attribution": "Arne Müseler / www.arne-mueseler.com"
     },
     "id": 19
   },
@@ -216,7 +216,6 @@
     },
     "id": 21
   },
-
   {
     "title": "Sphinx",
     "image": "/pixel/commons/sphinx.jpg",
@@ -248,11 +247,11 @@
     "image": "/pixel/commons/berliner-fernsehturm.jpg",
     "category": "Sehenswürdigkeiten",
     "credit": {
-      "author": "Diego Delso",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fernsehturm,_Berl%C3%ADn,_Alemania,_2016-04-21,_DD_40-42_HDR.jpg",
-      "attribution": "Diego Delso"
+      "author": "Christian Wolf ( www.c-w-design.de )",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Berliner_Fernsehturm,_Sicht_vom_Neptunbrunnen_-_Berlin_Mitte.jpg",
+      "attribution": "Christian Wolf ( www.c-w-design.de )"
     },
     "id": 24
   },
@@ -438,7 +437,6 @@
     },
     "id": 38
   },
-
   {
     "title": "Gorilla",
     "image": "/pixel/commons/gorilla.jpg",
@@ -561,10 +559,10 @@
     "image": "/pixel/commons/spaghetti.jpg",
     "category": "Essen und Getränke",
     "credit": {
-      "author": "Nnaluci",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Spaghettoni.jpg",
+      "author": "Cuklev",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%D0%A8%D0%BF%D0%B0%D0%B3%D0%B5%D1%82%D0%B8.jpg",
       "attribution": ""
     },
     "id": 48
@@ -587,10 +585,10 @@
     "image": "/pixel/commons/brezel.jpg",
     "category": "Essen und Getränke",
     "credit": {
-      "author": "Sundar1",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:BrezelnSalz02_(cropped).JPG",
+      "author": "Tim Reckmann",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2014_Laugenbrezel.jpg",
       "attribution": ""
     },
     "id": 50
@@ -600,10 +598,10 @@
     "image": "/pixel/commons/popcorn.jpg",
     "category": "Essen und Getränke",
     "credit": {
-      "author": "Bill Ebbesen",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Popcorn_-_Studio_-_2011.jpg",
+      "author": "Gaurav Dhwaj Khadka",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Popcorn_11.jpg",
       "attribution": ""
     },
     "id": 51
@@ -621,7 +619,6 @@
     },
     "id": 52
   },
-
   {
     "title": "Ananas",
     "image": "/pixel/commons/ananas.jpg",
@@ -648,16 +645,15 @@
     },
     "id": 54
   },
-
   {
     "title": "Brokkoli",
     "image": "/pixel/commons/brokkoli.jpg",
     "category": "Essen und Getränke",
     "credit": {
-      "author": "George Chernilevsky",
-      "license": "CC BY 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Romanesco_broccoli_2025_G2.jpg",
+      "author": "USDA Lance Cheung",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Broccoli.jpg",
       "attribution": ""
     },
     "id": 55
@@ -688,7 +684,6 @@
     },
     "id": 57
   },
-
   {
     "title": "Pommes frites",
     "image": "/pixel/commons/pommes-frites.jpg",
@@ -746,11 +741,11 @@
     "image": "/pixel/commons/motorrad.jpg",
     "category": "Fahrzeuge",
     "credit": {
-      "author": "Devanand.j",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Istockphoto-114285168-612x612.jpg",
-      "attribution": ""
+      "author": "ShakataGaNai",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:BMW_on_a_country_road.jpg",
+      "attribution": "Jon 'ShakataGaNai' Davis"
     },
     "id": 62
   },
@@ -863,11 +858,11 @@
     "image": "/pixel/commons/segelboot.jpg",
     "category": "Fahrzeuge",
     "credit": {
-      "author": "Dietmar Rabich",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Zoutelande_(NL),_Strand,_Blick_auf_die_Nordsee_--_2022_--_4984.jpg",
-      "attribution": "Dietmar Rabich"
+      "author": "FotoSleuth",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sailing_(32261977401).jpg",
+      "attribution": ""
     },
     "id": 71
   },
@@ -980,10 +975,10 @@
     "image": "/pixel/commons/gitarre.jpg",
     "category": "Alltagsgegenstände",
     "credit": {
-      "author": "Wilfredor",
-      "license": "CC0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Man_playing_an_acoustic_brazilian_guitar_(Viol%C3%A3o)_on_Marco_Zero_Square,_Refice,_Pernambuco,_Brazil.jpg",
+      "author": "PJ",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Guitar_1.jpg",
       "attribution": ""
     },
     "id": 80
@@ -1032,10 +1027,10 @@
     "image": "/pixel/commons/schlagzeug.jpg",
     "category": "Alltagsgegenstände",
     "credit": {
-      "author": "Mostafameraji",
-      "license": "CC BY 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_drum_kit_made_by_Mapex_Drums_-_Cacon_Photos-_Copyleft_-_Creative_Commons_06.jpg",
+      "author": "Drum.Peru",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:N717039858_1752826_7223uu.jpg",
       "attribution": ""
     },
     "id": 84
@@ -1084,11 +1079,11 @@
     "image": "/pixel/commons/sonnenbrille.jpg",
     "category": "Alltagsgegenstände",
     "credit": {
-      "author": "Allef Vinicius seteales",
-      "license": "CC0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Allef_Vinicius_2016-10-20_(Unsplash)_(cropped).jpg",
-      "attribution": ""
+      "author": "Vyacheslav Argenberg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mezmay,_Sports_sunglasses,_Black_sunglasses,_Russia.jpg",
+      "attribution": "© Vyacheslav Argenberg"
     },
     "id": 88
   },
@@ -1123,10 +1118,10 @@
     "image": "/pixel/commons/schlussel.jpg",
     "category": "Alltagsgegenstände",
     "credit": {
-      "author": "Trougnouf",
-      "license": "CC BY 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Solex_99_30_padlock_with_keys_(DSCF2659).jpg",
+      "author": "Gausanchennai",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Metal_brass_keys.jpg",
       "attribution": ""
     },
     "id": 91
@@ -1157,17 +1152,16 @@
     },
     "id": 93
   },
-
   {
     "title": "Toaster",
     "image": "/pixel/commons/toaster.jpg",
     "category": "Alltagsgegenstände",
     "credit": {
-      "author": "Photograph: SusKauz , Frankfurt am Main",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hoteltoaster_01_(sk).jpg",
-      "attribution": "Susanne Kauz"
+      "author": "Donovan Govan",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Toaster.jpg",
+      "attribution": ""
     },
     "id": 94
   },

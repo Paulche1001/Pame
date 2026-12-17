@@ -7,6 +7,7 @@ const TestMode = require("./modes/testMode");
 const ImposterMode = require("./modes/imposterMode");
 const DrinkingMode = require("./modes/drinkingMode");
 const MontagsmalerMode = require("./modes/montagsmalerMode");
+const QuizpokerMode = require("./modes/quizpokerMode");
 const { publicPlayers } = require("./utils");
 const pixelPictures = require("./questions/pixelPictures.json");
 
@@ -45,6 +46,7 @@ function createGameEngine({ roomCode = null } = {}) {
         imposter: () => new ImposterMode(modeIO, players, require("./questions/imposterWords.json"), options),
         drinking: () => new DrinkingMode(modeIO, players, options),
         montagsmaler: () => new MontagsmalerMode(modeIO, players, options),
+        quizpoker: () => new QuizpokerMode(modeIO, players, options),
       };
       for (const [variant, questions] of Object.entries(whoIsSets)) {
         factories[variant] = () => new WhoIsMode(modeIO, players, questions, variant, options);

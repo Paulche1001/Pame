@@ -21,6 +21,7 @@ import TestAdmin from "./TestAdmin";
 import ImposterAdmin from "./ImposterAdmin";
 import DrinkingAdmin from "./DrinkingAdmin";
 import MontagsmalerAdmin from "./MontagsmalerAdmin";
+import Quizpoker from "../components/Quizpoker";
 
 export default function Admin() {
   const [room, setRoom] = useState(readHostRoom);
@@ -190,7 +191,8 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
           </fieldset>
         </div>
         {modeSetup && (
-          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate", "whatis", "montagsmaler"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
+          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate", "whatis", "montagsmaler", "quizpoker"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
+            {modeSetup.id === "quizpoker" && <p className="muted">Du kannst mitspielen oder moderieren. Ihr spielt ausschließlich mit virtuellem Guthaben.</p>}
             {modeSetup.id === "pixel" && <>
               <label className="field">Anzahl der Bilder<input type="number" min={1} max={gameState?.pixelImageCount} step={1} value={pixelCount} onChange={event => setPixelCount(event.target.value === "" ? "" : Number(event.target.value))} /></label>
               <p className="muted">Danach sehen alle das Beispiel und die Regeln. Du startest die Runde, sobald ihr bereit seid.</p>
@@ -225,6 +227,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
   }
 
   if (showLeaderboard) return renderRoom(<Scoreboard overlay players={gameState.players || []} onClose={() => toggleLeaderboard(false)} onChangePoints={(playerId, amount) => socket.emit("admin_change_points", { playerId, amount })} />);
+  if (gameState.mode === "quizpoker") return renderRoom(<RoundFrame gameState={gameState} role="host"><Quizpoker key={gameState.sessionId} state={gameState} socket={socket} admin /></RoundFrame>);
   if (gameState.screen === "end") return renderRoom(<EndAdmin gameState={gameState} socket={socket} />);
   const screens = { estimate: EstimateAdmin, pixel: PixelAdmin, whois: WhoIsAdmin, whatis: WhatIsAdmin, slf: SLFAdmin, test: TestAdmin, imposter: ImposterAdmin, drinking: DrinkingAdmin, montagsmaler: MontagsmalerAdmin };
   const Screen = screens[gameState.mode];

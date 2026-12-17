@@ -116,7 +116,7 @@ function createGameServer({
         reply({ success: false, message: "Du wurdest aus diesem Raum entfernt." }); return;
       }
       const existing = room.players.get(playerId);
-      if (existing && existing.playerToken !== playerToken) {
+      if ((existing && existing.playerToken !== playerToken) || room.gameEngine.currentMode?.acceptsIdentity?.(playerId, playerToken) === false) {
         reply({ success: false, message: "Diese Spieler-ID wird bereits verwendet." }); return;
       }
       if ([...room.players.values()].some(p => p.id !== playerId && p.name.toLocaleLowerCase() === name.toLocaleLowerCase()) ||
@@ -170,7 +170,7 @@ function createGameServer({
     adminHandler(socket, "admin_select_mode", (room, payload) => {
       const modeName = typeof payload === "string" ? payload : payload?.modeName;
       const options = typeof payload?.options === "object" && payload.options && !Array.isArray(payload.options) ? payload.options : {};
-      const modeOptions = modeName === "montagsmaler"
+      const modeOptions = ["montagsmaler", "quizpoker"].includes(modeName)
         ? { ...options, host: room.hostParticipant, hostConnected: true, connectedPlayerIds: room.connectedPlayerIds() }
         : ["imposter", "drinking"].includes(modeName) ? { ...options, adminName: room.hostName } : options;
       if (room.gameEngine.selectMode(modeName, room.transport, modeOptions)) {
