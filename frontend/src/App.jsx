@@ -1,6 +1,7 @@
 import { Routes, Route, Link, useLocation } from "react-router-dom";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { SettingsContext } from "./lib/settings";
+import FullscreenSetting from "./components/FullscreenSetting";
 import Admin from "./pages/Admin";
 import Player from "./pages/Player";
 import Home from "./pages/Home";
@@ -22,6 +23,7 @@ function App() {
       </header>
       <dialog id="pame-settings" ref={settingsDialog} className="settings-dialog" aria-labelledby="settings-title" onClick={event => { if (event.target === event.currentTarget) closeSettings(); }}>
         <header className="settings-heading"><h2 id="settings-title">Einstellungen</h2><button type="button" className="btn btn-quiet icon-button" aria-label="Einstellungen schließen" onClick={closeSettings}>×</button></header>
+        <FullscreenSetting closeSettings={closeSettings} />
         <div className="settings-content" ref={setSettingsTarget}><p className="settings-empty muted">Kein Raum aktiv.</p></div>
       </dialog>
       <div className={`app-content ${pathname === "/admin" ? "app-content--host" : "app-content--player"}`}>

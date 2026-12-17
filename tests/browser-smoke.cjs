@@ -187,7 +187,25 @@ async function main() {
     assert.equal(await admin.evaluate("location.pathname"),"/admin");
     await admin.text("Was spielt ihr heute?");
     assert.equal(await admin.evaluate("document.body.innerText.includes('Euer Spieleabend') || document.body.innerText.includes('Wähle ein Spiel.')"),false);
-    const alice = await page("/player?room=" + roomCode);
+    await viewport(admin,390,844);
+    await snapshot(admin,"room-created-390");
+    await admin.button("QR-Code vergrößern");
+    await admin.until("document.querySelector('.room-qr-dialog').open");
+    await snapshot(admin,"room-qr-390");
+    const qrPath = "document.querySelector('.room-qr-dialog svg path:last-of-type').getAttribute('d')";
+    const qrPattern = await admin.evaluate(qrPath);
+    assert.ok(qrPattern && qrPattern===await admin.evaluate("document.querySelector('.room-qr-preview svg path:last-of-type').getAttribute('d')"));
+    assert.equal(await admin.evaluate("document.querySelectorAll('.room-qr-preview svg image, .room-qr-dialog svg image').length"),2);
+    assert.equal(await admin.evaluate("document.querySelector('.room-qr-dialog [data-room-code]').textContent"),roomCode);
+    await viewport(admin,320,640);
+    await viewport(admin,1366,768);
+    await snapshot(admin,"room-qr-desktop");
+    await admin.button("QR-Code schließen");
+    await admin.until("!document.querySelector('.room-qr-dialog').open");
+    const joinPath = await admin.evaluate("document.querySelector('.settings-invite-link').getAttribute('href')");
+    assert.equal(joinPath,"/player?room=" + roomCode);
+    const alice = await page(joinPath);
+    assert.equal(await alice.evaluate("document.querySelector('.code-input').value"),roomCode);
     const bob = await page("/", { mobile: true });
     await bob.input('input[placeholder="Dein Name"]', "Bob");
     let missing = "ABC123";
@@ -210,15 +228,28 @@ async function main() {
     await alice.until("document.querySelector('#pame-settings').open");
     assert.equal(await alice.evaluate("document.querySelector('.room-settings [data-room-code]').textContent"),roomCode);
     assert.equal(await alice.evaluate("document.querySelector('.settings-key')"),null);
+    assert.equal(await alice.evaluate("document.querySelector('.room-qr-dialog')"),null);
     assert.equal(await alice.evaluate("document.querySelector('.settings-empty').getClientRects().length"),0);
     await viewport(alice,360,500);
     await snapshot(alice,"settings-player-360");
-    await alice.evaluate("document.querySelector('[aria-label=\"Einstellungen schließen\"]').click()");
-    await alice.until("!document.querySelector('#pame-settings').open");
+    const fullscreenOn = "document.fullscreenElement===document.documentElement && document.querySelector('.fullscreen-switch').getAttribute('aria-checked')==='true'";
+    const fullscreenOff = "!document.fullscreenElement && document.querySelector('.fullscreen-switch').getAttribute('aria-checked')==='false'";
+    await alice.button("Vollbild");
+    await alice.until(fullscreenOn + " && !document.querySelector('#pame-settings').open");
+    await alice.button("Einstellungen");
+    await snapshot(alice,"settings-fullscreen-360");
+    await alice.button("Vollbild");
+    await alice.until(fullscreenOff + " && !document.querySelector('#pame-settings').open");
+    await alice.text("Du bist dabei, Alice!");
     await admin.button("Einstellungen");
     await viewport(admin,390,500);
     await snapshot(admin,"settings-host-390");
-    await admin.evaluate("document.querySelector('[aria-label=\"Einstellungen schließen\"]').click()");
+    await admin.button("Vollbild");
+    await admin.until(fullscreenOn + " && !document.querySelector('#pame-settings').open");
+    await admin.evaluate("document.exitFullscreen()");
+    await admin.until(fullscreenOff);
+    await admin.text("2 Spieler online");
+    console.log("Browser smoke: mobile fullscreen, settings toggle and external exit passed.");
     await viewport(admin,1440,1000);
     await admin.button("Einladen");
     await admin.text("Link kopiert");
@@ -267,6 +298,7 @@ async function main() {
     await adminB.button("Raum erstellen");
     await adminB.until("!!document.querySelector('[data-room-code]')");
     const roomCodeB = await adminB.evaluate("document.querySelector('[data-room-code]').textContent");
+    assert.notEqual(await adminB.evaluate(qrPath),qrPattern);
     assert.notEqual(roomCodeB, roomCode);
     const playerB = await page("/player?room=" + roomCodeB);
     await playerB.input('input[placeholder="Dein Name"]', "Alice");
@@ -409,6 +441,7 @@ async function main() {
       await admin.evaluate("window.scrollTo(0,0)");
       await admin.until("Math.abs(document.querySelector('.qp-bar').getBoundingClientRect().bottom-innerHeight)<1");
       assert.ok(await admin.evaluate("new Set([...document.querySelectorAll('.qp-bar button')].map(b=>b.offsetHeight)).size===1"));
+      assert.ok(await admin.evaluate("[...document.querySelectorAll('.qp-bar button')].every(b=>b.offsetHeight>=56 && b.offsetTop===document.querySelector('.qp-bar button').offsetTop)"));
       if(width===320 || width===390) await snapshot(admin,"quizpoker-group-"+width);
       await admin.evaluate("document.querySelector('.qp-hint details').open=true;window.scrollTo(0,document.body.scrollHeight)");
       await admin.until("document.querySelector('.qp-seats li:last-child').getBoundingClientRect().bottom<=document.querySelector('.qp-bar').getBoundingClientRect().top");
@@ -443,6 +476,10 @@ async function main() {
       for(let index=0;index<3;index++) {
         const actor = pokerActors.get(poker.hand.turn);
         const before = poker.version;
+        if(round===3 && !index) {
+          await viewport(actor,438,956);
+          await snapshot(actor,"quizpoker-turn-mobile");
+        }
         if(round===1 && !index) {
           await viewport(actor,320,640);
           await actor.button("Setzen");
@@ -906,6 +943,11 @@ async function main() {
     await admin.button("Einstellungen");
     await admin.text("Raum verlassen");
     assert.equal(await admin.evaluate("document.querySelector('.room-settings [data-room-code]').textContent"),roomCode);
+    await admin.button("QR-Code anzeigen");
+    await admin.until("document.querySelector('.room-qr-dialog').open");
+    assert.equal(await admin.evaluate(qrPath),qrPattern);
+    await admin.button("QR-Code schließen");
+    assert.equal(await admin.evaluate("document.querySelector('#pame-settings').open"),true);
     await admin.evaluate("Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })");
     await admin.button("Einladen");
     await admin.text("Link kopiert");

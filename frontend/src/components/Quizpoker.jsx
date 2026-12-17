@@ -154,7 +154,7 @@ function ActionBar({ state, me, children }) {
     };
   }, []);
   return <div className="qp-bar-space">
-    <footer ref={bar} className="qp-bar">
+    <footer ref={bar} className="qp-bar" data-turn={deciding || Boolean(state.moves)}>
       {deciding && <div className="qp-current">Guthaben: <strong>{euro(me.balance)}</strong> · Grundeinsatz: <strong>{euro(state.config.ante)}</strong></div>}
       {state.screen === "betting" && <div className="qp-current">Aktueller Einsatz: <strong>{euro(state.high)}</strong></div>}
       <div className="qp-controls">{children}</div>

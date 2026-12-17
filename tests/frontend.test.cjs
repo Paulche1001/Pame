@@ -43,6 +43,12 @@ test("room links and saved names/host keys stay separate without resetting a bro
     assert.equal(rooms.savedHostKey("ABC234"), "host-secret-a");
     assert.equal(rooms.readHostRoom().roomCode, "DEF567");
     assert.ok(!window.location.href.includes("host-secret"));
+    window.document = { querySelector: () => null };
+    assert.equal(rooms.playerInviteHref("ABC234"), "/player?room=ABC234");
+    window.document.querySelector = () => ({ content: "http://192.168.1.23:5173/" });
+    assert.equal(rooms.playerInviteHref("ABC234"), "http://192.168.1.23:5173/player?room=ABC234");
+    window.location = new URL("https://pame.example/admin?room=ABC234");
+    assert.equal(rooms.playerInviteHref("ABC234"), "/player?room=ABC234");
     rooms.setRoomInUrl("ZZZ999");
     assert.equal(rooms.readHostRoom(), null);
     sessionStorage.setItem("pameHostRooms", "broken JSON");

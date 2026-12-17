@@ -103,6 +103,15 @@
 .qp-results .qp-row[data-mine="true"] { background: #39253d; box-shadow: inset 3px 0 var(--pink); }
 @keyframes qp-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .qp-axis span { animation: none; transition: none; } }
+@media (max-width: 767px) {
+  .qp-bar[data-turn="true"] { padding-block: 12px calc(13px + env(safe-area-inset-bottom)); }
+  .qp-bar[data-turn="true"] .qp-current { font-size: .95rem; margin-bottom: 10px; }
+  .qp-bar[data-turn="true"] > .qp-controls > .btn {
+    min-height: 56px;
+    font-size: clamp(.9rem, 4vw, 1rem);
+    padding-inline: 6px;
+  }
+}
 @media (max-width: 1023px) {
   .qp-layout > .qp-side { margin-top: 5px; }
 }

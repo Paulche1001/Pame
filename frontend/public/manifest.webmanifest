@@ -1,0 +1,9 @@
+{
+  "name": "Pame",
+  "short_name": "Pame",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#151022",
+  "background_color": "#151022",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

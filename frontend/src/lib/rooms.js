@@ -6,6 +6,15 @@ export function roomCodeFromUrl() {
   return normalizeRoomCode(new URLSearchParams(window.location.search).get("room"));
 }
 
+export function playerInviteHref(code) {
+  const path = "/player?room=" + encodeURIComponent(code);
+  if (import.meta.env.DEV && ["localhost", "127.0.0.1", "[::1]", "0.0.0.0"].includes(window.location.hostname)) {
+    const lan = window.document.querySelector('meta[name="pame-lan-url"]')?.content;
+    if (lan) return new URL(path, lan).href;
+  }
+  return path;
+}
+
 export function setRoomInUrl(code) {
   const url = new URL(window.location.href);
   if (code) url.searchParams.set("room", code);

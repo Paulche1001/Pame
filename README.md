@@ -146,11 +146,11 @@ npm start
 npm run dev
 ```
 
-Danach `http://localhost:5173` öffnen. Spieler geben direkt auf der Startseite Raumcode und Namen ein und klicken auf **Beitreten**. Zum Erstellen auf **Raum erstellen** klicken und den eigenen Namen als Spielleiter eingeben. Die Spielleitung erhält einen sechsstelligen Raumcode und einen Beitrittslink. Einladungen füllen den Raumcode im Beitrittsformular vor.
+Danach `http://localhost:5173` öffnen. Spieler geben direkt auf der Startseite Raumcode und Namen ein und klicken auf **Beitreten**. Zum Erstellen auf **Raum erstellen** klicken und den eigenen Namen als Spielleiter eingeben. Die Spielleitung erhält einen sechsstelligen Raumcode und einen Beitrittslink. Den QR-Code neben dem Raumcode könnt ihr antippen, um ihn zu vergrößern. Während des Spiels findet ihn die Spielleitung unter **Einstellungen → QR-Code anzeigen**. Nach dem Scan mit der Handykamera ist der Raumcode bereits eingetragen.
 
 `/admin` und `/player` sind weiterhin direkt erreichbar. Das Pame-Logo lässt die Spielleitung in ihrer aktuellen Adminansicht. Oben rechts öffnen **Einstellungen** die Raumaktionen. Spieler finden dort Raumcode und **Raum verlassen**. Bei der Spielleitung bleiben Raumcode und **Einladen** in der Lobby sichtbar und stehen während einer Runde in den Einstellungen.
 
-Im selben WLAN `localhost` durch die LAN-IP des Rechners ersetzen. Die Ports 5173 und 3001 müssen im privaten Netzwerk erreichbar sein.
+Im selben WLAN verwendet Pame bei Aufruf über `localhost` die erste private IPv4-Adresse aus den Vite-Netzwerkadressen für Einladungen. Bei mehreren Netzwerken oder VPN die Lobby direkt über die passende WLAN-IP des Rechners öffnen. Die Ports 5173 und 3001 müssen im privaten Netzwerk erreichbar sein.
 
 ## Mehrere Gruppen gleichzeitig
 
