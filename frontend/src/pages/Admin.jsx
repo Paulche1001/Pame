@@ -83,7 +83,6 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
   }, [socket, roomCode, hostKey, onInvalid]);
 
   const toggleLeaderboard = (state) => {
-    setShowLeaderboard(state);
     socket.emit("admin_toggle_leaderboard", state);
   };
 
@@ -153,6 +152,11 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
   const renderRoom = content => <>
     <RoomBanner roomCode={roomCode} hostKey={hostKey} hostName={adminName} onExit={() => onInvalid()} showBanner={!gameState || gameState.screen === "lobby"} />
     {content}
+    {showLeaderboard && connected && authorized && (
+      <Scoreboard overlay players={gameState?.players ?? players}
+        onClose={() => toggleLeaderboard(false)}
+        onChangePoints={(playerId, amount) => socket.emit("admin_change_points", { playerId, amount })} />
+    )}
   </>;
 
   if (!connected && gameState) return renderRoom(<p role="status" className="status">Verbindung unterbrochen – verbinde erneut …</p>);
@@ -171,6 +175,13 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
             {players.length === 0 ? <p className="muted">Noch niemand beigetreten.</p> : (
               <ul className="player-chips">{players.map(player => <li className="player-chip" key={player.id}>{player.name}</li>)}</ul>
             )}
+            {players.length > 0 && <button type="button" className="btn lobby-leaderboard" disabled={!connected || !authorized}
+              aria-haspopup="dialog" onClick={() => toggleLeaderboard(true)}>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M7 3h10v5c0 4-2 7-5 7s-5-3-5-7V3Zm0 2H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 3v4m-4 2h8m-6-2h4" />
+              </svg>
+              Rangliste anzeigen
+            </button>}
             {players.length > 0 && <details className="player-management">
               <summary>Spieler verwalten</summary>
               <ul>{players.map(player => <li key={player.id}><span>{player.name}</span><button type="button" className="btn btn-danger" disabled={!connected || !authorized} aria-label={`${player.name} entfernen`} onClick={() => socket.emit("admin_delete_player", player.id)}>Entfernen</button></li>)}</ul>
@@ -226,7 +237,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
     );
   }
 
-  if (showLeaderboard) return renderRoom(<Scoreboard overlay players={gameState.players || []} onClose={() => toggleLeaderboard(false)} onChangePoints={(playerId, amount) => socket.emit("admin_change_points", { playerId, amount })} />);
+  if (showLeaderboard) return renderRoom(null);
   if (gameState.mode === "quizpoker") return renderRoom(<RoundFrame gameState={gameState} role="host"><Quizpoker key={gameState.sessionId} state={gameState} socket={socket} admin /></RoundFrame>);
   if (gameState.screen === "end") return renderRoom(<EndAdmin gameState={gameState} socket={socket} />);
   const screens = { estimate: EstimateAdmin, pixel: PixelAdmin, whois: WhoIsAdmin, whatis: WhatIsAdmin, slf: SLFAdmin, test: TestAdmin, imposter: ImposterAdmin, drinking: DrinkingAdmin, montagsmaler: MontagsmalerAdmin };

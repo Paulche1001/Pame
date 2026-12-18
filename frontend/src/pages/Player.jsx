@@ -159,7 +159,11 @@ export default function Player() {
   if (!connected) return renderGame(<p role="status" className="status">Verbindung unterbrochen – verbinde erneut …</p>);
   if (!gameState) return renderGame(<p role="status">Warte auf Spielstart …</p>);
 
-  if (showLeaderboard) return renderGame(<Scoreboard overlay players={gameState?.players || []} />);
+  if (showLeaderboard) return renderGame(
+    <Scoreboard overlay players={gameState.players || []}>
+      <p className="scoreboard__waiting">Warten auf die Spielleitung …</p>
+    </Scoreboard>
+  );
 
   // Endscreen anzeigen
   if (gameState.mode === "quizpoker") return renderGame(<Quizpoker key={gameState.sessionId} state={gameState} socket={socket} />);

@@ -590,6 +590,61 @@ test("real sockets: pixel awards time-based points on the server and broadcasts 
   assert.equal(f.gameEngine.getState().players.find(player => player.id === "alice").points, 2);
 });
 
+test("lobby leaderboard survives joins and reconnects, and closes on game start without losing points", async t => {
+  const f = await fixture(t);
+  const alice = await f.connect(), bob = await f.connect(), otherHost = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  const other = await otherHost.timeout(2000).emitWithAck("room_create", { hostName: "Andere Runde" });
+  const otherRoom = f.getRoom(other.roomCode);
+  const room = f.getRoom(f.roomCode);
+  const toggles = [];
+  otherHost.on("leaderboard_toggle", value => toggles.push(value));
+
+  const open = [alice, f.admin].map(socket => waitFor(socket, "leaderboard_toggle", Boolean));
+  f.admin.emit("admin_toggle_leaderboard", true);
+  await Promise.all(open);
+  assert.equal(f.gameEngine.currentMode, null);
+  const changes = [alice, f.admin].map(socket => waitFor(socket, "players_update", list => list[0]?.points === 1));
+  f.admin.emit("admin_change_points", {playerId: "alice", amount: 1});
+  await Promise.all(changes);
+
+  const pending = waitFor(bob, "leaderboard_toggle");
+  const view = waitFor(bob, "game_state");
+  await f.join(bob, "bob", "Bob");
+  assert.equal(await pending, true);
+  assert.deepEqual((await view).players.map(p => p.points), [1,0]);
+  bob.emit("admin_toggle_leaderboard", false);
+  bob.emit("admin_change_points", {playerId: "alice", amount: 20});
+  // The join acknowledgement comes after both unauthorized messages.
+  await f.join(bob, "bob", "Bob");
+  assert.equal(room.showLeaderboard, true);
+  assert.equal(room.players.get("alice").points, 1);
+
+  alice.disconnect();
+  const restored = await f.connect();
+  const restoredToggle = waitFor(restored, "leaderboard_toggle");
+  await f.join(restored, "alice", "Alice");
+  assert.equal(await restoredToggle, true);
+  const closed = [restored,bob,f.admin].map(socket => waitFor(socket, "leaderboard_toggle", value => value === false));
+  f.admin.emit("admin_toggle_leaderboard", false);
+  await Promise.all(closed);
+  assert.equal(room.players.get("alice").points, 1);
+  assert.equal(room.players.size, 2);
+
+  const reopened = waitFor(restored, "leaderboard_toggle", Boolean);
+  f.admin.emit("admin_toggle_leaderboard", true);
+  await reopened;
+  const autoClosed = waitFor(bob, "leaderboard_toggle", value => value === false);
+  await f.select("test");
+  await autoClosed;
+  assert.equal(room.showLeaderboard, false);
+  assert.equal(otherRoom.showLeaderboard, false);
+  assert.deepEqual(toggles, []);
+  const lobby = waitFor(f.admin, "admin_state", state => state.screen === "lobby");
+  f.admin.emit("admin_action", {action:"lobby"});
+  assert.deepEqual((await lobby).players.map(p => p.points), [1,0]);
+});
+
 test("two groups have separate modes, identities, points, timers, leaderboards and broadcasts", async t => {
   const f = await fixture(t);
   const adminB = await f.connect();

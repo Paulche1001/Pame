@@ -94,7 +94,7 @@ async function main() {
       async function button(text) {
         await send("Page.bringToFront", {}, sessionId);
         const expression = `Array.from(document.querySelectorAll('button')).find(b=>b.getClientRects().length && (b.textContent.trim()===${JSON.stringify(text)} || b.getAttribute('aria-label')===${JSON.stringify(text)}))`;
-        await until(`!!(${expression}) && !(${expression}).disabled`);
+        await until(`(${expression})?.matches(':enabled')`);
         await evaluate(`(${expression}).click()`);
       }
       async function input(selector, value) {
@@ -183,6 +183,7 @@ async function main() {
     const roomCode = await admin.evaluate("document.querySelector('[data-room-code]').textContent");
     const gameEngine = game.getRoom(roomCode).gameEngine;
     await admin.text("Was spielt ihr heute?");
+    assert.equal(await admin.evaluate("document.querySelector('.lobby-leaderboard')"), null);
     await admin.evaluate("document.querySelector('.brand').click()");
     assert.equal(await admin.evaluate("location.pathname"),"/admin");
     await admin.text("Was spielt ihr heute?");
@@ -269,6 +270,56 @@ async function main() {
       if(width <= 600) { assert.equal(layout.columns, 2); assert.ok(layout.height <= 127); }
       if(width===390||width===1440) await snapshot(admin,"lobby-"+width);
     }
+    assert.ok(await admin.evaluate("!!document.querySelector('.player-panel .player-chips + .lobby-leaderboard + .player-management')"));
+    const boardOpen = "!!document.querySelector('.scoreboard-overlay[open]')";
+    const boardClosed = "!document.querySelector('.scoreboard-overlay')";
+    const firstScores = "[...document.querySelectorAll('.scoreboard-overlay li')].slice(0,2).map(row=>[row.querySelector('.scoreboard__name').textContent,parseInt(row.querySelector('strong').textContent)])";
+    await admin.button("Rangliste anzeigen");
+    for (const p of [alice,bob]) {
+      await p.until(boardOpen);
+      await p.text("Warten auf die Spielleitung …");
+      assert.equal(await p.evaluate("document.querySelectorAll('.scoreboard-overlay button, .lobby-leaderboard').length"),0);
+    }
+    await send("Page.bringToFront",{},alice.sessionId);
+    await send("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27},alice.sessionId);
+    await admin.button("Bob: einen Punkt hinzufügen");
+    await admin.button("Bob: einen Punkt hinzufügen");
+    await admin.button("Alice: einen Punkt hinzufügen");
+    const verifyScores = async p => {
+      await p.until(boardOpen);
+      await p.until("document.querySelectorAll('.scoreboard-overlay li').length===20 && document.querySelectorAll('.scoreboard-overlay li strong')[1].textContent==='1 Punkt'");
+      assert.deepEqual(await p.evaluate(firstScores), [["Bob",2],["Alice",1]]);
+      assert.deepEqual(await p.evaluate("[...document.querySelectorAll('.scoreboard__rank')].slice(0,3).map(e=>e.textContent)"),["1","2","3"]);
+    };
+    for (const p of [admin,alice,bob]) await verifyScores(p);
+    await snapshot(admin,"leaderboard-host-desktop");
+    await viewport(alice,360,800);
+    await snapshot(alice,"leaderboard-player-360");
+    for(const width of [320,390,768]) {
+      await viewport(admin,width,760);
+      assert.ok(await admin.evaluate("document.querySelector('.scoreboard-overlay .btn-primary').getBoundingClientRect().bottom<=innerHeight"));
+      assert.ok(await admin.evaluate("document.querySelector('.scoreboard__list').scrollWidth<=document.querySelector('.scoreboard__list').clientWidth"));
+      if(width===390) await snapshot(admin,"leaderboard-host-390");
+    }
+    for(const p of [alice,admin]) {
+      await reload(p);
+      await verifyScores(p);
+    }
+    await admin.button("Schließen");
+    for (const p of [admin,alice,bob]) await p.until(boardClosed);
+    await alice.text("Du bist dabei, Alice!");
+    await admin.text("20 Spieler online");
+    await admin.button("Rangliste anzeigen");
+    await verifyScores(bob);
+    await admin.button("Bob: einen Punkt abziehen");
+    await admin.button("Bob: einen Punkt abziehen");
+    await bob.until("document.querySelector('.scoreboard-overlay .scoreboard__name').textContent==='Alice'");
+    assert.deepEqual(await bob.evaluate(firstScores),[["Alice",1],["Bob",0]]);
+    await admin.button("Alice: einen Punkt abziehen");
+    await alice.until("document.querySelector('.scoreboard-overlay strong').textContent==='0 Punkte'");
+    await admin.button("Schließen");
+    for (const p of [admin,alice,bob]) await p.until(boardClosed);
+    console.log("Browser smoke: lobby leaderboard, read-only players, changes, ranking and reconnect passed.");
     await admin.evaluate("document.querySelector('.player-management').open=true");
     await viewport(admin,390,844);
     await admin.evaluate("document.querySelector('.player-management').open=false");
@@ -316,10 +367,11 @@ async function main() {
     async function lobby() { await admin.button("Verlassen"); await admin.text("Was spielt ihr heute?"); }
     async function mode(label) {
       const expression = `Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes(${JSON.stringify(label)}))`;
-      await admin.until(`!!(${expression}) && !(${expression}).disabled`);
+      // The lobby fieldset stays disabled until the host reconnects.
+      await admin.until(`(${expression})?.matches(':enabled')`);
       const before = gameEngine.currentMode;
       await admin.evaluate(`(${expression}).click()`);
-      await admin.until("!!document.querySelector('dialog[open]')");
+      await admin.until("!!document.querySelector('.setup-dialog[open]')");
       assert.equal(gameEngine.currentMode,before,"Selecting a card must not start the game");
       for(const [width,height] of [[360,800],[390,500],[768,1024],[1024,768]]) {
         await viewport(admin,width,height);
@@ -983,6 +1035,12 @@ async function main() {
     await admin.text("Punktestand");
     await admin.button("Lobby");
 
+    const savedScores = gameEngine.getPublicPlayers();
+    await admin.button("Rangliste anzeigen");
+    await alice.until(boardOpen);
+    await admin.button("Schließen");
+    await alice.until(boardClosed);
+    assert.deepEqual(gameEngine.getPublicPlayers(),savedScores);
     console.log("Browser smoke: estimate and reload passed.");
 
     await mode("Pixelraten");

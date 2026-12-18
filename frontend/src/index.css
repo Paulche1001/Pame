@@ -117,7 +117,10 @@ img { max-width: 100%; }
 .player-chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 245px; overflow: auto; scrollbar-width: thin; padding: 3px; margin: -3px; }
 .player-chip { padding: 8px 12px; max-width: 100%; min-width: 0; border: 1px solid #564166; border-radius: 10px; color: #E6DDF0; background: #2D223C; font-size: .875rem; }
 .player-chip::before { content: ""; display: inline-block; width: 6px; height: 6px; background: #B9E77F; border-radius: 50%; margin: 0 7px 2px 0; }
-.player-management { margin-top: 14px; font-size: .8rem; color: var(--muted); }
+.lobby-leaderboard { width: 100%; margin-top: 16px; padding: 11px 8px; border-color: #F0CE7559; background: #F0CE7510; color: #F0CE75; font-size: .92rem; }
+.lobby-leaderboard svg { flex-shrink: 0; }
+.lobby-leaderboard:hover:enabled { background: #F0CE751C; }
+.player-management { margin-top: 8px; font-size: .8rem; color: var(--muted); }
 .player-management > summary { min-height: 44px; padding: 12px 0; }
 .player-management ul { max-height: 180px; overflow-y: auto; }
 .player-management li { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 6px 0; }
@@ -323,12 +326,37 @@ img { max-width: 100%; }
 .drink-ranking li[data-self="true"] span { color: var(--game-accent); }
 .drink-actions .btn { width: 100%; }
 .scoreboard { padding-top: 16px; }
-.scoreboard-overlay { position: fixed; inset: 0; z-index: 40; background: #151022F2; display: flex; align-items: flex-start; justify-content: center; padding: 32px 16px; overflow: auto; }
+html:has(.scoreboard-overlay[open]) { overflow: hidden; }
+.scoreboard-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(24px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  border: 0;
+  color: inherit;
+  background: radial-gradient(ellipse at 85% 0%, #46204766, transparent 55%), #151022;
+  overscroll-behavior: contain;
+}
+.scoreboard-overlay[open] { display: flex; align-items: center; }
+.scoreboard-overlay .scoreboard__content { display: flex; flex-direction: column; max-height: 100%; }
+.scoreboard-overlay .scoreboard__list { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.scoreboard-overlay .scoreboard__list:focus-visible { outline: 2px solid var(--line); border-radius: 14px; }
+.scoreboard-overlay .scoreboard__list li { flex: none; }
+.scoreboard-overlay .scoreboard__list strong { font-variant-numeric: tabular-nums; }
+.scoreboard-overlay .scoreboard__adjust .btn { padding: 8px; min-height: 44px; }
+.scoreboard-overlay .scoreboard__content > .btn { flex: none; }
+.scoreboard__waiting { text-align: center; color: var(--muted); font-size: .92rem; }
 .scoreboard__content { width: 100%; max-width: 720px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: clamp(20px, 4vw, 36px); }
 .scoreboard__list { display: flex; flex-direction: column; gap: 10px; margin: 26px 0; }
 .scoreboard__list li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px; border-radius: 14px; background: #2C223B; }
 .scoreboard__rank { width: 32px; min-width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; background: #463354; }
 .scoreboard__rank[data-rank="1"] { color: #251A06; background: #F0CE75; }
+.scoreboard-overlay .scoreboard__rank[data-rank="2"] { color: #1D2231; background: #CFD5E4; }
+.scoreboard-overlay .scoreboard__rank[data-rank="3"] { color: #321D12; background: #DBA078; }
 .scoreboard__name { flex: 1; min-width: 50px; }
 .scoreboard__list strong { color: #FFACD5; }
 .scoreboard__list small { font-weight: 400; color: var(--muted); }
@@ -349,6 +377,10 @@ img { max-width: 100%; }
   .game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
+  .scoreboard-overlay .scoreboard__content { padding: 18px 14px; border-radius: 18px; }
+  .scoreboard-overlay .scoreboard__list { gap: 8px; margin: 18px 0; }
+  .scoreboard-overlay .scoreboard__list li { gap: 8px; padding: 10px; font-size: .94rem; }
+  .scoreboard-overlay .scoreboard__adjust { margin-left: auto; }
   .app-header { padding: 16px 20px; }
   .app-content { padding: 0 20px 32px; margin-top: 8px; }
   .brand { font-size: 29px; }
