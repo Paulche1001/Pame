@@ -11,6 +11,7 @@ import EstimatePlayer from "./EstimatePlayer";
 import PixelPlayer from "./PixelPlayer";
 import WhoIsPlayer from "./WhoIsPlayer";
 import WhatIsPlayer from "./WhatIsPlayer";
+import GuessColor from "../components/GuessColor";
 import SLFPlayer from "./SLFPlayer.jsx";
 import TestPlayer from "./TestPlayer.jsx";
 import ImposterPlayer from "./ImposterPlayer";
@@ -160,7 +161,7 @@ export default function Player() {
   if (!gameState) return renderGame(<p role="status">Warte auf Spielstart …</p>);
 
   if (showLeaderboard) return renderGame(
-    <Scoreboard overlay players={gameState.players || []}>
+    <Scoreboard overlay players={gameState.players || []} leaderboardHost={gameState.leaderboardHost}>
       <p className="scoreboard__waiting">Warten auf die Spielleitung …</p>
     </Scoreboard>
   );
@@ -169,6 +170,10 @@ export default function Player() {
   if (gameState.mode === "quizpoker") return renderGame(<Quizpoker key={gameState.sessionId} state={gameState} socket={socket} />);
   if (gameState.screen === "end") {
     return renderGame(<EndPlayer gameState={gameState} socket={socket} />);
+  }
+
+  if (gameState.mode === "guesscolor") {
+    return renderGame(<GuessColor key={gameState.roundId} state={gameState} socket={socket} />);
   }
 
   if (gameState.mode === "montagsmaler") {

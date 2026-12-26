@@ -383,6 +383,77 @@ async function main() {
       await viewport(admin,1440,1000);
     }
 
+    for (const playing of [true, false]) {
+      await mode("Guess the Color");
+      assert.equal(await admin.evaluate("document.querySelector('.setup-dialog input').value"), "10");
+      await admin.input('.setup-dialog input', 1);
+      if (!playing) await admin.button("Spielleiter spielt mit");
+      await admin.button("Zur Vorbereitung");
+      await alice.text("So wird gespielt");
+      const pool = require("../backend/src/questions/guessColor.json");
+      gameEngine.currentMode.deck[0] = pool.find(m => m.id === (playing ? "spotify" : "maggie"));
+      await admin.button("Start");
+      await alice.text("Farbe abgeben");
+      await admin.until("!!document.querySelector('.gc-play')");
+      const sliders = ".gc-mixer input";
+      assert.equal(await admin.evaluate("document.querySelectorAll('.gc-mixer input').length"), playing ? 3 : 0);
+      await viewport(admin, 1920, 1080);
+      if (playing) {
+        await alice.until("document.querySelector('.gc-picture use').getBBox().width > 0");
+      } else {
+        await alice.text("Schlafanzug und Schleife");
+        await alice.until("document.querySelector('.gc-layers img')?.naturalWidth > 0");
+        await alice.until("getComputedStyle(document.querySelector('.gc-layers'), '::before').maskImage.includes('maggie-mask.png')");
+      }
+      for (const [width, height] of [[320,568],[360,740],[390,844]]) {
+        await viewport(alice, width, height);
+        assert.ok(await alice.evaluate("document.querySelector('.gc-play button').getBoundingClientRect().bottom <= innerHeight"), "Color submit fits " + width);
+      }
+      await snapshot(alice, "color-gray");
+      await alice.input(sliders, 186);
+      await alice.input('.gc-mixer label:nth-child(2) input', 85);
+      if (!playing) {
+        assert.equal(await alice.evaluate("getComputedStyle(document.querySelector('.gc-layers'), '::before').backgroundColor"), "rgb(19, 214, 236)");
+      }
+      await alice.evaluate("window.dispatchEvent(new Event('pagehide'))");
+      await snapshot(alice, "color-preview");
+      await reload(alice);
+      await alice.until("document.querySelector('.gc-mixer input')?.value==='186'");
+      await alice.button("Farbe abgeben");
+      await alice.text("Farbe abgegeben");
+      assert.equal(await alice.evaluate("document.querySelectorAll('.gc-mixer input').length"), 0);
+      if (playing) {
+        await alice.text("1 von 3 abgegeben");
+        await admin.button("Farbe abgeben");
+        await bob.text("Farbe abgeben");
+        await admin.text("2 von 3 abgegeben");
+      }
+      else {
+        await admin.text("1 von 2 abgegeben");
+        await admin.text("Alice");
+        await snapshot(admin, "color-tv");
+      }
+      await bob.button("Farbe abgeben");
+      await admin.text("Original");
+      await admin.button("Rangliste");
+      await alice.until(boardOpen);
+      await admin.button("Schließen");
+      await alice.until(boardClosed);
+      await alice.until("document.querySelectorAll('.gc-grid li').length===" + (playing ? 3 : 2));
+      if (!playing) assert.equal(await alice.evaluate("document.querySelectorAll('.gc-results .gc-layers img').length"), 3);
+      await pause(450);
+      await snapshot(alice, "color-results");
+      await admin.button("Zum Endstand");
+      await admin.text("Punktestand");
+      await admin.button("Lobby");
+      await admin.text("2 Spieler online");
+      await admin.button("Rangliste anzeigen");
+      await alice.until("document.querySelectorAll('.scoreboard-overlay li').length===3");
+      await admin.button("Schließen");
+      await alice.until(boardClosed);
+    }
+    console.log("Browser smoke: Guess the Color, participating host, TV view, drafts, reveal and scores passed.");
+
     await mode("Quizpoker");
     await admin.button("Zur Vorbereitung");
     await admin.text("So wird gespielt");
@@ -783,6 +854,7 @@ async function main() {
           assert.equal(await reader.evaluate(usableDrawing),true,'Full drawing and input fit '+width+'px smartphone');
           assert.deepEqual(await canvasPoint(reader,.1,.2),[24,24,24,255]);
         }
+        await send("Page.bringToFront", {}, reader.sessionId);
         await reader.input('#montags-guess','Testtipp');
         await reader.evaluate("window.__montagsInput=document.querySelector('#montags-guess');window.__montagsInput.focus()");
         await viewport(reader,390,500);
@@ -1224,20 +1296,33 @@ async function main() {
     }
     const whatIsAlice = [...game.getRoom(roomCode).players.values()].find(player=>player.name==='Alice');
     const whatIsPointsBefore = whatIsAlice.points;
-    for (const [p, value] of [[alice, "Fake Alice"], [bob, "Fake Bob"]]) {
-      await p.input("input", value);
+    const whatIsHost = game.getRoom(roomCode).hostParticipant;
+    const hostPointsBefore = whatIsHost.points;
+    for (const [p, value] of [[alice, "Fake Alice"], [bob, "Fake Bob"], [admin, "Fake Host"]]) {
+      await p.input('input[aria-label="Deine Antwort"]', value);
       await p.button("Abschicken");
     }
+    await admin.text("3 von 3 haben geantwortet.");
+    assert.equal(await admin.evaluate("document.body.innerText.includes('Fake Alice')"), false);
     await roundLayout(admin);
     await roundLayout(alice);
     await admin.button("Abstimmung starten");
     const correct = gameEngine.currentMode.questions[0].answer;
     await alice.button(correct.toUpperCase());
     await bob.button("FAKE ALICE");
-    await admin.evaluate(`Array.from(document.querySelectorAll('button[data-answer-option]')).find(d=>d.textContent.includes(${JSON.stringify(correct)})).click()`);
+    await admin.button(correct.toUpperCase());
+    await admin.text("3 von 3 haben abgestimmt.");
+    assert.equal(await admin.evaluate("!!document.querySelector('.answer-option--correct')"), false);
+    await reload(admin);
+    await admin.until("!!document.querySelector('.answer-option[aria-pressed=true]')");
+    await admin.button("Aufdecken: " + correct);
     await alice.text("✔ Richtige Antwort");
+    await admin.button("Aufdecken: Fake Host");
+    await alice.text("von " + hostName);
     await admin.button("Nächste Frage");
     await alice.until("document.querySelector('input')?.value === ''");
+    await admin.until("document.querySelector('input[aria-label=\"Deine Antwort\"]')?.value === ''");
+    assert.equal(whatIsHost.points, hostPointsBefore + 2);
     assert.equal(whatIsAlice.points,whatIsPointsBefore+3,"Correct answer and one other player's vote award 2+1 points");
     await lobby();
 
@@ -1360,7 +1445,7 @@ async function main() {
     await admin.text("Was spielt ihr heute?");
     assert.equal(await admin.evaluate("document.querySelector('[data-room-code]').textContent"), roomCode);
     assert.deepEqual(errors, [], "Uncaught browser errors");
-    console.log("Browser smoke passed: all nine games, two isolated groups, manual room code, room switch, host resume, reconnect, no uncaught errors.");
+    console.log("Browser smoke passed: all ten games, two isolated groups, manual room code, room switch, host resume, reconnect, no uncaught errors.");
   } finally {
     guests.forEach(guest=>guest.disconnect());
     if (ws?.readyState === WebSocket.OPEN) ws.close();

@@ -66,9 +66,11 @@ function createGameRoom({ code, hostKey, hostName, io, reconnectMs }) {
       const player = this.players.get(socket.data.playerId);
       if (!player || player.socketId !== socket.id) return;
       clearTimeout(this.disconnectTimers.get(player.id));
+      // Keep the draft and room identity while a phone sleeps through the countdown.
+      const grace = this.gameEngine.currentMode?.name === "guesscolor" ? Math.max(reconnectMs, 90000) : reconnectMs;
       this.disconnectTimers.set(player.id, setTimeout(() => {
         if (this.players.get(player.id)?.socketId === socket.id) this.removePlayer(player.id);
-      }, reconnectMs));
+      }, grace));
     },
     runTimer() {
       this.timerDeadline = Date.now() + this.timerRemaining * 1000;

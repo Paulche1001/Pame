@@ -3,9 +3,10 @@ const { shuffle } = require("../utils");
 const questions = require("../questions/whatIsQuestions.json");
 
 module.exports = class WhatIsMode {
-  constructor(io, players) {
+  constructor(io, players, options = {}) {
     this.io = io;
     this.players = players;
+    this.host = options.host || { id: "host:local", name: options.adminName || "Spielleitung", points: 0 };
     this.questions = shuffle(questions).slice(0, 5);
     this.currentIndex = 0;
     this.hasStarted = false;
@@ -13,6 +14,7 @@ module.exports = class WhatIsMode {
     this.loadQuestion(false);
   }
   start() { this.sendState(); }
+  getScorePlayers() { return [...this.players, this.host]; }
   loadQuestion(send = true) {
     this.answers = {};
     this.votes = {};
@@ -24,26 +26,37 @@ module.exports = class WhatIsMode {
   }
   getState({ role, playerId } = {}) {
     const q = this.questions[this.currentIndex];
-    const admin = role === "admin";
+    const viewerId = role === "admin" ? this.host.id : playerId;
     const answers = Object.fromEntries(Object.entries(this.answers)
-      .filter(([, a]) => admin || this.revealed || a.author === playerId)
-      .map(([id, a]) => [id, admin || this.revealedAnswers[id] || !this.revealed ? a : { answer: a.answer }]));
+      .filter(([, a]) => this.revealed || a.author === viewerId)
+      .map(([id, a]) => [id, this.revealedAnswers[id] || !this.revealed ? a : { answer: a.answer }]));
+    const votes = Object.fromEntries(Object.entries(this.votes)
+      .filter(([id, choice]) => id === viewerId || this.revealedAnswers[choice]));
     return {
       mode: q ? "whatis" : null, screen: !this.hasStarted ? "intro" : !q ? "end" : this.revealed ? "select" : "fake",
       totalQuestions: this.questions.length,
       question: this.hasStarted ? q?.quest ?? null : null,
       answers,
-      votes: this.votes,
+      votes,
+      ...(role === "admin" && {
+        hostId: this.host.id,
+        submittedCount: Object.keys(this.answers).length,
+        voteCount: Object.keys(this.votes).length,
+      }),
       revealedAnswers: this.revealedAnswers,
-      correctAnswerId: admin || this.revealedAnswers[this.correctId] ? this.correctId : null,
-      players: this.players,
+      correctAnswerId: this.revealedAnswers[this.correctId] ? this.correctId : null,
+      players: this.getScorePlayers(),
     };
   }
   sendState() { this.io.emit("game_state"); }
   onPlayerAction(_, { action, playerId, value }) {
-    if (!this.hasStarted || !this.questions[this.currentIndex]) return;
     const player = this.players.find(p => p.id === playerId);
     if (!player) return;
+    this.participate(player, action, value);
+  }
+  participate(player, action, value) {
+    if (!this.hasStarted || !this.questions[this.currentIndex]) return;
+    const playerId = player.id;
     if (action === "submit_fake" && !this.revealed && typeof value === "string" && value.trim()) {
       this.answers[playerId] = { answer: value.trim().slice(0, 1000), author: playerId, name: player.name };
       this.sendState();
@@ -53,7 +66,10 @@ module.exports = class WhatIsMode {
       this.sendState();
     }
   }
-  onAdminAction({ action, answerId }) {
+  onAdminAction({ action, answerId, value }) {
+    if (action === "submit_fake" || action === "select_answer") {
+      return this.participate(this.host, action, value);
+    }
     if (action === "start_whatis") {
       if (!this.hasStarted) {
         this.hasStarted = true;
@@ -90,12 +106,13 @@ module.exports = class WhatIsMode {
   calculatePoints() {
     if (this.scored) return;
     this.scored = true;
-    for (const p of this.players) {
+    const participants = this.getScorePlayers();
+    for (const p of participants) {
       const vote = this.votes[p.id];
       if (vote === this.correctId && vote) p.points = (p.points || 0) + 2;
       else {
         const authorId = this.answers[vote]?.author;
-        const author = this.players.find(p => p.id === authorId);
+        const author = participants.find(p => p.id === authorId);
         if (author && authorId !== p.id) author.points = (author.points || 0) + 1;
       }
     }
@@ -103,7 +120,7 @@ module.exports = class WhatIsMode {
   }
   updatePlayers(list) {
     this.players = list;
-    const ids = new Set(list.map(p => p.id));
+    const ids = new Set(this.getScorePlayers().map(p => p.id));
     this.votes = Object.fromEntries(Object.entries(this.votes).filter(([id]) => ids.has(id)));
     if (!this.revealed) this.answers = Object.fromEntries(Object.entries(this.answers).filter(([id]) => ids.has(id)));
   }

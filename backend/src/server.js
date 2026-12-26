@@ -170,7 +170,7 @@ function createGameServer({
     adminHandler(socket, "admin_select_mode", (room, payload) => {
       const modeName = typeof payload === "string" ? payload : payload?.modeName;
       const options = typeof payload?.options === "object" && payload.options && !Array.isArray(payload.options) ? payload.options : {};
-      const modeOptions = ["montagsmaler", "quizpoker"].includes(modeName)
+      const modeOptions = ["montagsmaler", "quizpoker", "whatis", "guesscolor"].includes(modeName)
         ? { ...options, host: room.hostParticipant, hostConnected: true, connectedPlayerIds: room.connectedPlayerIds() }
         : ["imposter", "drinking"].includes(modeName) ? { ...options, adminName: room.hostName } : options;
       if (room.gameEngine.selectMode(modeName, room.transport, modeOptions)) {
@@ -181,18 +181,22 @@ function createGameServer({
       }
     });
     adminHandler(socket, "admin_change_points", (room, payload) => {
-      const player = room.players.get(payload?.playerId) || room.gameEngine.currentMode?.getScorePlayers?.().find(entry => entry.id === payload?.playerId);
+      const { currentMode, lobbyHost } = room.gameEngine;
+      if (currentMode?.name === "guesscolor" && currentMode.screen !== "results") return;
+      const player = room.players.get(payload?.playerId)
+        || currentMode?.getScorePlayers?.().find(entry => entry.id === payload?.playerId)
+        || (lobbyHost?.id === payload?.playerId && lobbyHost);
       const amount = payload?.amount;
       if (!player || typeof amount !== "number" || !Number.isSafeInteger(amount)) return;
       player.points = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, player.points + amount));
       room.updatePlayers();
     });
     adminHandler(socket, "admin_action", (room, payload) => {
-      const wasMontagsmaler = room.gameEngine.currentMode?.name === "montagsmaler";
+      const includedHost = ["montagsmaler", "whatis", "guesscolor"].includes(room.gameEngine.currentMode?.name);
       room.gameEngine.handleAdminAction(payload, room.transport);
       const action = typeof payload === "string" ? payload : payload?.action;
       if (action === "lobby") { room.showLeaderboard = false; room.transport.emit("leaderboard_toggle", false); }
-      if (action === "lobby" && wasMontagsmaler) room.updatePlayers();
+      if (action === "lobby" && includedHost) room.updatePlayers();
       if (["lobby", "next", "next_question", "next_image", "next_hint", "next_round", "slf_next_round", "correct"].includes(action)) room.clearTimer(true);
     });
     adminHandler(socket, "admin_toggle_leaderboard", (room, state) => {

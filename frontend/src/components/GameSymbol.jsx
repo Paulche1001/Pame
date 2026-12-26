@@ -1,4 +1,5 @@
 export default function GameSymbol({ type, className = "" }) {
+  if (type === "color") return <span aria-hidden="true" className={`game-symbol game-symbol--color ${className}`} />;
   if (type === "estimate") return <span aria-hidden="true" className={`game-symbol game-symbol--estimate ${className}`}>≈</span>;
   if (type === "pixel") return <span aria-hidden="true" className={`game-symbol game-symbol--pixel ${className}`}>{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</span>;
   if (type === "test") return <span aria-hidden="true" className={`game-symbol game-symbol--test ${className}`}>›_</span>;

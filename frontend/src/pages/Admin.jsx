@@ -22,6 +22,7 @@ import ImposterAdmin from "./ImposterAdmin";
 import DrinkingAdmin from "./DrinkingAdmin";
 import MontagsmalerAdmin from "./MontagsmalerAdmin";
 import Quizpoker from "../components/Quizpoker";
+import GuessColor from "../components/GuessColor";
 
 export default function Admin() {
   const [room, setRoom] = useState(readHostRoom);
@@ -55,6 +56,8 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
 
   const [questionCount, setQuestionCount] = useState(5);
   const [pixelCount, setPixelCount] = useState(5);
+  const [colorRounds, setColorRounds] = useState(10);
+  const [playColor, setPlayColor] = useState(true);
   const [whoisVariant, setWhoisVariant] = useState("whois_emojis");
 
   const [estimateSet, setEstimateSet] = useState("classic");
@@ -118,6 +121,10 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
 
   const selectGame = game => {
     setModeSetup(game);
+    if (game.id === "guesscolor") {
+      setColorRounds(Math.min(10, gameState?.colorMotifCount ?? 10));
+      setPlayColor(true);
+    }
     if (game.id === "estimate") { setEstimateSet("classic"); setEstimateCount(10); }
     if (game.id === "whois") { setWhoisVariant("whois_emojis"); setQuestionCount(5); }
     if (game.id === "pixel") setPixelCount(Math.min(5, gameState?.pixelImageCount ?? 5));
@@ -133,6 +140,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
   const startGame = () => {
     const id = modeSetup.id;
     const settings = {
+      guesscolor: { modeName: "guesscolor", options: { rounds: colorRounds, participate: playColor } },
       estimate: { modeName: "estimate", options: { questionCount: estimateCount, setKey: estimateSet } },
       pixel: { modeName: "pixel", options: { questionCount: pixelCount } },
       whois: { modeName: whoisVariant, options: { questionCount } },
@@ -144,6 +152,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
     setModeSetup(null);
   };
   const startDisabled = !connected || !authorized
+    || (modeSetup?.id === "guesscolor" && (!Number.isInteger(colorRounds) || colorRounds < 1 || colorRounds > (gameState?.colorMotifCount ?? 0)))
     || (modeSetup?.id === "pixel" && (!Number.isInteger(pixelCount) || pixelCount < 1 || pixelCount > (gameState?.pixelImageCount ?? 0)))
     || (modeSetup?.id === "slf" && slfCats.length === 0)
     || (modeSetup?.id === "imposter" && (players.length < 2 || !String(adminName || "").trim()))
@@ -153,7 +162,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
     <RoomBanner roomCode={roomCode} hostKey={hostKey} hostName={adminName} onExit={() => onInvalid()} showBanner={!gameState || gameState.screen === "lobby"} />
     {content}
     {showLeaderboard && connected && authorized && (
-      <Scoreboard overlay players={gameState?.players ?? players}
+      <Scoreboard overlay players={gameState?.players ?? players} leaderboardHost={gameState?.leaderboardHost}
         onClose={() => toggleLeaderboard(false)}
         onChangePoints={(playerId, amount) => socket.emit("admin_change_points", { playerId, amount })} />
     )}
@@ -202,14 +211,24 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
           </fieldset>
         </div>
         {modeSetup && (
-          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate", "whatis", "montagsmaler", "quizpoker"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
+          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate", "whatis", "montagsmaler", "quizpoker", "guesscolor"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
+            {modeSetup.id === "guesscolor" && <>
+              <label className="field">Anzahl der Runden
+                <input type="number" min={1} max={gameState?.colorMotifCount} value={colorRounds}
+                  onChange={event => setColorRounds(event.target.value === "" ? "" : Number(event.target.value))} />
+              </label>
+              <button type="button" className="fullscreen-switch" role="switch" aria-checked={playColor} onClick={() => setPlayColor(!playColor)}>
+                Spielleiter spielt mit<span aria-hidden="true" />
+              </button>
+              <p className="muted">{gameState?.colorMotifCount} Motive · 60 Sekunden pro Runde</p>
+            </>}
             {modeSetup.id === "quizpoker" && <p className="muted">Du kannst mitspielen oder moderieren. Ihr spielt ausschließlich mit virtuellem Guthaben.</p>}
             {modeSetup.id === "pixel" && <>
               <label className="field">Anzahl der Bilder<input type="number" min={1} max={gameState?.pixelImageCount} step={1} value={pixelCount} onChange={event => setPixelCount(event.target.value === "" ? "" : Number(event.target.value))} /></label>
               <p className="muted">Danach sehen alle das Beispiel und die Regeln. Du startest die Runde, sobald ihr bereit seid.</p>
             </>}
             {modeSetup.id === "estimate" && <>
-              <label className="field">Fragenset<select value={estimateSet} onChange={event => setEstimateSet(event.target.value)}><option value="classic">Klassisch</option><option value="traben_trabach">Traben-Trarbach</option><option value="eigene">Selbst erstellt</option></select></label>
+              <label className="field">Fragenset<select value={estimateSet} onChange={event => setEstimateSet(event.target.value)}><option value="classic">Klassisch</option><option value="traben_trabach">Traben-Trarbach</option><option value="eigene">Selbst erstellt</option><option value="Koblenz">Koblenz</option></select></label>
               <label className="field">Anzahl der Fragen<input type="number" min={1} max={50} value={estimateCount} onChange={event => setEstimateCount(Number(event.target.value))} /></label>
             </>}
             {modeSetup.id === "whois" && <>
@@ -240,6 +259,11 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
   if (showLeaderboard) return renderRoom(null);
   if (gameState.mode === "quizpoker") return renderRoom(<RoundFrame gameState={gameState} role="host"><Quizpoker key={gameState.sessionId} state={gameState} socket={socket} admin /></RoundFrame>);
   if (gameState.screen === "end") return renderRoom(<EndAdmin gameState={gameState} socket={socket} />);
+  if (gameState.mode === "guesscolor") return renderRoom(
+    <RoundFrame gameState={gameState} role="host">
+      <GuessColor key={gameState.roundId} state={gameState} socket={socket} admin onLeaderboard={() => toggleLeaderboard(true)} />
+    </RoundFrame>
+  );
   const screens = { estimate: EstimateAdmin, pixel: PixelAdmin, whois: WhoIsAdmin, whatis: WhatIsAdmin, slf: SLFAdmin, test: TestAdmin, imposter: ImposterAdmin, drinking: DrinkingAdmin, montagsmaler: MontagsmalerAdmin };
   const Screen = screens[gameState.mode];
   return renderRoom(<>

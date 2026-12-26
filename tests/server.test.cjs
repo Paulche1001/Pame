@@ -129,6 +129,61 @@ test("estimate: preparation survives late joins and host reconnect, only the hos
   assert.equal(started.correctAnswer, null);
 });
 
+test("Guess the Color: isolated rooms, private drafts, reconnect after submission and synchronized scores", async t => {
+  const f = await fixture(t, { reconnectMs: 20 });
+  const alice = await f.connect(), bob = await f.connect(), otherHost = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  await f.join(bob, "bob", "Bob");
+  const other = await otherHost.timeout(2000).emitWithAck("room_create", { hostName: "Andere Runde" });
+  const otherIntro = waitFor(otherHost, "admin_state", s => s.screen === "intro");
+  otherHost.emit("admin_select_mode", "guesscolor");
+  const otherId = (await otherIntro).roundId;
+  const intro = await f.select("guesscolor", { rounds: 2, host: { id: "alice" } });
+  assert.equal(intro.maxRounds, 2);
+  const started = waitFor(alice, "game_state", s => s.screen === "guess");
+  f.admin.emit("admin_action", { action: "start_color", roundId: intro.roundId });
+  const { roundId, motif } = await started;
+  const color = { h: 153, s: 45, l: 38 };
+  const submit = { action: "submit_color", roundId, color };
+  const saved = waitFor(alice, "game_state", s => s.submittedCount === 1);
+  const hidden = waitFor(f.admin, "admin_state", s => s.submittedCount === 1);
+  alice.emit("player_action", { ...submit, playerId: "bob", points: 500 });
+  assert.deepEqual((await saved).mine, { color, submitted: true });
+  const hostView = await hidden;
+  assert.deepEqual(hostView.motif, motif);
+  assert.equal(hostView.original, undefined);
+  assert.ok(!JSON.stringify(hostView).includes('"h":153'));
+  alice.disconnect();
+  await new Promise(resolve => setTimeout(resolve, 70));
+  const resumed = await f.connect();
+  const restored = waitFor(resumed, "game_state", s => s.screen === "guess");
+  await f.join(resumed, "alice", "Alice");
+  assert.deepEqual((await restored).mine, { color, submitted: true });
+  resumed.emit("player_action", { ...submit, color: { h: 0, s: 0, l: 0 } });
+  const screens = [[resumed, "game_state"], [bob, "game_state"], [f.admin, "admin_state"]];
+  const original = screens.map(([socket, event]) => waitFor(socket, event, s => s.screen === "reveal"));
+  const scored = screens.map(([socket, event]) => waitFor(socket, event, s => s.screen === "results", 8000));
+  bob.emit("player_action", submit);
+  f.admin.emit("admin_action", submit);
+  for (const view of await Promise.all(original)) {
+    assert.deepEqual(view.results, []);
+    assert.equal(view.original, f.gameEngine.currentMode.motif.original);
+  }
+  for (const view of await Promise.all(scored)) {
+    assert.deepEqual(view.results.map(r => r.rank), [1, 1, 1]);
+    assert.deepEqual(view.players.map(p => p.points), [3, 3, 3]);
+  }
+  assert.equal(f.getRoom(other.roomCode).gameEngine.currentMode.roundId, otherId);
+  const next = waitFor(resumed, "game_state", s => s.round === 2);
+  f.admin.emit("admin_action", { action: "next_color", roundId });
+  const second = await next;
+  assert.notEqual(second.motif.id, motif.id);
+  assert.deepEqual(second.mine, { color: { h: 0, s: 0, l: 50 }, submitted: false });
+  const lobby = waitFor(f.admin, "admin_state", s => s.screen === "lobby");
+  f.admin.emit("admin_action", "lobby");
+  assert.equal((await lobby).leaderboardHost.points, 3);
+});
+
 test("WhatIs: preparation is restored for joining players and hosts; only the host can start or cancel", async t => {
   const f = await fixture(t);
   const alice = await f.connect();

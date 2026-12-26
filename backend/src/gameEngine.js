@@ -8,6 +8,7 @@ const ImposterMode = require("./modes/imposterMode");
 const DrinkingMode = require("./modes/drinkingMode");
 const MontagsmalerMode = require("./modes/montagsmalerMode");
 const QuizpokerMode = require("./modes/quizpokerMode");
+const GuessColorMode = require("./modes/guessColorMode");
 const { publicPlayers } = require("./utils");
 const pixelPictures = require("./questions/pixelPictures.json");
 
@@ -15,6 +16,7 @@ const estimateSets = {
   classic: require("./questions/estimateQuestions.json"),
   traben_trabach: require("./questions/estimateQuestionsRegional.json"),
   eigene: require("./questions/estimateQuestionsSelbst.json"),
+  Koblenz: require("./questions/estimateQuestionsKoblenz.json"),
 };
 const whoIsSets = {
   whois_emojis: require("./questions/whoIsQuestionsEmojis.json"),
@@ -27,9 +29,11 @@ function createGameEngine({ roomCode = null } = {}) {
   let ioRef = null;
   let gameId = 0;
   let activeModeName = null;
+  let leaderboardHost = null;
 
   const engine = {
     get currentMode() { return currentMode; },
+    get lobbyHost() { return currentMode ? null : leaderboardHost; },
     getPublicPlayers() { return publicPlayers(currentMode?.getScorePlayers?.() || players); },
     setPlayers(list) {
       players = list;
@@ -40,13 +44,14 @@ function createGameEngine({ roomCode = null } = {}) {
       const factories = {
         estimate: () => new EstimateMode(modeIO, players, { ...options, sets: estimateSets }),
         pixel: () => new PixelMode(modeIO, players, options),
-        whatis: () => new WhatIsMode(modeIO, players),
+        whatis: () => new WhatIsMode(modeIO, players, options),
         slf: () => new SLFMode(modeIO, players, options),
         test: () => new TestMode(modeIO, players),
         imposter: () => new ImposterMode(modeIO, players, require("./questions/imposterWords.json"), options),
         drinking: () => new DrinkingMode(modeIO, players, options),
         montagsmaler: () => new MontagsmalerMode(modeIO, players, options),
         quizpoker: () => new QuizpokerMode(modeIO, players, options),
+        guesscolor: () => new GuessColorMode(modeIO, players, options),
       };
       for (const [variant, questions] of Object.entries(whoIsSets)) {
         factories[variant] = () => new WhoIsMode(modeIO, players, questions, variant, options);
@@ -91,8 +96,9 @@ function createGameEngine({ roomCode = null } = {}) {
       const state = currentMode?.getState(viewer) || { screen: "lobby", mode: null };
       return {
         screen: "game", ...state,
+        ...(this.lobbyHost && { leaderboardHost: publicPlayers([this.lobbyHost])[0] }),
         roomCode,
-        ...(viewer.role === "admin" ? { pixelImageCount: pixelPictures.length } : {}),
+        ...(viewer.role === "admin" ? { pixelImageCount: pixelPictures.length, colorMotifCount: GuessColorMode.motifCount } : {}),
         gameId,
         roundKey: `${roomCode || ""}:${gameId}:${currentMode?.currentIndex ?? 0}:${currentMode?.round ?? 0}:${currentMode?.letter ?? ""}`,
         mode: state.mode ?? (state.screen === "end" || !currentMode ? null : activeModeName),
@@ -112,7 +118,10 @@ function createGameEngine({ roomCode = null } = {}) {
   const modeIO = {
     emit(event, value) {
       if (event === "game_state") engine.broadcastState();
-      if (event === "players_update") ioRef?.emit(event, engine.getPublicPlayers());
+      if (event === "players_update") {
+        if (currentMode?.name === "guesscolor" && currentMode.participate) leaderboardHost = currentMode.host;
+        ioRef?.emit(event, engine.getPublicPlayers());
+      }
       if (event === "drawing_update") ioRef?.emit(event, value);
     },
   };

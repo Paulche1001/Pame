@@ -1,112 +1,73 @@
 import { useState } from "react";
 import WhatIsIntro from "../components/WhatIsIntro";
 
-export default function WhatIsPlayer({ gameState, socket, playerId, timer }) {
+export default function WhatIsPlayer({ gameState, socket, playerId, timer, isAdmin = false, children }) {
   const [input, setInput] = useState("");
-
-
-
-  if (!gameState) return <p>...</p>;
+  if (!gameState) return <p>Warte …</p>;
   if (gameState.screen === "intro") return <WhatIsIntro totalQuestions={gameState.totalQuestions} />;
 
-  const { screen, question, answers, revealedAnswers, votes, players } = gameState;
-  const hasRevealStarted = Object.keys(revealedAnswers || {}).length > 0;
-  const hasSubmitted = answers?.[playerId] !== undefined;
+  const { screen, question, answers, revealedAnswers, votes, players, correctAnswerId } = gameState;
+  const writing = screen === "fake";
+  const hasRevealStarted = Object.keys(revealedAnswers).length > 0;
+  const participate = (action, value) => {
+    socket.emit(isAdmin ? "admin_action" : "player_action", { action, value });
+  };
 
-  const selectedAnswer = votes?.[playerId];
-  const shuffledAnswers = Object.entries(answers || {});
-
-  /* Fake Antwort */
-  if (screen === "fake") {
-    return (
-      <div className="round-content">
-        <h3>Erfinde eine überzeugende Antwort</h3>
-        <p className="question-text">{question}</p>
-
-        {timer !== null && (
-          <p className="text-yellow-400 font-bold text-xl mb-3">
-            ⏳ Zeit: {timer}s
-          </p>
-        )}
-
-        {!hasSubmitted ? (
-          <div className="flex flex-col items-center gap-2">
-            <input aria-label="Deine Antwort"
-              className="p-2 bg-gray-800 rounded w-64"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-            />
-
-            <button
-              disabled={!input.trim()}
-              className="btn btn-game"
-              onClick={() => {
-                socket.emit("player_action", {
-                  action: "submit_fake",
-                  playerId,
-                  value: input
-                });
-                setInput("");
-              }}
-            >
-              Abschicken
-            </button>
-          </div>
-        ) : (
-          <p className="text-gray-300 font-semibold">Antwort gesendet. Warte auf die Abstimmung.</p>
-        )}
-
-      </div>
-    );
+  function submit(event) {
+    event.preventDefault();
+    if (!input.trim()) return;
+    participate("submit_fake", input);
+    setInput("");
   }
 
- /* Voting + Reveal */
-  if (screen === "select") {
-    return (
-      <div className="round-content">
-        {!hasRevealStarted && <h1 className="text-xl mb-4">Welche Antwort ist richtig?</h1>}
-        {hasRevealStarted && <h1 className="text-xl mb-4">Abstimmung beendet</h1>}
+  return (
+    <div className="round-content">
+      <h3>{writing ? "Erfinde eine überzeugende Antwort" : hasRevealStarted ? "Abstimmung beendet" : "Welche Antwort ist richtig?"}</h3>
+      <p className="question-text">{question}</p>
+      {timer !== null && <p className="text-yellow-400 font-bold text-xl">⏳ Zeit: {timer}s</p>}
 
-        <p className="mb-4">{question}</p>
+      {writing && (answers[playerId] ? (
+        <p className="text-gray-300 font-semibold">
+          {isAdmin ? "Dein Bluff ist abgegeben." : "Antwort gesendet. Warte auf die Abstimmung."}
+        </p>
+      ) : (
+        <form className="flex flex-col gap-2" onSubmit={submit}>
+          <input aria-label="Deine Antwort" maxLength={1000} value={input} onChange={event => setInput(event.target.value)} />
+          <button type="submit" disabled={!input.trim()} className="btn btn-game">Abschicken</button>
+        </form>
+      ))}
 
-        {timer !== null && (
-          <p className="text-yellow-400 font-bold text-xl mb-3">⏳ Zeit: {timer}s</p>
-        )}
-
-        {shuffledAnswers.map(([id, a]) => {
-          const isRevealed = revealedAnswers[id];
-          const isCorrect = id === gameState.correctAnswerId;
-          const voters = Object.entries(votes || {})
-            .filter(([, v]) => v === id)
-            .map(([pid]) => players.find(p => p.id === pid)?.name)
-            .filter(Boolean);
-
-          return (
+      {!writing && Object.entries(answers).map(([id, answer]) => {
+        const revealed = revealedAnswers[id];
+        const correct = id === correctAnswerId;
+        const voters = players.filter(player => votes[player.id] === id).map(player => player.name);
+        return (
+          <div key={id} className="flex gap-2 items-center">
             <button
-              key={id}
+              type="button"
               disabled={hasRevealStarted}
-              className={`answer-option mb-3 ${isRevealed && isCorrect ? "answer-option--correct" : ""}`} aria-pressed={selectedAnswer === id}
-              onClick={() => {
-                if (hasRevealStarted) return;
-                socket.emit("player_action", {
-                  action: "select_answer",
-                  playerId,
-                  value: id
-                });
-              }}
+              className={`answer-option min-w-0 ${correct ? "answer-option--correct" : ""}`}
+              aria-pressed={votes[playerId] === id}
+              onClick={() => participate("select_answer", id)}
             >
-              <p className="font-bold">{String(a.answer).toUpperCase()}</p>
-
-              {isRevealed && (
+              <p className="font-bold">{answer.answer.toUpperCase()}</p>
+              {revealed && (
                 <div className="text-sm mt-1 text-gray-200">
-                  {isCorrect ? <p>✔ Richtige Antwort</p> : <p>von {players.find(p => p.id === a.author)?.name}</p>}
+                  {correct ? <p>✔ Richtige Antwort</p> : <p>von {answer.name}</p>}
                   {voters.length > 0 && <p className="mt-1">Gewählt von: {voters.join(", ")}</p>}
                 </div>
               )}
             </button>
-          );
-        })}
-      </div>
-    );
-  }
+            {isAdmin && !revealed && (
+              <button className="btn btn-secondary" aria-label={`Aufdecken: ${answer.answer}`}
+                onClick={() => socket.emit("admin_action", { action: "reveal_answer", answerId: id })}>
+                Aufdecken
+              </button>
+            )}
+          </div>
+        );
+      })}
+      {children}
+    </div>
+  );
 }
