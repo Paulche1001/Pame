@@ -1,0 +1,235 @@
+.drink-notice {
+  text-align: center;
+  align-items: center;
+  gap: 24px;
+  padding-block: clamp(24px, 12dvh, 120px);
+}
+.drink-notice > div { max-width: 480px; }
+.drink-notice h1 { margin-block: 12px; font-size: clamp(1.9rem, 6vw, 2.8rem); }
+.drink-notice .eyebrow { color: var(--game-accent); font-size: 1rem; text-transform: none; }
+.drink-notice .btn { width: min(100%, 360px); }
+.drink-rule {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #35243c;
+  border-left: 3px solid var(--game-accent);
+  border-radius: 10px;
+  font-size: .88rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.drink-rule summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--game-accent);
+  font-weight: 700;
+  padding-inline: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.drink-rule summary::-webkit-details-marker { display: none; }
+.drink-rule summary::after {
+  content: "";
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(45deg);
+}
+.drink-rule[open] summary::after { transform: rotate(225deg); }
+.drink-rule p { padding: 0 12px 10px; }
+.drink-voting:disabled .drink-choice { cursor: default; }
+.drink-choice__name, .drink-distribution p { overflow-wrap: anywhere; }
+.drink-body .question-text strong, .drink-result strong, .drink-estimate .drink-summary strong, .drink-wait strong,
+.drink-choice[data-selected="true"] .drink-choice__name, .drink-distribution p strong {
+  color: var(--game-accent);
+}
+.drink-body { display: contents; }
+.drink-mini { gap: 14px; }
+.drink-round .drink-body .drink-heading { font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.4; }
+.drink-mini .drink-body .drink-heading { font-size: clamp(1.25rem, 4vw, 1.7rem); }
+.drink-mini .drink-progress { margin: 0; }
+.drink-mini .drink-result { padding: 14px 16px; }
+.drink-mini .drink-result__answer { overflow-wrap: anywhere; }
+.drink-mini .drink-ranking { gap: 6px; }
+.drink-mini .drink-ranking li { padding: 8px 12px; font-size: .93rem; flex-wrap: wrap; gap: 6px; }
+.live-ranking { overflow-y: auto; max-height: 34dvh; }
+.live-ranking small { color: var(--muted); }
+.drink-actor, .drink-distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.drink-actor { text-align: center; padding-top: 12px; }
+.drink-actor h2 { font-size: clamp(1.5rem, 5vw, 2rem); text-wrap: balance; }
+.drink-actor .field { text-align: left; }
+.drink-stopwatch { font-variant-numeric: tabular-nums; color: var(--game-accent); font-size: 2.5rem; }
+.drink-number {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #191326;
+  border: 1px solid #655373;
+  border-radius: 12px;
+  padding-right: 14px;
+}
+.drink-number:focus-within { border-color: var(--game-accent); }
+.drink-number input { flex: 1; width: 0; font-size: 1.15rem; background: transparent; border: 0; outline: none; }
+.drink-number span { color: var(--game-accent); }
+.drink-wait { font-size: 1.1rem; text-align: center; padding: 18px 0; color: var(--muted); }
+.drink-recipients { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; }
+.drink-recipients .btn { padding: 8px; min-height: 44px; overflow-wrap: anywhere; }
+.drink-distribution .btn-quiet { min-height: 44px; padding: 8px; font-size: .9rem; }
+.game-surface[data-game="drinking"]:has(.montags-play) .round-heading { display: none; }
+.game-surface[data-game="drinking"] .montags-play .drink-rule { grid-area: rule; }
+.game-surface[data-game="drinking"] .montags-play .montags-drawer-name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-weight: 700;
+  color: var(--game-accent);
+}
+.game-surface[data-game="drinking"] .montags-play .drink-prompt {
+  display: block;
+  color: #F6F2FA;
+  font-size: .95rem;
+  line-height: 1.25;
+  font-weight: 500;
+  margin-block: 4px 2px;
+}
+.game-surface[data-game="drinking"] .montags-play .drink-word {
+  display: block;
+  color: #fff;
+  font-size: clamp(1.45rem, 5.5vw, 2.25rem);
+  line-height: 1.15;
+}
+.game-surface[data-game="drinking"] .montags-play .montags-countdown {
+  font-size: clamp(1.45rem, 5vw, 2rem);
+  line-height: 1;
+}
+.game-surface[data-game="drinking"] .montags-clock-prefix { display: none; }
+.game-surface[data-game="drinking"] .montags-play[data-role="guesser"] .montags-drawer-name strong {
+  color: #fff;
+  font-size: 1.2rem;
+}
+@media (min-width: 601px) {
+  .drink-round:has(.drink-leave) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .drink-round:has(.drink-leave) :is(.drink-rule, .drink-body > *) { grid-column: 1 / -1; }
+  .drink-round:has(.drink-leave) .drink-heading { grid-column: 1; }
+  .drink-leave { grid-column: 2; grid-row: 1; align-self: start; }
+  .drink-rule ~ .drink-leave { grid-row: 2; }
+}
+@media (max-width: 600px) {
+  .pame-app:has([data-game="drinking"]) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  .pame-app:has([data-game="drinking"]) .app-header {
+    width: 100%;
+    margin: 0 auto;
+    padding-block: max(8px, env(safe-area-inset-top)) 8px;
+  }
+  .pame-app:has([data-game="drinking"]) .app-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin-top: 0;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .game-surface[data-game="drinking"] {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .drink-round, .drink-notice { flex: 1; gap: 8px; }
+  .drink-notice { justify-content: center; padding-block: 12px; }
+  .drink-body {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(12px, 2.5dvh, 22px);
+    margin-block: auto;
+    padding-block: 12px;
+  }
+  .drink-round .drink-body .drink-heading {
+    text-align: center;
+    text-wrap: balance;
+    font-size: clamp(1.65rem, 7.5vw, 2.5rem);
+    line-height: 1.22;
+  }
+  .drink-body:has(> .drink-heading + .drink-actions) { gap: 28px; }
+  .drink-actions { width: 100%; max-width: 360px; align-self: center; }
+  .drink-round .drink-leave, .game-surface[data-game="drinking"] .montags-leave {
+    align-self: center;
+    justify-self: center;
+    color: var(--muted);
+    border-color: transparent;
+    font-weight: 500;
+    font-size: .9rem;
+  }
+  .drink-mini .drink-body { gap: 12px; padding-block: 6px; }
+  .drink-mini .question-text { text-align: center; text-wrap: balance; }
+  .drink-mini .drink-body .drink-heading { font-size: 1.2rem; }
+  .drink-body > .drink-result { text-align: center; }
+  .drink-body .drink-actions .btn { min-height: 48px; }
+  .game-surface[data-game="drinking"] .round-heading { padding-bottom: 10px; margin-bottom: 12px; }
+  .game-surface[data-game="drinking"] .montags-play[data-role="guesser"] {
+    grid-template-areas: "rule" "header" "notice" "hint" "board" "messages" "entry" "footer";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto;
+  }
+  .game-surface[data-game="drinking"] .montags-play[data-role="drawer"] {
+    display: grid;
+    grid-template-areas: "rule" "header" "board" "tools" "messages" "footer";
+    grid-template-rows: auto auto minmax(140px, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    height: min(var(--montags-play-height, 90dvh), 770px);
+    gap: 4px;
+  }
+  .game-surface[data-game="drinking"] .montags-play[data-role="drawer"] .montags-board {
+    container-type: size;
+    width: 100%;
+    display: grid;
+    place-items: center;
+  }
+  .game-surface[data-game="drinking"] .montags-play[data-role="drawer"] .drawing-canvas {
+    width: min(100%, 100cqh);
+  }
+  .game-surface[data-game="drinking"] .montags-tools { grid-area: tools; gap: 2px; }
+  .game-surface[data-game="drinking"] .montags-colors { gap: 0; }
+  .game-surface[data-game="drinking"] .montags-toolrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+  .game-surface[data-game="drinking"] .montags-tool { width: 100%; min-width: 0; padding: 4px; }
+  .drink-rule { font-size: .82rem; }
+  .drink-mini .drink-ranking li { font-size: .86rem; }
+  .drink-mini .drink-result__answer { font-size: 1.65rem; }
+  .drink-mini .drink-result { padding: 10px 12px; }
+  .drink-mini .drink-estimate, .drink-distribution { gap: 8px; }
+}
+@media (max-height: 700px) {
+  .pame-app:has([data-game="drinking"]) .app-header { padding-block: max(4px, env(safe-area-inset-top)) 4px; }
+  .drink-mini .drink-body .drink-heading { font-size: 1.1rem; }
+  .drink-mini .question-text { font-size: 1.2rem; }
+  .drink-actor { padding-top: 0; }
+  .drink-actor h2 { font-size: 1.3rem; }
+  .drink-mini .btn { min-height: 44px; padding-block: 8px; }
+  .drink-mini .live-ranking { max-height: 22dvh; }
+  .game-surface[data-game="drinking"] .montags-play[data-role="drawer"] .montags-recent { height: 1.35rem; }
+  .game-surface[data-game="drinking"] .montags-play[data-role="drawer"] .montags-round { display: none; }
+  .drink-choice { min-height: 44px; padding-block: 0; }
+  .drink-choices { gap: 4px; }
+  .drink-estimate { gap: 8px; }
+  .drink-progress { margin-bottom: 6px; }
+  .drink-body { gap: 10px; padding-block: 4px; }
+  .drink-round .drink-body:has(.drink-voting, .drink-estimate) .drink-heading { font-size: 1.4rem; }
+}
+@media (max-width: 360px) {
+  .pame-app:has([data-game="drinking"] .montags-play) .app-content { padding-inline: 6px; }
+  .game-surface[data-game="drinking"] .montags-toolrow { gap: 0; }
+  .game-surface[data-game="drinking"] .montags-play .drink-rule { font-size: .78rem; }
+}

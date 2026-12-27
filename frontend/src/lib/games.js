@@ -8,7 +8,7 @@ export const games = [
   { id: "montagsmaler", title: "Montagsmaler", description: "Zeichnet Begriffe und ratet mit. Jeder ist mal am Pinsel!", color: "#FFD17A", symbol: "drawing", label: "Ein Bild sagt mehr" },
   { id: "slf", title: "Stadt–Land–Fluss", description: "Ein Buchstabe, eure Kategorien. Wer ist zuerst fertig?", color: "#B9E77F", symbol: "slf", label: "Schnell denken" },
   { id: "imposter", title: "Imposter", description: "Nicht jeder kennt das Wort. Entlarvt die falsche Fährte.", color: "#FF909F", symbol: "imposter", label: "Wem vertraut ihr?" },
-  { id: "drinking", title: "DrinkGame", description: "Gemeinsame Aufgaben, Abstimmungen und Schätzrunden.", color: "#FFACD5", symbol: "drinking", label: "Für eure Runde" },
+  { id: "drinking", title: "DrinkGame", description: "Aufgaben, Abstimmungen, Schätzfragen und Zeichnen.", color: "#FFACD5", symbol: "drinking", label: "Für eure Runde" },
   { id: "test", title: "Testmodus", description: "Probiert eure Verbindung im gemeinsamen Chat aus.", color: "#B8B0CC", symbol: "test", label: "Kurz ausprobieren" },
 ];
 

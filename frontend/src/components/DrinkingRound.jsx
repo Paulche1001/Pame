@@ -1,19 +1,14 @@
-export default function DrinkingRound({ gameState, participantName, answer, submitted, onAnswerChange, onSubmit, onSelect, onLeave, onReveal, onNext }) {
-  const { taskName, questKind, allPlayer = [], selectedPlayers = {}, voted, topPlayers = [], allEstimated, playerEstimates = {}, estimateRanking = [], correctAnswer, sips } = gameState;
+export default function DrinkingRound({ gameState, participantName, answer, submitted, onAnswerChange, onSubmit, onSelect, onReveal, onNext }) {
+  const { questKind, allPlayer = [], selectedPlayers = {}, voted, topPlayers = [], voteCount, playerEstimates = {}, estimateRanking = [], correctAnswer, sips } = gameState;
   const sipLabel = sips === 1 ? "Schluck" : "Schlücke";
-  const selectedName = selectedPlayers[participantName];
+  const selectedName = Object.hasOwn(selectedPlayers, participantName) ? selectedPlayers[participantName] : null;
 
   return (
-    <div className="round-content drink-round">
-      <header className="drink-heading">
-        <h1 className="question-text">{taskName}</h1>
-        {onLeave && <button type="button" className="btn btn-quiet drink-leave" onClick={onLeave}>Verlassen</button>}
-      </header>
-
+    <>
       {questKind === "werwuerde" && (!voted ? (
-        <fieldset className="drink-voting">
+        <fieldset className="drink-voting" disabled={!!selectedName}>
           <legend className="sr-only">Wen wählst du?</legend>
-          <p className="drink-progress" role="status">{Object.keys(selectedPlayers).length} von {allPlayer.length} Stimmen</p>
+          <p className="drink-progress" role="status">{voteCount} von {allPlayer.length} Stimmen</p>
           <ul className="drink-choices">
             {allPlayer.map(name => (
               <li key={name}>
@@ -32,17 +27,17 @@ export default function DrinkingRound({ gameState, participantName, answer, subm
         <div className="drink-result" role="status">
           <p className="eyebrow">Ergebnis</p>
           <p className="drink-result__text">{topPlayers.length === 1
-            ? `${topPlayers[0]} muss ${sips} ${sipLabel} trinken!`
+            ? <><strong>{topPlayers[0]}</strong> muss {sips} {sipLabel} trinken!</>
             : topPlayers.length > 1
-              ? `${topPlayers.slice(0, -1).join(", ")} und ${topPlayers.slice(-1)} müssen ${sips} ${sipLabel} trinken!`
+              ? <><strong>{topPlayers.slice(0, -1).join(", ")} und {topPlayers.at(-1)}</strong> müssen {sips} {sipLabel} trinken!</>
               : "Niemand wurde gewählt."}</p>
         </div>
       ))}
 
-      {questKind === "schaetz" && (!(allEstimated || voted) ? (
+      {questKind === "schaetz" && (!voted ? (
         <div className="drink-estimate">
           <p className="drink-progress">{Object.keys(playerEstimates).length} von {allPlayer.length} Schätzungen</p>
-          <label className="field">Deine Schätzung<input type="number" aria-label="Deine Schätzung" value={answer} onChange={event => onAnswerChange(event.target.value)} /></label>
+          <label className="field">Deine Schätzung<input type="number" aria-label="Deine Schätzung" disabled={submitted} value={answer} onChange={event => onAnswerChange(event.target.value)} /></label>
           <button type="button" className="btn btn-game" disabled={submitted || answer === ""} onClick={onSubmit}>Absenden</button>
           {submitted && <p className="muted" role="status">Deine Schätzung ist dabei.</p>}
         </div>
@@ -57,6 +52,6 @@ export default function DrinkingRound({ gameState, participantName, answer, subm
       ))}
 
       {onReveal && <footer className="drink-actions"><button type="button" className="btn btn-game" onClick={voted ? onNext : onReveal}>{voted ? "Nächste Aufgabe" : "Auflösen"}</button></footer>}
-    </div>
+    </>
   );
 }

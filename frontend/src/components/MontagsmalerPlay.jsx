@@ -25,7 +25,19 @@ function RecentGuesses({ messages, limit, isDrawer, feedback }) {
   </div>;
 }
 
-export default function MontagsmalerPlay({ state, socket, isAdmin, seconds, onAction, onLeave }) {
+function DrinkDrawingPrompt({ state }) {
+  let prompt = "Zeichne diesen Begriff";
+  if (state.isPerson) {
+    prompt = state.word === state.drawer.name ? "Zeichne dich selbst" : "Zeichne diese Person aus eurer Runde";
+  }
+  return <>
+    Du bist der Maler!
+    <span className="drink-prompt">{prompt}</span>
+    <strong className="drink-word">{state.word}</strong>
+  </>;
+}
+
+export default function MontagsmalerPlay({ state, socket, isAdmin, seconds, onAction, onLeave, mini = false, rule }) {
   const [color, setColor] = useState(drawingColors[0][1]);
   const [width, setWidth] = useState(brushWidths[1]);
   const [eraser, setEraser] = useState(false);
@@ -78,8 +90,17 @@ export default function MontagsmalerPlay({ state, socket, isAdmin, seconds, onAc
   };
 
   return <div className="montags-play" ref={areaRef} data-role={state.isDrawer ? "drawer" : "guesser"}>
+    {rule}
     <div className="montags-status">
-      <div className="montags-identity"><p className="montags-round">Runde {state.round}/{state.rounds} · {state.correct.length}/{state.guesserCount} richtig</p><p className="montags-drawer-name" title={state.isDrawer ? state.word : state.drawer?.name}>{state.isDrawer ? <>Dein Begriff: <strong>{state.word}</strong> <MontagsDifficulty difficulty={state.difficulty} /></> : <>Zeichner: <strong>{state.drawer?.name}</strong></>}</p></div>
+      <div className="montags-identity">
+        <p className="montags-round">{mini ? "Montagsmaler" : `Runde ${state.round}/${state.rounds} · ${state.correct.length}/${state.guesserCount} richtig`}</p>
+        <p className="montags-drawer-name" title={state.isDrawer ? state.word : state.drawer?.name}>
+          {state.isDrawer && mini ? <DrinkDrawingPrompt state={state} />
+            : state.isDrawer ? <>Dein Begriff: <strong>{state.word}</strong> <MontagsDifficulty difficulty={state.difficulty} /></>
+            : mini ? <><strong>{state.drawer?.name}</strong> malt</>
+            : <>Zeichner: <strong>{state.drawer?.name}</strong></>}
+        </p>
+      </div>
       <strong role="timer" aria-label="Verbleibende Zeichenzeit" className={seconds <= 10 ? "montags-countdown montags-countdown--urgent" : "montags-countdown"}>{state.paused ? "Pause" : <><span className="montags-clock-prefix">Noch </span>{drawingTime(seconds)}</>}</strong>
     </div>
     {state.paused && <p role="status" className="notice montags-pause">{state.waitingForPlayers ? "Warten auf mindestens zwei aktive Spieler …" : "Der Zeichner verbindet sich erneut …"}</p>}
@@ -89,7 +110,7 @@ export default function MontagsmalerPlay({ state, socket, isAdmin, seconds, onAc
       <div className="montags-colors" aria-label="Zeichenfarbe">{drawingColors.map(([name, value]) => <button key={value} type="button" className="montags-swatch" aria-label={name} title={name} aria-pressed={!eraser && color === value} onClick={() => { setColor(value); setEraser(false); }}><span style={{ backgroundColor: value }} /></button>)}</div>
       <div className="montags-toolrow">{brushWidths.map((value, index) => <button key={value} type="button" className="btn btn-quiet montags-tool" aria-label={["Dünner Pinsel", "Mittlerer Pinsel", "Dicker Pinsel"][index]} aria-pressed={width === value} onClick={() => setWidth(value)}><span className="montags-brush" style={{ width: 5 + index * 6, height: 5 + index * 6 }} /></button>)}<button className="btn btn-quiet montags-tool" aria-label="Stift" title="Stift" aria-pressed={!eraser} onClick={() => setEraser(false)}><ToolIcon type="pen" /></button><button className="btn btn-quiet montags-tool" aria-label="Radiergummi" title="Radiergummi" aria-pressed={eraser} onClick={() => setEraser(true)}><ToolIcon type="eraser" /></button><button className="btn btn-quiet montags-tool" aria-label="Rückgängig" title="Rückgängig" disabled={state.paused} onClick={() => onAction("undo_drawing")}><ToolIcon type="undo" /></button><button className="btn btn-quiet montags-tool" aria-label="Zeichenfläche löschen" title="Zeichenfläche löschen" onClick={() => { if (window.confirm("Die gesamte Zeichnung löschen?")) onAction("clear_drawing"); }}><ToolIcon type="clear" /></button></div>
     </section>}
-    {state.isSpectator && <p className="muted montags-spectator">Du schaust zu und kannst bei der nächsten Partie mitzeichnen.</p>}
+    {state.isSpectator && <p className="muted montags-spectator">Du schaust zu und kannst bei der nächsten {mini ? "Runde" : "Partie"} mitzeichnen.</p>}
     <RecentGuesses messages={state.chat} limit={limit} isDrawer={state.isDrawer} feedback={state.feedback} />
     {!state.isDrawer && !state.isSpectator && <div className="montags-entry">
       <form className="montags-guess" hidden={state.guessed} onSubmit={submitGuess}>

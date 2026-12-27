@@ -265,7 +265,10 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
               <label className="field">Anzahl der Imposter<input type="number" min={1} max={Math.max(1, Math.floor(players.length / 2))} value={imposterCount} onChange={event => setImposterCount(Math.max(1, Math.min(Math.floor(players.length / 2), Number(event.target.value))))} /></label>
               {players.length < 2 && <p className="muted">Für Imposter müssen mindestens zwei Spieler beitreten.</p>}
             </>}
-            {modeSetup.id === "drinking" && <label className="field">Maximale Schlücke<input type="number" min={1} max={5} value={schlueckeCount} onChange={event => setSchlueckeCount(Math.min(5, Math.max(1, Number(event.target.value))))} /></label>}
+            {modeSetup.id === "drinking" && <>
+              <label className="field">Maximale Schlücke<input type="number" min={1} max={5} value={schlueckeCount} onChange={event => setSchlueckeCount(Math.min(5, Math.max(1, Number(event.target.value))))} /></label>
+              <p className="muted">Aufgaben, Abstimmungen, Schätzfragen, Live-Schätzfragen, Montagsmaler und „2 Dumme, 1 Gedanke“ wechseln sich ab. Zeitweise gilt eine gemeinsame Regel. Ihr könnt jederzeit alkoholfrei spielen oder Schluckaufgaben überspringen.</p>
+            </>}
             {modeSetup.id === "whatis" && <p className="muted">Danach sehen alle ein Beispiel und die Regeln. Du startest die Runde, sobald ihr bereit seid.</p>}
             {modeSetup.id === "montagsmaler" && <p className="muted">Du zeichnest und rätst als {adminName} mit. Rundenanzahl und Zeichenzeit stellt ihr gemeinsam auf der Vorbereitungsseite ein.</p>}
             {modeSetup.id === "test" && <p className="muted">Alles bereit. Starte, sobald eure Gruppe dabei ist.</p>}

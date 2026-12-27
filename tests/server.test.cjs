@@ -535,6 +535,101 @@ test("public host key: anonymous and incorrect admin requests cannot read or con
   assert.equal((await changed).mode, "pixel");
 });
 
+test("DrinkGame: private votes and stable results across disconnect, rejoin and new participants", async t => {
+  const f = await fixture(t, { reconnectMs: 5000 });
+  const alice = await f.connect(), bob = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  await f.join(bob, "bob", "Bob");
+  await f.select("drinking");
+  const mode = f.gameEngine.currentMode;
+  mode.questions = [
+    { id: "werwuerde", task: "Wer?" },
+    { id: "schaetz", question: "Wie viele?", answer: 4 },
+  ];
+  mode.start();
+  const roundId = mode.roundId;
+  const vote = { action: "select_player", roundId, value: "Alice", playerId: "bob", voterName: "Bob" };
+  const hostView = waitFor(f.admin, "admin_state", s => s.roundId === roundId && s.voteCount === 1);
+  const ownView = waitFor(alice, "game_state", s => s.roundId === roundId && s.voteCount === 1);
+  const otherView = waitFor(bob, "game_state", s => s.roundId === roundId && s.voteCount === 1);
+  alice.emit("player_action", vote);
+  assert.deepEqual((await hostView).selectedPlayers, {});
+  assert.deepEqual((await ownView).selectedPlayers, { Alice: "Alice" });
+  assert.deepEqual((await otherView).selectedPlayers, {});
+  const twoVotes = waitFor(f.admin, "admin_state", s => s.voteCount === 2);
+  f.admin.emit("admin_action", { ...vote, value: "Alice" });
+  await twoVotes;
+  const result = waitFor(alice, "game_state", s => s.roundId === roundId && s.voted);
+  bob.disconnect();
+  assert.deepEqual((await result).topPlayers, ["Alice"]);
+  const resumed = await f.connect();
+  const restored = waitFor(resumed, "game_state", s => s.roundId === roundId);
+  await f.join(resumed, "bob", "Bob");
+  assert.equal((await restored).voted, true);
+  const estimate = waitFor(alice, "game_state", s => s.questKind === "schaetz");
+  f.admin.emit("admin_action", { action: "next_question", roundId });
+  const nextId = (await estimate).roundId;
+  const submitted = waitFor(f.admin, "admin_state", s => s.playerEstimates?.Host === 3);
+  alice.emit("player_action", { action: "schaetz_wert", roundId: nextId, value: 4 });
+  f.admin.emit("admin_action", { action: "schaetz_wert", roundId: nextId, value: 3 });
+  await submitted;
+  const ranking = waitFor(f.admin, "admin_state", s => s.roundId === nextId && s.voted);
+  resumed.disconnect();
+  assert.deepEqual((await ranking).estimateRanking.map(p => p.name), ["Alice", "Host"]);
+  const late = await f.connect();
+  const joined = waitFor(late, "game_state", s => s.roundId === nextId);
+  await f.join(late, "late", "Dana");
+  assert.equal((await joined).correctAnswer, 4);
+  assert.equal((await joined).voted, true);
+});
+
+test("DrinkGame: live roles, leaving an estimate, reconnecting and drawing use authenticated sockets", async t => {
+  const f = await fixture(t, { reconnectMs: 2000 });
+  const alice = await f.connect(), bob = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  await f.join(bob, "bob", "Bob");
+  await f.select("drinking");
+  const mode = f.gameEngine.currentMode;
+  mode.questions = [
+    mode.questions.find(q => q.id === "live" && q.type === "number"),
+    { id: "drawing" },
+  ];
+  mode.currentIndex = 0;
+  mode.picker.select = players => players.find(p => p.id === (mode.currentIndex ? mode.host.id : "alice"));
+  const ready = waitFor(alice, "game_state", s => s.roundId === mode.roundId && s.mini?.isActor && s.mini.phase === "estimate");
+  const estimate = waitFor(f.admin, "admin_state", s => s.roundId === mode.roundId && s.mini?.question?.includes("Alice"));
+  mode.start();
+  const { roundId, mini } = await ready;
+  assert.equal(mini.question, undefined);
+  assert.equal((await estimate).mini.task, undefined);
+  const estimated = waitFor(bob, "game_state", s => s.mini?.submitted === 1);
+  f.admin.emit("admin_action", { action: "live_estimate", value: 10, roundId });
+  assert.equal((await estimated).mini.ownEstimate, null);
+  const perform = waitFor(alice, "game_state", s => s.mini?.phase === "perform");
+  await bob.timeout(2000).emitWithAck("player_leave", { playerId: "bob" });
+  assert.equal((await perform).mini.task, mode.question.task);
+  const resumed = await f.connect();
+  const restored = waitFor(resumed, "game_state", s => s.mini?.phase === "perform");
+  await f.join(resumed, "alice", "Alice");
+  assert.equal((await restored).mini.task, mode.question.task);
+  const result = waitFor(f.admin, "admin_state", s => s.mini?.phase === "results");
+  alice.emit("player_action", { action: "submit_live", roundId, value: 55 });
+  resumed.emit("player_action", { action: "submit_live", roundId, value: 10 });
+  assert.equal((await result).mini.actual, 10);
+  const skipped = waitFor(f.admin, "admin_state", s => s.distribution?.skipped);
+  f.admin.emit("admin_action", { action: "skip_sips", version: 0, roundId });
+  await skipped;
+  const drawing = waitFor(resumed, "game_state", s => s.questKind === "drawing");
+  const painter = waitFor(f.admin, "admin_state", s => s.mini?.isDrawer);
+  f.admin.emit("admin_action", { action: "next_question", roundId });
+  const { mini: board, roundId: drawRound } = await drawing;
+  assert.equal(board.word, null);
+  const { word, sessionId, drawingId } = (await painter).mini;
+  const correct = waitFor(f.admin, "admin_state", s => s.distribution?.winners.includes("Alice"));
+  resumed.emit("player_action", { action: "guess_word", value: word, roundId: drawRound, sessionId, drawingId });
+  assert.equal((await correct).distribution.remaining, 2);
+});
+
 test("Guess the Year: hints, buzz and reveal are synchronized across reconnects", async t => {
   const f = await fixture(t);
   const alice = await f.connect(), bob = await f.connect();

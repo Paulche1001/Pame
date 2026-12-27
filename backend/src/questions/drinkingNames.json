@@ -18,5 +18,55 @@
     {
         "id": "names",
         "task": "[name1], [name2] und [name3] trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "[name1] mach 10 Hampelmänner."
+    },
+    {
+        "id": "names",
+        "task": "Wer aus der Runde keine blaue Jeans anhat trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Wer im Monat April, Juni oder November Geburtstag hat trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "minPlayers": 2,
+        "task": "[name1] darf [sips] an einen beliebigen Spieler verteilen!"
+    },
+    {
+        "id": "names",
+        "task": "[name1] und [name2] spielen eine Runde Schere, Stein, Papier. Der Verlierer trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "[name1] tauscht den Platz mit [name2] – der Letzte, der sitzt, trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Die Person mit dem niedrigsten Handyakku in der Runde trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "minPlayers": 2,
+        "task": "[name1], imitiere ein Tier. Wenn die anderen es nicht in 10 Sekunden erraten, trinkst du [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Alle, die ein iPhone benutzen, trinken [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Alle, die Geschwister haben, trinken [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "[name1] und [name2] schauen sich in die Augen. Wer zuerst lacht trinkt [sips]."
+    },
+    {
+        "id": "names",
+        "task": "[name1] und [name2] spielen eine Runde Daumenwrestling, verlierer trinkt [sips]!"
     }
 ]

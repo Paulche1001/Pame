@@ -998,5 +998,8 @@
   {"id": 997, "word": "Trampolin", "difficulty": "medium"},
   {"id": 998, "word": "Kaktus", "difficulty": "easy"},
   {"id": 999, "word": "Flagge", "difficulty": "easy"},
-  {"id": 1000, "word": "Blumenladen", "difficulty": "hard"}
+  {"id": 1000, "word": "Blumenladen", "difficulty": "hard"},
+  {"id": 1001, "word": "Oktoberfest", "difficulty": "hard"},
+  {"id": 1002, "word": "Sauna", "difficulty": "medium"},
+  {"id": 1003, "word": "Klippe", "difficulty": "easy"}
 ]

@@ -1,0 +1,92 @@
+[
+  {
+    "type": "timer",
+    "question": "Wie lange braucht [player], um sein Glas aufzufüllen?",
+    "task": "Fülle dein Glas auf.",
+    "unit": "Sekunden"
+  },
+  {
+    "type": "timer",
+    "question": "Wie lange braucht [player], um einen Löffel zu holen?",
+    "task": "Hole einen Löffel und halte ihn in der Hand.",
+    "unit": "Sekunden"
+  },
+  {
+    "type": "number",
+    "question": "Wie viele Bilder hat [player] in der Galerie?",
+    "task": "Gib die Anzahl deiner Bilder in der Galerie ein.",
+    "unit": "Bilder"
+  },
+  {
+    "type": "number",
+    "question": "Wie viel Prozent Akku hat [player]?",
+    "task": "Gib deinen aktuellen Akkustand ein.",
+    "unit": "%"
+  },
+  {
+    "type": "timer",
+    "question": "Wie lange braucht [player], um einen fremden Schuh in der Hand zu halten?",
+    "task": "Hole mit Erlaubnis einen Schuh, der dir nicht gehört.",
+    "unit": "Sekunden"
+  },
+  {
+    "type": "timer",
+    "question": "Wie lange braucht [player], um das Alphabet rückwärts aufzusagen?",
+    "task": "Sage das Alphabet von Z bis A auf.",
+    "unit": "Sekunden"
+  },
+  {
+    "type": "number",
+    "question": "Wie viele Buchstaben hat der vollständige Name von [player]?",
+    "task": "Zähle die Buchstaben deines vollständigen Namens ohne Leerzeichen.",
+    "unit": "Buchstaben"
+  },
+  {
+    "type": "timer",
+    "question": "Wie lange braucht [player], um zehn verschiedene Tiere zu nennen?",
+    "task": "Nenne zehn verschiedene Tiere laut.",
+    "unit": "Sekunden"
+  },
+  {
+    "type": "number",
+    "question": "Wie viele Schlüssel hat [player] gerade dabei?",
+    "task": "Zähle die Schlüssel, die du gerade bei dir hast.",
+    "unit": "Schlüssel"
+  },
+  {
+    "type": "number",
+    "question": "Wie viele Münzen hat [player] dabei?",
+    "task": "Zähle deine Münzen. Gib 0 ein, falls du keine dabei hast.",
+    "unit": "Münzen"
+  },
+  {
+    "type": "timer",
+    "question": "Wie lange braucht [player], um fünf Städte mit dem Buchstaben B zu nennen?",
+    "task": "Nenne fünf Städte, die mit B beginnen.",
+    "unit": "Sekunden"
+  },
+  {
+    "type": "timer",
+    "question": "Wie lange braucht [player], um einen Papierflieger zu falten?",
+    "task": "Falte aus einem Blatt Papier einen Papierflieger.",
+    "unit": "Sekunden"
+  },
+  {
+    "type": "number",
+    "question": "Wie viele Liegestütze schafft [player] am Stück?",
+    "task": "Mach so viele Liegestütze, wie du möchtest, und gib die Anzahl ein.",
+    "unit": "Liegestütze"
+  },
+  {
+    "type": "number",
+    "question": "Wie viele Taschen hat [player] an der Kleidung?",
+    "task": "Zähle die Taschen an deiner Kleidung und gib die Anzahl ein.",
+    "unit": "Taschen"
+  },
+  {
+    "type": "number",
+    "question": "Wie viele Dinge in der Farbe Blau sieht [player] im Raum?",
+    "task": "Zähle die blauen Gegenstände, die du von deinem Platz aus siehst.",
+    "unit": "Dinge"
+  }
+]

@@ -298,8 +298,6 @@ img { max-width: 100%; }
 .answer-option--correct { border-color: #B9E77F; background: #233521; }
 .answer-option--revealed { opacity: .7; }
 .game-surface[data-game="drinking"] { max-width: 760px; margin-inline: auto; }
-.drink-heading { display: flex; align-items: flex-start; gap: 16px; }
-.drink-heading .question-text { flex: 1; min-width: 0; }
 .drink-leave { flex-shrink: 0; padding: 10px 12px; min-height: 44px; font-size: .8rem; }
 .drink-progress { color: var(--muted); font-size: .875rem; margin-bottom: 12px; }
 .drink-choices { display: flex; flex-direction: column; gap: 8px; }

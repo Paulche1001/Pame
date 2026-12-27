@@ -1,0 +1,67 @@
+[
+    {
+        "id": "rule",
+        "title": "Linkshänder",
+        "description": "Ab jetzt darf nur noch mit Links getrunken werden, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "Schweigeminute",
+        "description": "Ab jetzt darf keiner mehr reden, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "International",
+        "description": "Ab jetzt darf nur Englisch geredet werden, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "Förmlich",
+        "description": "Ab jetzt dürfen Spieler nur mit Herr/Frau (Nachname) angesprochen werden, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "Kein Namentag",
+        "description": "Ab jetzt dürfen keine Vornamen mehr genannt werden, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "T-Rex",
+        "description": "Ab jetzt müssen die Ellbogen beim Trinken am Körper bleiben, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "Dichter",
+        "description": "Ab jetzt muss sich jedes gesprochene Wort auf das vorherige reimen, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "Frageverbot",
+        "description": "Ab jetzt dürfen keine Fragen mehr gestellt werden, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "Flüstern",
+        "description": "Ab jetzt darf nur noch geflüstert werden, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "Zeigefinger",
+        "description": "Ab jetzt darf mit dem Finger auf niemanden mehr gezeigt werden, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "Zunge zeigen",
+        "description": "Ab jetzt muss vor jedem Schluck die Zunge herausgestreckt werden, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "Strenges Verbot",
+        "description": "Ab jetzt sind die Wörter 'Ja', 'Nein', 'Äh' und 'Trinken' verboten, bei Regelbruch [sips]!"
+    },
+    {
+        "id": "rule",
+        "title": "Kopf hoch",
+        "description": "Ab jetzt darf beim Reden das Wort 'Ich' nicht mehr benutzt werden, bei Regelbruch [sips]!"
+    }
+]

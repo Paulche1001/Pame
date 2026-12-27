@@ -319,19 +319,21 @@ module.exports = class MontagsmalerMode {
     }
     bucket.tokens--;
     this.feedback.delete(playerId);
-    if (matchesAnswer(text, this.word.word)) {
-      const rank = this.correct.size + 1;
-      const points = rank === 1 ? 3 : rank === 2 ? 2 : 1;
-      const player = this.roster.get(playerId);
-      player.points = (player.points || 0) + points;
-      this.correct.set(playerId, { rank, points });
-      this.chat.push({ id: randomUUID(), type: "success", playerId, name: player.name });
-      this.io.emit("players_update");
-      this.reconcile();
-    } else if (containsAnswer(text, this.word.word)) this.feedback.set(playerId, "Bitte gib nur deinen Tipp ein.");
+    if (matchesAnswer(text, this.word.word)) this.correctGuess(playerId);
+    else if (containsAnswer(text, this.word.word)) this.feedback.set(playerId, "Bitte gib nur deinen Tipp ein.");
     else this.chat.push({ id: randomUUID(), type: "guess", playerId, name: this.roster.get(playerId)?.name, text });
     this.chat = this.chat.slice(-80);
     this.sendState();
+  }
+  correctGuess(playerId) {
+    const rank = this.correct.size + 1;
+    const points = rank === 1 ? 3 : rank === 2 ? 2 : 1;
+    const player = this.roster.get(playerId);
+    player.points = (player.points || 0) + points;
+    this.correct.set(playerId, { rank, points });
+    this.chat.push({ id: randomUUID(), type: "success", playerId, name: player.name });
+    this.io.emit("players_update");
+    this.reconcile();
   }
   dispose() { this.disposed = true; this.clearTimers(); this.strokes = []; this.strokeMap.clear(); this.chat = []; }
 };

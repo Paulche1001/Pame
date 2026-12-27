@@ -212,11 +212,11 @@ test("every admin/player game view renders real server states through complete p
       engine.currentMode.questions = [{ id: "schaetz", question: "Zero?", answer: 0 }, { id: "werwuerde", task: "Wer?" }];
       engine.currentMode.start();
       await check();
-      engine.handleAdminAction({ action: "reveal_question" });
+      engine.handleAdminAction({ action: "reveal_question", roundId: engine.currentMode.roundId });
       await check();
-      engine.handleAdminAction({ action: "next_question" });
+      engine.handleAdminAction({ action: "next_question", roundId: engine.currentMode.roundId });
       await check();
-      engine.handleAdminAction({ action: "reveal_question" });
+      engine.handleAdminAction({ action: "reveal_question", roundId: engine.currentMode.roundId });
       await check();
     }
   }

@@ -172,7 +172,9 @@ function createGameServer({
       const options = typeof payload?.options === "object" && payload.options && !Array.isArray(payload.options) ? payload.options : {};
       const modeOptions = ["montagsmaler", "quizpoker", "whatis", "guesscolor"].includes(modeName)
         ? { ...options, host: room.hostParticipant, hostConnected: true, connectedPlayerIds: room.connectedPlayerIds() }
-        : ["imposter", "drinking"].includes(modeName) ? { ...options, adminName: room.hostName } : options;
+        : modeName === "drinking"
+          ? { ...options, adminName: room.hostName, host: room.hostParticipant, connectedPlayerIds: room.connectedPlayerIds() }
+          : modeName === "imposter" ? { ...options, adminName: room.hostName } : options;
       if (room.gameEngine.selectMode(modeName, room.transport, modeOptions)) {
         room.refreshPresence();
         room.clearTimer(true);
