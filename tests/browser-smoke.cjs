@@ -129,24 +129,27 @@ async function main() {
       await p.until(`performance.timeOrigin !== ${previous}`);
     }
     const admin = await page("/");
+    const pixelPictures = require("../backend/src/questions/pixelPictures.json");
     const imageChecks = await admin.evaluate(`(async () => {
-      const sources = await (await fetch('/pixel/commons/sources.json')).json();
+      const sources = ${JSON.stringify(pixelPictures.map(q => q.image))};
       const results = [];
       let index = 0;
       await Promise.all(Array.from({length:4}, async () => {
         while(index < sources.length) {
-          const source = sources[index++];
+          const src = sources[index++];
           const image = new Image();
-          await new Promise((resolve,reject) => { image.onload=resolve; image.onerror=()=>reject(Error('Cannot decode '+source.filename)); image.src='/pixel/commons/'+source.filename; });
-          results.push({filename:source.filename,width:image.naturalWidth,height:image.naturalHeight});
-          image.onload=null; image.onerror=null; image.removeAttribute('src');
+          image.src = src;
+          await image.decode();
+          results.push({src,width:image.naturalWidth,height:image.naturalHeight});
         }
       }));
       return results;
     })()`);
-    assert.equal(imageChecks.length,100);
+    assert.equal(imageChecks.length,pixelPictures.length);
     assert.ok(imageChecks.every(image => image.width > 0 && image.height > 0));
-    console.log("Browser smoke: all 100 imported images load and decode.");
+    assert.ok(imageChecks.filter(image => image.src.startsWith("/pixel/silvester/"))
+      .every(image => image.width === 1024 && image.height === 1024));
+    console.log("Browser smoke: all active pixel images load and decode.");
     await admin.text("Game Night mit Pame");
     assert.equal(await admin.evaluate("document.querySelector('.settings-button').textContent.trim()"), "");
     assert.equal(await admin.evaluate("document.querySelector('.settings-button').getAttribute('aria-label')"), "Einstellungen");
@@ -1057,6 +1060,7 @@ async function main() {
     await admin.button("Lobby");
     await estimatePreparation(1);
     await viewport(admin,360,800);
+    gameEngine.currentMode.questions[0] = { question: "Wie lang ist die Pfrimm? (in Km)", answer: 42.7, unit: "km" };
     await admin.button("Start");
     await alice.until("!!document.querySelector('input[type=number]')");
     assert.equal(await admin.evaluate("document.querySelector('.app-content .room-banner')"),null);
@@ -1092,13 +1096,39 @@ async function main() {
     await snapshot(admin,"estimate-host-1440");
     gameEngine.currentMode.questions[0]=savedQuestion;
     gameEngine.currentMode.sendState();
+    await alice.text("0 von 2 abgegeben");
+    assert.equal(await alice.evaluate("document.querySelector('#estimate-unit').textContent"), "km");
+    assert.equal(await alice.evaluate("document.querySelector('.estimate-progress').value"), 1);
+    await bob.input('input[type="number"]', 42.7);
+    await bob.button("Antwort abgeben");
+    await alice.text("1 von 2 abgegeben");
     await alice.input('input[type="number"]', 0);
     await alice.button("Antwort abgeben");
     await alice.until("document.querySelector('button') && Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Antwort gesendet' && b.disabled)");
     await reload(alice);
     await alice.until("document.querySelector('input[type=number]')?.value === '0'");
     await admin.button("Antworten aufdecken");
-    await alice.text("Richtige Antwort:");
+    for (const p of [alice, admin, bob]) {
+      await p.until("document.querySelector('.estimate-round')?.dataset.phase==='guesses'");
+      assert.equal(await p.evaluate("document.querySelectorAll('.estimate-dots i').length"), 2);
+      assert.equal(await p.evaluate("!!document.querySelector('.estimate-marker, .estimate-rows')"), false);
+    }
+    await snapshot(alice, "estimate-guesses");
+    await reload(bob);
+    for (const p of [alice, admin, bob]) {
+      await p.until("!!document.querySelector('.estimate-marker')");
+      await p.text("42,7 km");
+      assert.equal(await p.evaluate("!!document.querySelector('.estimate-rows')"), false);
+    }
+    await snapshot(alice, "estimate-solution");
+    for (const p of [alice, admin, bob]) await p.until("document.querySelectorAll('.estimate-rows li').length===2");
+    await alice.text("Alice (du)");
+    await bob.text("Bob (du)");
+    for (const p of [alice, admin, bob]) {
+      assert.deepEqual(await p.evaluate("[...document.querySelectorAll('.estimate-person span')].map(e => e.textContent)"), ["42,7", "0"]);
+    }
+    await snapshot(admin, "estimate-results-host");
+    await snapshot(alice, "estimate-results-player");
     await admin.button("Rangliste");
     await alice.text("Rangliste");
     await admin.button("Schließen");
@@ -1116,6 +1146,7 @@ async function main() {
     console.log("Browser smoke: estimate and reload passed.");
 
     await mode("Pixelraten");
+    assert.equal(await admin.evaluate("document.querySelector('.setup-dialog input').max"), String(pixelPictures.length));
     await admin.input('input[type="number"]', "");
     assert.equal(await admin.evaluate("Array.from(document.querySelectorAll('.setup-dialog button')).find(b=>b.textContent==='Zur Vorbereitung').disabled"),true);
     await admin.input('input[type="number"]', 3);
@@ -1137,20 +1168,20 @@ async function main() {
     await reload(alice);
     await alice.text("Der Spielleiter startet die Runde.");
     assert.equal(gameEngine.getState().pixelReveal.elapsedMs,0,"Preparation and reload do not consume playing time");
-    await admin.button("Start");
-    for (const p of [admin,alice]) await p.until("!document.querySelector('.pixel-intro') && document.querySelector('.pixel-canvas')?.dataset.revealRunning === 'true'");
-    const importedPictures = JSON.parse(fs.readFileSync(path.resolve(__dirname,"../backend/src/questions/pixelPictures.json"),"utf8")).filter(question=>question.credit);
     const pixelMode = gameEngine.currentMode;
-    pixelMode.pauseReveal();
-    pixelMode.questions = importedPictures.slice(0,3);
-    pixelMode.elapsedMs = 0;
-    pixelMode.resumeReveal();
-    pixelMode.sendState();
-    const creditId = path.basename(importedPictures[0].image, path.extname(importedPictures[0].image));
-    const creditHref = "/pixel/commons/sources.html#" + encodeURIComponent(creditId);
-    await admin.until(`document.querySelector('.pixel-credit a')?.getAttribute('href') === ${JSON.stringify(creditHref)}`);
-    assert.equal(await admin.evaluate("document.querySelector('.pixel-credit').textContent"),"Bildnachweis");
-    assert.equal(await admin.evaluate(`(async()=>{const html=await(await fetch('/pixel/commons/sources.html')).text();const doc=new DOMParser().parseFromString(html,'text/html');return doc.getElementById(${JSON.stringify(creditId)})?.textContent.includes(${JSON.stringify(importedPictures[0].credit.author)});})()`),true,"Compact credit link points to the current image's full attribution");
+    const credited = pixelPictures.filter(q => q.image.startsWith("/pixel/commons/"));
+    if (credited.length >= 3) pixelMode.questions = credited.slice(0, 3);
+    await admin.button("Start");
+    const checkCredit = async (page, question) => {
+      if (!question.credit) {
+        assert.equal(await page.evaluate("document.querySelector('.pixel-credit')"), null);
+        return;
+      }
+      const creditId = path.basename(question.image, path.extname(question.image));
+      const href = "/pixel/commons/sources.html#" + encodeURIComponent(creditId);
+      await page.until(`document.querySelector('.pixel-credit a')?.getAttribute('href') === ${JSON.stringify(href)}`);
+      assert.equal(await page.evaluate("document.querySelector('.pixel-credit').textContent"),"Bildnachweis");
+    };
     const pixelSignature = `(() => {
       const canvas = document.querySelector('.pixel-canvas');
       const context = canvas.getContext('2d');
@@ -1160,6 +1191,9 @@ async function main() {
       return { width: canvas.width, height: canvas.height, hash: hash >>> 0, progress: Number(canvas.dataset.revealProgress) };
     })()`;
     for (const p of [admin,alice]) await p.until("document.querySelector('.pixel-canvas')?.dataset.revealRunning === 'true'");
+    await checkCredit(admin, pixelMode.questions[0]);
+    await admin.text(pixelMode.questions[0].title);
+    assert.equal(await alice.evaluate("document.body.innerText.includes(" + JSON.stringify(pixelMode.questions[0].title) + ")"), false);
     assert.equal(await alice.evaluate("document.querySelector('.pixel-credit')"),null,"Player credit stays hidden while guessing");
     const source = gameEngine.currentMode.getState().image;
     const first = await alice.evaluate(pixelSignature);
@@ -1188,7 +1222,7 @@ async function main() {
     await admin.text("Bob hat gebuzzert!");
     await admin.button("✔ Richtig");
     await alice.until("document.querySelector('.pixel-canvas')?.dataset.revealProgress === '1'");
-    await alice.until(`document.querySelector('.pixel-credit a')?.getAttribute('href') === ${JSON.stringify(creditHref)}`);
+    await checkCredit(alice, pixelMode.questions[0]);
     assert.deepEqual(await admin.evaluate(pixelSignature),await alice.evaluate(pixelSignature));
     const originalHash = await alice.evaluate(`(async () => {
       const image = new Image();
@@ -1225,7 +1259,7 @@ async function main() {
     await snapshot(alice,"pixel-animation-29-seconds");
     await alice.until("document.querySelector('.pixel-canvas')?.dataset.revealProgress === '1'",35000);
     await admin.text("Aufgelöst");
-    await alice.until("document.querySelector('.pixel-credit a')?.textContent === 'Bildnachweis'");
+    await checkCredit(alice, pixelMode.questions[1]);
     assert.equal(activePixelMode.currentIndex,imageIndex,"The clear image stays until the host continues");
     assert.equal(activePixelMode.step,3);
     assert.equal(await alice.evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='BUZZ!')"),false);
@@ -1237,21 +1271,76 @@ async function main() {
 
     console.log("Browser smoke: pixel animation, pause/resume, reconnect and 30-second reveal passed.");
 
-    await mode("Who Is?");
-    await admin.input('input[type="number"]', 1);
-    await admin.button("Spiel starten");
-    await reload(admin);
-    await admin.text("Alle Hinweise:");
+    async function startWhoIs(variant, rounds) {
+      await mode("Who Is?");
+      await admin.evaluate(`(() => {
+        const select = document.querySelector('.setup-dialog select');
+        select.value = ${JSON.stringify(variant)};
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      if (variant === "guesstheyear") {
+        await admin.text("Es gibt kein Zeitlimit.");
+        assert.equal(await admin.evaluate("document.querySelector('.setup-dialog input').max"), "36");
+      }
+      await admin.input('input[type="number"]', rounds);
+      await admin.button("Spiel starten");
+      await alice.text("BUZZ!");
+      assert.equal(gameEngine.currentMode.variant, variant);
+    }
+    for (const variant of ["whois_emojis", "guessthebeer"]) {
+      await startWhoIs(variant, 1);
+      await reload(admin);
+      await admin.text("Alle Hinweise:");
+      const question = gameEngine.currentMode.questions[0];
+      await alice.text(question.hints[0]);
+      await bob.button("BUZZ!");
+      await admin.button("✘ Falsch");
+      await bob.text("gesperrt");
+      await alice.button("BUZZ!");
+      await admin.button("✔ Richtig");
+      await alice.text(question.title);
+      await admin.button("Nächste Person");
+      await admin.text("Punktestand");
+      await admin.button("Lobby");
+    }
+
+    await startWhoIs("guesstheyear", 2);
+    const [firstYear, secondYear] = gameEngine.currentMode.questions;
+    for (const p of [alice, admin]) {
+      await p.text("Welches Jahr wird gesucht?");
+      await p.text("Runde 1 von 2");
+      await p.text(firstYear.hints[0]);
+      assert.equal(await p.evaluate("document.querySelectorAll('.year-locked').length"), 3);
+      for (const [width, height] of [[320,568],[390,844],[1440,900]]) {
+        await viewport(p,width,height);
+        assert.ok(await p.evaluate("document.querySelector('.year-round').getBoundingClientRect().bottom <= innerHeight"));
+      }
+      await viewport(p,390,844);
+    }
+    assert.equal(await alice.evaluate("document.body.innerText.includes(" + JSON.stringify(firstYear.title) + ")"), false);
+    await admin.button("Nächster Hinweis");
+    await alice.text(firstYear.hints[1]);
+    await reload(alice);
+    await alice.text(firstYear.hints[1]);
+    await snapshot(alice,"year-player-390");
     await bob.button("BUZZ!");
     await admin.button("✘ Falsch");
-    await bob.text("gesperrt");
+    await bob.text("Du bist für diese Runde gesperrt.");
     await alice.button("BUZZ!");
+    await admin.text("Alice hat gebuzzert!");
     await admin.button("✔ Richtig");
-    await admin.button("Nächste Person");
+    await alice.text(firstYear.title);
+    await admin.text(firstYear.hints[3]);
+    await snapshot(admin,"year-host-390");
+    await admin.button("Nächste Runde");
+    await bob.text("Runde 2 von 2");
+    await bob.text("BUZZ!");
+    await admin.button("Auflösen");
+    await alice.text(secondYear.title);
+    await admin.button("Zum Endstand");
     await admin.text("Punktestand");
     await admin.button("Lobby");
-
-    console.log("Browser smoke: WhoIs passed.");
+    console.log("Browser smoke: all three Who Is variants passed.");
 
     async function whatIsPreparation() {
       await mode("What Is?");

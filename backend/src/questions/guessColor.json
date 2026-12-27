@@ -29,5 +29,13 @@
   {"id":"maggie","name":"Maggie Simpson","category":"character","original":"#69CFF7","source":"Eigener Upload / pyjama.png","format":"layers","area":"Schlafanzug und Schleife"},
   {"id":"steve","name":"Steve","category":"character","original":"#36B1BE","source":"Eigener Upload / tshirt.avif","format":"layers","area":"T-Shirt"},
   {"id":"caillou","name":"Caillou","category":"character","original":"#FFD300","source":"Eigener Upload / tshirt.jpg","format":"layers","area":"T-Shirt"},
-  {"id":"thaddaeus","name":"Thaddäus","category":"character","original":"#D59F1E","source":"Eigener Upload / tshirt.webp","format":"layers","area":"Poloshirt"}
+  {"id":"thaddaeus","name":"Thaddäus","category":"character","original":"#D59F1E","source":"Eigener Upload / tshirt.webp","format":"layers","area":"Poloshirt"},
+  {"id":"obelix","name":"Obelix","category":"character","original":"#8CB5D6","source":"Eigener Upload / blaue streifen hose.png","format":"layers","area":"Hosenstreifen"},
+  {"id":"gary","name":"Gary","category":"character","original":"#F9C8C4","source":"Eigener Upload / das haus.webp","format":"layers","area":"Schneckenhaus"},
+  {"id":"milka","name":"Milka","category":"food","original":"#7F6CAE","source":"Eigener Upload / das lila.webp","format":"layers","area":"Verpackung"},
+  {"id":"naruto","name":"Naruto","category":"character","original":"#EA8F45","source":"Eigener Upload / das orange.webp","format":"layers","area":"Jacke und Hose"},
+  {"id":"minion","name":"Minion","category":"character","original":"#F8DD6C","source":"Eigener Upload / gelbe haut.webp","format":"layers","area":"Haut"},
+  {"id":"wormser-drache","name":"Wormser Drache","category":"character","original":"#43A62A","source":"Eigener Upload / grün der haut außer bauch und horn.png","format":"layers","area":"Haut"},
+  {"id":"ferb","name":"Ferb","category":"character","original":"#4B2582","source":"Eigener Upload / hose.webp","format":"layers","area":"Hose"},
+  {"id":"milhouse","name":"Milhouse","category":"character","original":"#EACEE3","source":"Eigener Upload / tshirt.png","format":"layers","area":"T-Shirt"}
 ]

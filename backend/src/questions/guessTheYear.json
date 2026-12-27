@@ -1,0 +1,362 @@
+[
+  {
+    "id": 1,
+    "title": "1990",
+    "hints": [
+      "Das Weltraumteleskop Hubble wird ins All gebracht.",
+      "„Kevin – Allein zu Haus“ kommt in den USA ins Kino.",
+      "Deutschland gewinnt die Fußball-WM in Italien.",
+      "Deutschland wird wiedervereinigt."
+    ]
+  },
+  {
+    "id": 2,
+    "title": "1991",
+    "hints": [
+      "„Sonic the Hedgehog“ erscheint für den Sega Mega Drive.",
+      "Disneys „Die Schöne und das Biest“ feiert in den USA seine Kinopremiere.",
+      "Die Gletschermumie Ötzi wird in den Alpen entdeckt.",
+      "Die Sowjetunion löst sich auf."
+    ]
+  },
+  {
+    "id": 3,
+    "title": "1992",
+    "hints": [
+      "Der Vertrag von Maastricht wird unterzeichnet.",
+      "Das erste Mario-Kart-Spiel erscheint in Japan.",
+      "Dänemark wird überraschend Fußball-Europameister.",
+      "Die Olympischen Sommerspiele finden in Barcelona statt."
+    ]
+  },
+  {
+    "id": 4,
+    "title": "1993",
+    "hints": [
+      "Die Mysteryserie „Akte X“ startet im US-Fernsehen.",
+      "Der Shooter Doom erscheint.",
+      "Die Europäische Union entsteht mit dem Inkrafttreten des Vertrags von Maastricht.",
+      "„Jurassic Park“ kommt ins Kino."
+    ]
+  },
+  {
+    "id": 5,
+    "title": "1994",
+    "hints": [
+      "Jeff Bezos gründet Amazon.",
+      "Die erste PlayStation erscheint in Japan.",
+      "Disneys „Der König der Löwen“ kommt ins Kino.",
+      "Michael Schumacher wird erstmals Formel-1-Weltmeister."
+    ]
+  },
+  {
+    "id": 6,
+    "title": "1995",
+    "hints": [
+      "Österreich, Finnland und Schweden treten der EU bei.",
+      "Der Film „Toy Story“ kommt in die US-Kinos.",
+      "An vielen europäischen Binnengrenzen fallen die Personenkontrollen weg.",
+      "Christo und Jeanne-Claude verhüllen den Berliner Reichstag."
+    ]
+  },
+  {
+    "id": 7,
+    "title": "1996",
+    "hints": [
+      "Die ersten Pokémon-Spiele erscheinen in Japan.",
+      "Die ersten Tamagotchis werden in Japan verkauft.",
+      "Die Spice Girls veröffentlichen „Wannabe“.",
+      "Deutschland gewinnt die Fußball-EM durch Oliver Bierhoffs Golden Goal."
+    ]
+  },
+  {
+    "id": 8,
+    "title": "1997",
+    "hints": [
+      "Der Schachcomputer Deep Blue besiegt Garri Kasparow in einem Match.",
+      "Das erste Harry-Potter-Buch erscheint in Großbritannien.",
+      "Prinzessin Diana stirbt in Paris.",
+      "„Titanic“ mit Leonardo DiCaprio und Kate Winslet kommt in die US-Kinos."
+    ]
+  },
+  {
+    "id": 9,
+    "title": "1998",
+    "hints": [
+      "Der Game Boy Color kommt auf den Markt.",
+      "Gerhard Schröder wird Bundeskanzler.",
+      "Google wird gegründet.",
+      "Frankreich gewinnt zum ersten Mal die Fußball-WM."
+    ]
+  },
+  {
+    "id": 10,
+    "title": "1999",
+    "hints": [
+      "Die Musiktauschbörse Napster geht an den Start.",
+      "Die Serie SpongeBob Schwammkopf läuft erstmals im US-Fernsehen.",
+      "Keanu Reeves ist im ersten „Matrix“-Film zu sehen.",
+      "Der Euro wird als Buchgeld eingeführt."
+    ]
+  },
+  {
+    "id": 11,
+    "title": "2000",
+    "hints": [
+      "Das erste „Die Sims“-Spiel erscheint.",
+      "Die erste deutsche Staffel von „Big Brother“ startet.",
+      "Die Weltausstellung Expo findet in Hannover statt.",
+      "Sydney richtet die Olympischen Sommerspiele aus."
+    ]
+  },
+  {
+    "id": 12,
+    "title": "2001",
+    "hints": [
+      "Wikipedia geht online.",
+      "Apple stellt den ersten iPod vor.",
+      "Der erste Shrek-Film kommt ins Kino.",
+      "Der erste Harry-Potter-Film kommt ins Kino."
+    ]
+  },
+  {
+    "id": 13,
+    "title": "2002",
+    "hints": [
+      "Die erste Staffel von „Deutschland sucht den Superstar“ startet.",
+      "„Spider-Man“ mit Tobey Maguire kommt ins Kino.",
+      "Brasilien besiegt Deutschland im Fußball-WM-Finale.",
+      "Die Euro-Münzen und Euro-Banknoten kommen in Umlauf."
+    ]
+  },
+  {
+    "id": 14,
+    "title": "2003",
+    "hints": [
+      "Das soziale Netzwerk Myspace wird gegründet.",
+      "Die Concorde absolviert ihren letzten Flug.",
+      "Arnold Schwarzenegger wird Gouverneur von Kalifornien.",
+      "„Findet Nemo“ kommt ins Kino."
+    ]
+  },
+  {
+    "id": 15,
+    "title": "2004",
+    "hints": [
+      "World of Warcraft erscheint in Nordamerika.",
+      "Mark Zuckerberg startet Facebook.",
+      "Michael Schumacher gewinnt seinen siebten Formel-1-WM-Titel.",
+      "Griechenland gewinnt überraschend die Fußball-EM in Portugal."
+    ]
+  },
+  {
+    "id": 16,
+    "title": "2005",
+    "hints": [
+      "Microsoft bringt die Xbox 360 in Europa auf den Markt.",
+      "YouTube wird gegründet.",
+      "Joseph Ratzinger wird Papst Benedikt XVI.",
+      "Angela Merkel wird erstmals Bundeskanzlerin."
+    ]
+  },
+  {
+    "id": 17,
+    "title": "2006",
+    "hints": [
+      "Die Nintendo Wii kommt in Europa auf den Markt.",
+      "Twitter geht online.",
+      "Pluto verliert seinen Status als Planet und gilt fortan als Zwergplanet.",
+      "Die Fußball-Weltmeisterschaft findet in Deutschland statt."
+    ]
+  },
+  {
+    "id": 18,
+    "title": "2007",
+    "hints": [
+      "Netflix startet seinen Streamingdienst in den USA.",
+      "„Ratatouille“ kommt ins Kino.",
+      "Der siebte und letzte Band der ursprünglichen Harry-Potter-Reihe erscheint.",
+      "Steve Jobs präsentiert das erste iPhone."
+    ]
+  },
+  {
+    "id": 19,
+    "title": "2008",
+    "hints": [
+      "Google veröffentlicht seinen Webbrowser Chrome.",
+      "Der Pixar-Film „WALL·E“ kommt ins Kino.",
+      "Die Olympischen Sommerspiele finden in Peking statt.",
+      "Barack Obama gewinnt erstmals die US-Präsidentschaftswahl."
+    ]
+  },
+  {
+    "id": 20,
+    "title": "2009",
+    "hints": [
+      "WhatsApp wird gegründet.",
+      "Usain Bolt läuft bei der WM in Berlin die 100 Meter in 9,58 Sekunden.",
+      "„Avatar – Aufbruch nach Pandora“ kommt ins Kino.",
+      "Michael Jackson stirbt."
+    ]
+  },
+  {
+    "id": 21,
+    "title": "2010",
+    "hints": [
+      "Instagram geht an den Start.",
+      "Apple bringt das erste iPad heraus.",
+      "Lena gewinnt mit „Satellite“ den Eurovision Song Contest.",
+      "Die Fußball-WM findet in Südafrika statt."
+    ]
+  },
+  {
+    "id": 22,
+    "title": "2011",
+    "hints": [
+      "Die App, aus der Snapchat entsteht, erscheint unter dem Namen Picaboo.",
+      "In Deutschland wird die Wehrpflicht ausgesetzt.",
+      "„Game of Thrones“ startet im US-Fernsehen.",
+      "Prinz William heiratet Kate Middleton."
+    ]
+  },
+  {
+    "id": 23,
+    "title": "2012",
+    "hints": [
+      "Der NASA-Rover Curiosity landet auf dem Mars.",
+      "Das Musikvideo zu „Gangnam Style“ erreicht als erstes eine Milliarde YouTube-Aufrufe.",
+      "Felix Baumgartner springt aus der Stratosphäre zur Erde.",
+      "Die Olympischen Sommerspiele finden in London statt."
+    ]
+  },
+  {
+    "id": 24,
+    "title": "2013",
+    "hints": [
+      "Papst Franziskus wird gewählt.",
+      "Disneys „Die Eiskönigin“ kommt ins Kino.",
+      "Bayern München gewinnt das deutsche Champions-League-Finale gegen Dortmund.",
+      "GTA V erscheint."
+    ]
+  },
+  {
+    "id": 25,
+    "title": "2014",
+    "hints": [
+      "Das Raumfahrzeug Philae landet auf einem Kometen.",
+      "Amazon übernimmt die Streamingplattform Twitch.",
+      "Die Ice Bucket Challenge wird zum Internetphänomen.",
+      "Deutschland wird in Brasilien Fußball-Weltmeister."
+    ]
+  },
+  {
+    "id": 26,
+    "title": "2015",
+    "hints": [
+      "Das Pariser Klimaabkommen wird verabschiedet.",
+      "Microsoft veröffentlicht Windows 10.",
+      "Der VW-Abgasskandal wird öffentlich.",
+      "„Star Wars: Das Erwachen der Macht“ kommt ins Kino."
+    ]
+  },
+  {
+    "id": 27,
+    "title": "2016",
+    "hints": [
+      "Portugal gewinnt erstmals die Fußball-Europameisterschaft.",
+      "Die Olympischen Sommerspiele finden in Rio de Janeiro statt.",
+      "Donald Trump gewinnt erstmals die US-Präsidentschaftswahl.",
+      "Pokémon GO erscheint und löst weltweit einen Hype aus."
+    ]
+  },
+  {
+    "id": 28,
+    "title": "2017",
+    "hints": [
+      "Die Ehe für gleichgeschlechtliche Paare wird in Deutschland möglich.",
+      "Luis Fonsi und Daddy Yankee veröffentlichen „Despacito“.",
+      "Fidget Spinner werden zum großen Trend.",
+      "Nintendo bringt die erste Switch auf den Markt."
+    ]
+  },
+  {
+    "id": 29,
+    "title": "2018",
+    "hints": [
+      "„Avengers: Infinity War“ kommt ins Kino.",
+      "Prinz Harry heiratet Meghan Markle.",
+      "Die App Musical.ly geht in TikTok auf.",
+      "Deutschland scheidet bei der Fußball-WM in der Gruppenphase aus."
+    ]
+  },
+  {
+    "id": 30,
+    "title": "2019",
+    "hints": [
+      "Disney+ geht in den USA an den Start.",
+      "Greta Thunberg überquert den Atlantik auf einem Segelboot.",
+      "„Avengers: Endgame“ kommt ins Kino.",
+      "In der Pariser Kathedrale Notre-Dame bricht ein Großbrand aus."
+    ]
+  },
+  {
+    "id": 31,
+    "title": "2020",
+    "hints": [
+      "„Animal Crossing: New Horizons“ erscheint.",
+      "Großbritannien tritt aus der Europäischen Union aus.",
+      "Sony bringt die PlayStation 5 auf den Markt.",
+      "Die Corona-Pandemie führt in Deutschland zum ersten Lockdown."
+    ]
+  },
+  {
+    "id": 32,
+    "title": "2021",
+    "hints": [
+      "Das Containerschiff Ever Given blockiert den Suezkanal.",
+      "Italien gewinnt das EM-Finale gegen England in Wembley.",
+      "„Squid Game“ wird zum weltweiten Netflix-Hit.",
+      "Olaf Scholz wird Bundeskanzler."
+    ]
+  },
+  {
+    "id": 33,
+    "title": "2022",
+    "hints": [
+      "Die New York Times übernimmt das Rätselspiel Wordle.",
+      "OpenAI veröffentlicht ChatGPT.",
+      "Queen Elizabeth II. stirbt.",
+      "Argentinien gewinnt die Fußball-WM in Katar."
+    ]
+  },
+  {
+    "id": 34,
+    "title": "2023",
+    "hints": [
+      "Das Deutschlandticket wird eingeführt.",
+      "Deutschland wird erstmals Basketball-Weltmeister.",
+      "Twitter wird in X umbenannt.",
+      "„Barbie“ und „Oppenheimer“ sorgen gemeinsam für den Kino-Hype „Barbenheimer“."
+    ]
+  },
+  {
+    "id": 35,
+    "title": "2024",
+    "hints": [
+      "Taylor Swift spielt im Rahmen ihrer Eras Tour in Gelsenkirchen.",
+      "Stefan Raab feiert mit einem Boxkampf gegen Regina Halmich sein TV-Comeback.",
+      "Die Olympischen Sommerspiele finden in Paris statt.",
+      "Die Fußball-Europameisterschaft findet in Deutschland statt."
+    ]
+  },
+  {
+    "id": 36,
+    "title": "2025",
+    "hints": [
+      "„Ein Minecraft Film“ kommt ins Kino.",
+      "Papst Leo XIV. wird gewählt.",
+      "Nintendo bringt die Switch 2 auf den Markt.",
+      "Friedrich Merz wird Bundeskanzler."
+    ]
+  }
+]

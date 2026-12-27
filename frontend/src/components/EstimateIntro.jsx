@@ -17,9 +17,9 @@ export default function EstimateIntro({ totalQuestions, socket, isAdmin = false 
       </article>
     </div>
     <ol className="pixel-intro__rules">
-      <li><strong>Gib deine Schätzung ein.</strong> Alle Mitspielenden geben ihren Tipp auf ihrem eigenen Gerät ab.</li>
-      <li><strong>Die Spielleitung löst auf.</strong> Dann seht ihr die richtige Antwort und wie nah eure Tipps dran waren.</li>
-      <li>Je näher dein Tipp an der richtigen Antwort liegt, desto besser dein Platz.</li>
+      <li><strong>Gib deine Schätzung ein.</strong> Achte auf die Einheit im Feld. Bis zur Auflösung kannst du deinen Tipp ändern.</li>
+      <li><strong>Die Spielleitung löst auf.</strong> Zuerst seht ihr eure Tipps anonym auf dem Zahlenstrahl. Dann erscheint die richtige Antwort in Türkis.</li>
+      <li><strong>Vergleicht eure Plätze.</strong> Je kleiner der Abstand zur Lösung, desto besser dein Platz. Bei gleichem Abstand bekommt ihr denselben Platz und gleich viele Punkte.</li>
     </ol>
     <div className="pixel-intro__points estimate-intro__points" aria-label="Punkte je Platzierung">
       <div><span>Platz 1</span><strong>3 Punkte</strong></div>

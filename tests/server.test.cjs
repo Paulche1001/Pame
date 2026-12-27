@@ -43,7 +43,7 @@ async function fixture(t, options) {
     return socket.timeout(2000).emitWithAck("player_join", { playerId: id, playerToken: token, name, roomCode: code });
   }
   async function select(modeName, options = {}) {
-    const state = waitFor(admin, "admin_state", s => s.mode === (modeName.startsWith("whois") || modeName === "guessthebeer" ? "whois" : modeName));
+    const state = waitFor(admin, "admin_state", s => s.mode === (modeName.startsWith("whois") || modeName.startsWith("guessthe") ? "whois" : modeName));
     admin.emit("admin_select_mode", { modeName, options: { adminName: "Host", ...options } });
     const selected = await state;
     const startAction = { pixel: "start_pixel", estimate: "start_estimate", whatis: "start_whatis" }[modeName];
@@ -533,6 +533,46 @@ test("public host key: anonymous and incorrect admin requests cannot read or con
   const changed = waitFor(guest, "admin_state", s => s.mode === "pixel");
   guest.emit("admin_select_mode", "pixel");
   assert.equal((await changed).mode, "pixel");
+});
+
+test("Guess the Year: hints, buzz and reveal are synchronized across reconnects", async t => {
+  const f = await fixture(t);
+  const alice = await f.connect(), bob = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  await f.join(bob, "bob", "Bob");
+  const initial = waitFor(alice, "game_state", s => s.variant === "guesstheyear");
+  const host = await f.select("guesstheyear", { questionCount: 2 });
+  assert.equal((await initial).title, null);
+  const clue = waitFor(bob, "game_state", s => s.hintStep === 1);
+  alice.emit("admin_action", "reveal_year");
+  f.admin.emit("admin_action", "next_hint");
+  assert.deepEqual((await clue).hints, host.hints.slice(0, 2));
+  const buzz = waitFor(f.admin, "admin_state", s => s.buzzedPlayer?.id === "alice");
+  alice.emit("player_action", { action: "buzz" });
+  await buzz;
+  const blocked = waitFor(bob, "game_state", s => s.blockedPlayers.includes("alice"));
+  f.admin.emit("admin_action", "next_hint");
+  f.admin.emit("admin_action", "wrong");
+  assert.equal((await blocked).hintStep, 1);
+  alice.disconnect();
+  const resumed = await f.connect();
+  const restored = waitFor(resumed, "game_state", s => s.variant === "guesstheyear");
+  await f.join(resumed, "alice", "Alice");
+  const view = await restored;
+  assert.deepEqual(view.blockedPlayers, ["alice"]);
+  assert.deepEqual(view.hints, host.hints.slice(0, 2));
+  assert.equal(view.title, null);
+  const correct = waitFor(resumed, "game_state", s => s.hintStep === 4);
+  const buzzBob = waitFor(f.admin, "admin_state", s => s.buzzedPlayer?.id === "bob");
+  bob.emit("player_action", { action: "buzz" });
+  await buzzBob;
+  f.admin.emit("admin_action", "correct");
+  const result = await correct;
+  assert.equal(result.title, host.title);
+  assert.equal(result.players.find(p => p.id === "bob").points, 3);
+  const next = waitFor(resumed, "game_state", s => s.round === 2);
+  f.admin.emit("admin_action", "next_hint");
+  assert.deepEqual((await next).blockedPlayers, []);
 });
 
 test("real sockets: reconnect keeps score, late join can answer, stolen ID and stale tab cannot act", async t => {

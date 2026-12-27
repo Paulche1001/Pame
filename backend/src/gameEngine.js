@@ -21,6 +21,7 @@ const estimateSets = {
 const whoIsSets = {
   whois_emojis: require("./questions/whoIsQuestionsEmojis.json"),
   guessthebeer: require("./questions/guessTheBeer.json"),
+  guesstheyear: require("./questions/guessTheYear.json"),
 };
 
 function createGameEngine({ roomCode = null } = {}) {
@@ -98,7 +99,11 @@ function createGameEngine({ roomCode = null } = {}) {
         screen: "game", ...state,
         ...(this.lobbyHost && { leaderboardHost: publicPlayers([this.lobbyHost])[0] }),
         roomCode,
-        ...(viewer.role === "admin" ? { pixelImageCount: pixelPictures.length, colorMotifCount: GuessColorMode.motifCount } : {}),
+        ...(viewer.role === "admin" ? {
+          pixelImageCount: pixelPictures.length,
+          colorMotifCount: GuessColorMode.motifCount,
+          yearCount: whoIsSets.guesstheyear.length,
+        } : {}),
         gameId,
         roundKey: `${roomCode || ""}:${gameId}:${currentMode?.currentIndex ?? 0}:${currentMode?.round ?? 0}:${currentMode?.letter ?? ""}`,
         mode: state.mode ?? (state.screen === "end" || !currentMode ? null : activeModeName),

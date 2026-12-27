@@ -105,7 +105,7 @@ test("every admin/player game view renders real server states through complete p
   const players = ["Alice", "Bob"].map((name, i) => ({ name, id: `p${i}`, socketId: `s${i}`, points: 0 }));
   engine.setPlayers(players);
   const io = { emit() {}, to() { return this; } };
-  const modes = { estimate: "Estimate", pixel: "Pixel", whois_emojis: "WhoIs", guessthebeer: "WhoIs", whatis: "WhatIs", slf: "SLF", test: "Test", imposter: "Imposter", drinking: "Drinking", montagsmaler: "Montagsmaler" };
+  const modes = { estimate: "Estimate", pixel: "Pixel", whois_emojis: "WhoIs", guessthebeer: "WhoIs", guesstheyear: "WhoIs", whatis: "WhatIs", slf: "SLF", test: "Test", imposter: "Imposter", drinking: "Drinking", montagsmaler: "Montagsmaler" };
   async function render(prefix, suffix, state) {
     const { default: Component } = await server.ssrLoadModule(`/src/pages/${prefix}${suffix}.jsx`);
     const html = renderToStaticMarkup(React.createElement(Component, { gameState: state, playerId: "p0", socket: { emit() {} }, timer: null, toggleLeaderboard() {} }));
@@ -172,7 +172,7 @@ test("every admin/player game view renders real server states through complete p
       engine.handleAdminAction({ action: "reveal" });
       await check();
     }
-    if (["pixel", "whois_emojis", "guessthebeer"].includes(mode)) {
+    if (["pixel", "whois_emojis", "guessthebeer", "guesstheyear"].includes(mode)) {
       engine.handlePlayerAction({ id: "s0" }, { action: "buzz" });
       await check();
       engine.handleAdminAction("correct");

@@ -1,0 +1,95 @@
+.game-surface:has(.year-round) {
+  max-width: 720px;
+  margin-inline: auto;
+}
+.game-surface:has(.year-round) .round-heading {
+  gap: 6px;
+  margin-bottom: clamp(12px, 3dvh, 30px);
+  padding: 0 0 12px;
+}
+.year-round {
+  gap: clamp(10px, 2dvh, 20px);
+  text-align: center;
+}
+.round-content.year-round h1 {
+  font-size: clamp(1.35rem, 5vw, 2.25rem);
+  text-wrap: balance;
+}
+.year-preview, .year-guide, .year-footer {
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.4;
+}
+.year-preview strong { color: var(--game-accent); }
+.year-answer {
+  font: 800 clamp(3rem, 9dvh, 5.5rem)/1 "Trebuchet MS", sans-serif;
+  color: var(--game-accent);
+  letter-spacing: -.03em;
+}
+.year-hints {
+  display: grid;
+  gap: clamp(8px, 1.4dvh, 14px);
+  text-align: left;
+}
+.year-hints li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: clamp(54px, 9dvh, 88px);
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: clamp(.95rem, 2.6vw, 1.16rem);
+  line-height: 1.38;
+}
+.year-hint-index {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #ffbf701a;
+  color: var(--game-accent);
+  font-weight: 800;
+}
+.year-hints li[data-locked="true"] { background: #21192f66; border-style: dashed; }
+.year-hints li[data-locked="true"] .year-hint-index { background: #30243d; color: var(--muted); }
+.year-locked { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .88rem; }
+.year-buzz, .year-blocked { font-weight: 700; color: #b9e77f; line-height: 1.35; }
+.year-blocked { color: #ffacba; }
+.year-actions, .year-footer { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.year-actions .btn { flex: 1; padding-inline: 8px; }
+.year-footer .btn { min-height: 44px; padding: 8px 14px; }
+.year-guide { max-width: 50ch; margin-inline: auto; }
+@media (max-width: 600px) {
+  .game-surface:has(.year-round) .round-heading__title { gap: 6px; }
+  .game-surface:has(.year-round) .round-heading h2 { font-size: clamp(1rem, 5vw, 1.4rem); }
+  .game-surface:has(.year-round) .game-symbol { width: 28px; height: 28px; }
+  .game-surface:has(.year-round) .round-progress { padding: 5px 7px; }
+  .year-hints li { padding: 9px 11px; gap: 9px; }
+  .year-hint-index { flex-basis: 27px; height: 27px; border-radius: 8px; }
+  .year-actions .btn { font-size: .9rem; }
+  .year-guide { font-size: .84rem; }
+}
+@media (max-height: 700px) {
+  .pame-app:has(.year-round) .app-header { padding-block: 4px; }
+  .pame-app:has(.year-round) .app-content { margin-top: 0; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .game-surface:has(.year-round) .round-heading { padding-bottom: 6px; margin-bottom: 8px; }
+  .year-round, .year-hints { gap: 6px; }
+  .year-hints li { min-height: 44px; padding: 6px 9px; line-height: 1.28; font-size: .9rem; }
+  .round-content.year-round h1 { font-size: 1.22rem; }
+  .year-answer { font-size: 2.5rem; }
+  .year-actions .btn { min-height: 44px; padding-block: 8px; }
+  .year-guide, .year-preview { font-size: .8rem; }
+}
+@media (max-width: 360px) and (max-height: 620px) {
+  .round-content.year-round h1 { font-size: 1.08rem; }
+  .year-hints li { padding: 5px 8px; gap: 7px; }
+  .year-round, .year-hints { gap: 5px; }
+  .year-hint-index { flex-basis: 24px; height: 24px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .year-answer { animation: year-reveal .35s ease-out; }
+  @keyframes year-reveal { from { opacity: 0; transform: scale(.9); } }
+}

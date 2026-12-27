@@ -3,7 +3,7 @@ export const games = [
   { id: "quizpoker", title: "Quizpoker", description: "Schätzt, blufft und gewinnt den Pot mit Spielgeld.", color: "#F4CA78", symbol: "cards", label: "Wie sicher bist du?" },
   { id: "estimate", title: "Schätzfragen", description: "Wie nah liegt ihr dran? Schätzt Zahlen und sammelt Punkte.", color: "#6BE4D7", symbol: "estimate", label: "Zahlengefühl gefragt" },
   { id: "pixel", title: "Pixelraten", description: "Ein Bild, immer mehr Details. Wer erkennt das Motiv zuerst?", color: "#B8A1FF", symbol: "pixel", label: "Bild für Bild" },
-  { id: "whois", title: "Who Is?", description: "Löst Hinweise und Emojis – oder erkennt das gesuchte Bier.", color: "#FFBF70", symbol: "whois", label: "Auf die Hinweise achten" },
+  { id: "whois", title: "Who Is?", description: "Erratet Personen, Biere oder Jahre anhand von vier Hinweisen.", color: "#FFBF70", symbol: "whois", label: "Auf die Hinweise achten" },
   { id: "whatis", title: "What Is?", description: "Erfindet überzeugende Antworten und findet die richtige.", color: "#8AC8FF", symbol: "whatis", label: "Gut geblufft?" },
   { id: "montagsmaler", title: "Montagsmaler", description: "Zeichnet Begriffe und ratet mit. Jeder ist mal am Pinsel!", color: "#FFD17A", symbol: "drawing", label: "Ein Bild sagt mehr" },
   { id: "slf", title: "Stadt–Land–Fluss", description: "Ein Buchstabe, eure Kategorien. Wer ist zuerst fertig?", color: "#B9E77F", symbol: "slf", label: "Schnell denken" },
@@ -15,5 +15,6 @@ export const games = [
 export function gameDefinition(state) {
   const game = games.find(item => item.id === state?.mode);
   if (game?.id === "whois" && state.variant === "guessthebeer") return { ...game, title: "Guess the Beer" };
+  if (game?.id === "whois" && state.variant === "guesstheyear") return { ...game, title: "Guess the Year" };
   return game;
 }

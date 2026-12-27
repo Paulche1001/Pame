@@ -152,6 +152,8 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
     setModeSetup(null);
   };
   const startDisabled = !connected || !authorized
+    || (modeSetup?.id === "whois" && whoisVariant === "guesstheyear"
+      && (!Number.isInteger(questionCount) || questionCount < 1 || questionCount > gameState?.yearCount))
     || (modeSetup?.id === "guesscolor" && (!Number.isInteger(colorRounds) || colorRounds < 1 || colorRounds > (gameState?.colorMotifCount ?? 0)))
     || (modeSetup?.id === "pixel" && (!Number.isInteger(pixelCount) || pixelCount < 1 || pixelCount > (gameState?.pixelImageCount ?? 0)))
     || (modeSetup?.id === "slf" && slfCats.length === 0)
@@ -232,8 +234,25 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
               <label className="field">Anzahl der Fragen<input type="number" min={1} max={50} value={estimateCount} onChange={event => setEstimateCount(Number(event.target.value))} /></label>
             </>}
             {modeSetup.id === "whois" && <>
-              <label className="field">Spielvariante<select value={whoisVariant} onChange={event => setWhoisVariant(event.target.value)}><option value="whois_emojis">Who Is? – Emojis</option><option value="guessthebeer">Guess the Beer</option></select></label>
-              <label className="field">Anzahl der Fragen<input type="number" min={1} max={50} value={questionCount} onChange={event => setQuestionCount(Number(event.target.value))} /></label>
+              <label className="field">Spielvariante
+                <select value={whoisVariant} onChange={event => {
+                  setWhoisVariant(event.target.value);
+                  if (event.target.value === "guesstheyear") setQuestionCount(Math.min(questionCount, gameState.yearCount));
+                }}>
+                  <option value="whois_emojis">Who Is? – Emojis</option>
+                  <option value="guessthebeer">Guess the Beer</option>
+                  <option value="guesstheyear">Guess the Year</option>
+                </select>
+              </label>
+              <label className="field">Anzahl der Fragen
+                <input type="number" min={1} max={whoisVariant === "guesstheyear" ? gameState?.yearCount : 50}
+                  value={questionCount} onChange={event => setQuestionCount(Number(event.target.value))} />
+              </label>
+              {whoisVariant === "guesstheyear" && <p className="muted">
+                Decke bis zu vier Hinweise auf ein Jahr zwischen 1990 und 2025 auf. Wer buzzert, nennt das Jahr.
+                Ein Treffer bringt 3 Punkte. Bei einem Fehler setzt die Person bis zur nächsten Runde aus.
+                Du kannst jederzeit auflösen. Es gibt kein Zeitlimit.
+              </p>}
             </>}
             {modeSetup.id === "slf" && <>
               <div className="field-row"><label className="field">Neue Kategorie<input value={slfCatInput} placeholder="Zum Beispiel Beruf" onChange={event => setSlfCatInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addCategory(); } }} /></label><button type="button" className="btn btn-secondary icon-button" onClick={addCategory} aria-label="Kategorie hinzufügen">+</button></div>

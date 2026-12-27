@@ -1,7 +1,11 @@
 
+import GuessTheYear from "../components/GuessTheYear";
+
 
 export default function WhoIsPlayer({ gameState, socket, playerId }) {
-
+  if (gameState.variant === "guesstheyear") {
+    return <GuessTheYear state={gameState} socket={socket} playerId={playerId} />;
+  }
 
   const { hintStep, buzzedPlayer, blockedPlayers } = gameState;
 

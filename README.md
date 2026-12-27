@@ -9,7 +9,7 @@ Das gesamte Projekt liegt direkt in `party-game`: Backend, Frontend, Bilder, Fra
 - Quizpoker mit verdeckten Schätzungen, drei Hinweisen und vier Setzrunden um virtuelles Spielgeld
 - Schätzfragen
 - Pixelraten mit fließender Entpixelung aus einem Originalbild
-- Who Is? mit Emojis sowie Guess the Beer, jeweils mit Hinweisen und Buzzer
+- Who Is? mit Emojis, Guess the Beer und Guess the Year, jeweils mit Hinweisen und Buzzer
 - What Is? mit erfundenen Antworten und Abstimmung
 - Montagsmaler mit Live-Zeichnung, Chat und automatischen Buchstabenhinweisen
 - Stadt–Land–Fluss mit eigenen Kategorien
@@ -112,14 +112,14 @@ Beim Auswählen von Pixelraten legt die Spielleitung die Anzahl der Bilder fest 
 Pro Motiv wird nur ein normales Originalbild benötigt. Lege es unter `frontend/public/pixel/` ab und ergänze in `backend/src/questions/pixelPictures.json` einen Eintrag:
 
 ```json
-{ "id": 8, "title": "Neues Motiv", "image": "/pixel/neues-motiv.jpg" }
+{ "id": 22, "title": "Neues Motiv", "image": "/pixel/neues-motiv.jpg" }
 ```
 
 Das Bild wird mit Canvas innerhalb von 30 Sekunden fließend von sehr pixelig zu scharf. Beim Buzzern pausiert die gemeinsame Uhr für alle. Nach „Falsch“ läuft sie mit der verbleibenden Zeit weiter; nach „Richtig“ wird das Bild sofort aufgelöst und es gibt je nach aktiver Zeit beim Buzzern 3 Punkte in den ersten 10 Sekunden, 2 Punkte ab Sekunde 10 und 1 Punkt ab Sekunde 20. Bewertungs-Pausen zählen nicht mit; eine falsche Antwort sperrt nur für dieses Bild und zieht keine Punkte ab. Nach Ablauf der Zeit bleibt das scharfe Bild stehen, bis die Spielleitung „Nächstes Bild“ wählt. „Auflösen“ erlaubt ein vorzeitiges Aufdecken. Neue Spieler und Neuladen übernehmen den aktuellen Stand. Änderungen am Fragensatz werden nach einem Backend-Neustart übernommen.
 
-Das Bildpaket unter `frontend/public/pixel/commons/` enthält 100 Fotos aus Wikimedia Commons mit je 20 Sehenswürdigkeiten, Tieren, Lebensmitteln, Fahrzeugen und Alltagsgegenständen. Welche davon im Spiel vorkommen, bestimmt `pixelPictures.json`. Aktuell sind 89 Commons-Fotos und sieben eigene Motive aktiv. `sources.json` dokumentiert Originalquellen, Urheber, Lizenzen, Änderungen und SHA-256-Prüfsummen. `sources.html` ist als Bildnachweisseite auf der Website erreichbar. Der Bildnachweis im Spiel verweist direkt auf die Angaben zum aktuellen Bild. Für diese Fotos gelten die jeweiligen Bildlizenzen unabhängig vom Programm-Code.
+Der aktuelle Fragensatz enthält 21 Motive aus `Pame-Pixelbilder.zip` unter `frontend/public/pixel/silvester/`. Die Herkunft ist in `ASSETS.md` dokumentiert.
 
-Die Motivliste und die visuell ausgewählten Dateien stehen in `scripts/pixel-motifs.json`. Der Import lässt sich mit Internetzugang erneut ausführen:
+Der optionale Import aus Wikimedia Commons ergänzt den Fragensatz um 100 Fotos. Die Auswahl steht in `scripts/pixel-motifs.json`. Der Import benötigt Internetzugang.
 
 ```sh
 npm run images:import

@@ -93,9 +93,11 @@ test("estimate: preparation hides the question, ignores early actions and starts
   assert.equal(mode.answers.p0.answer, 0, "A duplicate start preserves submitted answers");
   assert.deepEqual(mode.questions, selectedQuestions);
   f.engine.handleAdminAction("reveal");
+  t.mock.timers.tick(4000);
   f.engine.handleAdminAction("next");
   assert.equal(mode.getState().question, selectedQuestions[1].question);
   f.engine.handleAdminAction("reveal");
+  t.mock.timers.tick(4000);
   f.engine.handleAdminAction("next");
   assert.equal(mode.getState().screen, "end");
   f.engine.handleAdminAction("start_estimate");
@@ -116,7 +118,8 @@ test("estimate: preparation reports the actual configured count for every existi
   }
 });
 
-test("estimate: identity, finite answers, zero, tie scoring, idempotent reveal and complete round", () => {
+test("estimate: identity, finite answers, zero, tie scoring, idempotent reveal and complete round", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
   const f = fixture();
   f.select("estimate", { questionCount: 1 });
   const mode = f.engine.currentMode;
@@ -136,12 +139,92 @@ test("estimate: identity, finite answers, zero, tie scoring, idempotent reveal a
   f.action(0, { action: "answer", value: 999 });
   assert.equal(mode.answers.p0.answer, 0);
   assert.deepEqual(f.players.map(p => p.points), [3, 3, 1]);
+  t.mock.timers.tick(4000);
+  assert.deepEqual(mode.getState().results.map(p => [p.rank, p.deviation, p.points]), [[1, 0, 3], [1, 0, 3], [3, 5, 1]]);
   f.engine.handleAdminAction({ action: "next" });
   assert.equal(f.engine.getState().screen, "end");
   assert.doesNotThrow(() => f.action(0, { action: "answer", value: 42 }));
 });
 
-for (const modeName of ["pixel", "whois_emojis", "guessthebeer"]) {
+test("estimate: all viewers share the anonymous scale, solution and ranking, including reconnects", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const f = fixture();
+  f.select("estimate", { questionCount: 2 });
+  const mode = f.engine.currentMode;
+  mode.questions = [{ question: "Strecke?", answer: 42.7, unit: "km" }, { question: "Anzahl?", answer: 3 }];
+  const player = () => f.engine.getState({ role: "player", playerId: "p0" });
+  const admin = () => f.engine.getState({ role: "admin" });
+  f.action(0, { action: "answer", value: -5 });
+  f.action(1, { action: "answer", value: 42.7 });
+  f.action(2, { action: "answer", value: 42.7 });
+  assert.equal(player().submittedCount, 3);
+  assert.equal(player().unit, "km");
+  assert.equal(player().questionNumber, 1);
+  assert.deepEqual(Object.keys(player().answers), ["p0"]);
+  f.engine.handleAdminAction("reveal");
+  f.engine.handleAdminAction("next");
+  for (const view of [player(), admin()]) {
+    assert.equal(view.revealPhase, "guesses");
+    assert.deepEqual(view.guesses, [-5, 42.7, 42.7]);
+    assert.deepEqual(view.answers, {});
+    assert.equal(view.correctAnswer, null);
+    assert.equal(view.results, undefined);
+    assert.ok(view.range.min <= -5 && view.range.max >= 42.7);
+  }
+  t.mock.timers.tick(1800);
+  assert.equal(player().revealPhase, "solution");
+  assert.equal(player().correctAnswer, 42.7);
+  assert.equal(admin().results, undefined);
+  f.engine.setPlayers(f.players.slice(0, 2));
+  t.mock.timers.tick(2199);
+  assert.equal(player().revealPhase, "solution");
+  t.mock.timers.tick(1);
+  assert.equal(player().revealPhase, "ranking");
+  assert.deepEqual(player().results, admin().results);
+  assert.deepEqual(player().results.map(p => p.rank), [1, 1, 3]);
+  f.engine.handleAdminAction("next");
+  assert.equal(player().unit, null);
+  assert.equal(player().questionNumber, 2);
+  assert.equal(player().revealPhase, null);
+  f.engine.handleAdminAction("reveal");
+  t.mock.timers.tick(2000);
+  f.engine.handleAdminAction("lobby");
+  const count = f.events.length;
+  t.mock.timers.tick(4000);
+  assert.equal(f.events.length, count);
+  assert.equal(mode.revealTimer, null);
+});
+
+test("Guess the Year: all 36 years are unique and future hints stay private until revealed", () => {
+  const f = fixture();
+  const years = require("../backend/src/questions/guessTheYear.json");
+  assert.deepEqual(years.map(q => q.title), Array.from({ length: 36 }, (_, i) => String(1990 + i)));
+  assert.ok(years.every(q => q.hints.length === 4 && q.hints.every(hint => hint.trim())));
+  f.select("guesstheyear", { questionCount: 50 });
+  const mode = f.engine.currentMode;
+  assert.equal(new Set(mode.questions.map(q => q.title)).size, 36);
+  const player = () => f.engine.getState({ role: "player", playerId: "p0" });
+  for (const [index, q] of mode.questions.entries()) {
+    const host = f.engine.getState({ role: "admin" });
+    assert.equal(host.title, q.title);
+    assert.equal(player().round, index + 1);
+    assert.equal(player().maxRounds, 36);
+    for (let step = 0; step < 4; step++) {
+      assert.equal(player().title, null);
+      assert.deepEqual(player().hints, q.hints.slice(0, step + 1));
+      if (index === 0) break;
+      if (step < 3) f.engine.handleAdminAction("next_hint");
+    }
+    f.engine.handleAdminAction("reveal_year");
+    assert.equal(player().title, q.title);
+    assert.deepEqual(player().hints, q.hints);
+    f.engine.handleAdminAction("next_hint");
+  }
+  assert.equal(player().screen, "end");
+  assert.deepEqual(f.players.map(p => p.points), [0, 0, 0]);
+});
+
+for (const modeName of ["pixel", "whois_emojis", "guessthebeer", "guesstheyear"]) {
   test(`${modeName}: first buzzer, blocking, exactly three points, reveal, all questions, safe end state`, () => {
     const f = fixture();
     f.select(modeName);
@@ -567,8 +650,13 @@ test("question JSON and all pixel assets are valid", () => {
   }
 });
 
-test("public pixel pack has 100 distinct licensed images, category balance and intact downloads", () => {
+test("optional Commons pack has 100 distinct licensed images, category balance and intact downloads", () => {
   const base = path.resolve(__dirname, "../frontend/public/pixel/commons");
+  if (!fs.existsSync(base)) {
+    const questions = require("../backend/src/questions/pixelPictures.json");
+    assert.ok(questions.every(q => !q.image.startsWith("/pixel/commons/")));
+    return;
+  }
   const sources = JSON.parse(fs.readFileSync(path.join(base, "sources.json"), "utf8"));
   assert.equal(sources.length, 100);
   assert.equal(new Set(sources.map(source => source.filename)).size, 100);
@@ -588,14 +676,23 @@ test("public pixel pack has 100 distinct licensed images, category balance and i
   assert.ok(fs.existsSync(path.join(base, "sources.html")));
 });
 
-test("active pixel questions use unique images, consecutive IDs and correct Commons credits", () => {
+test("active pixel questions use unique titles and images, consecutive IDs and correct credits", () => {
   const questions = require("../backend/src/questions/pixelPictures.json");
-  const sources = require("../frontend/public/pixel/commons/sources.json");
+  const sources = questions.some(q => q.image.startsWith("/pixel/commons/"))
+    ? require("../frontend/public/pixel/commons/sources.json") : [];
   const byImage = new Map(sources.map(source => ["/pixel/commons/" + source.filename, source]));
   assert.equal(new Set(questions.map(q => q.image)).size, questions.length);
-  assert.ok(questions.some(q => byImage.has(q.image)));
+  assert.equal(new Set(questions.map(q => q.title.trim().toLowerCase())).size, questions.length);
   questions.forEach((question, index) => {
     assert.equal(question.id, index + 1, question.image);
+    assert.ok(question.title.trim());
+    if (question.image.startsWith("/pixel/silvester/")) {
+      assert.match(question.image, /^\/pixel\/silvester\/pame-[a-f0-9]{10}\.webp$/);
+      const bytes = fs.readFileSync(path.resolve(__dirname, "../frontend/public" + question.image));
+      assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
+      assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+      assert.equal(bytes.readUInt32LE(4), bytes.length - 8);
+    }
     if (!question.image.startsWith("/pixel/commons/")) return;
     const source = byImage.get(question.image);
     assert.ok(source, "Missing Commons source for " + question.image);
