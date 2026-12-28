@@ -583,6 +583,50 @@ test("DrinkGame: private votes and stable results across disconnect, rejoin and 
   assert.equal((await joined).voted, true);
 });
 
+test("Wer hat's gesagt? syncs private answers and votes across disconnects and reconnects", async t => {
+  const f = await fixture(t, { reconnectMs: 5000 });
+  const alice = await f.connect(), bob = await f.connect(), chris = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  await f.join(bob, "bob", "Bob");
+  await f.join(chris, "chris", "Chris");
+  await f.select("drinking", { schlueckeCount: 1 });
+  const mode = f.gameEngine.currentMode;
+  mode.questions = [mode.questions.find(q => q.id === "whoSaidIt")];
+  mode.picker.select = players => players.find(p => p.id === "alice");
+  mode.start();
+  const roundId = mode.roundId;
+  const answer = (socket, value) => socket.emit(socket === f.admin ? "admin_action" : "player_action",
+    { action: "who_answer", value, roundId, playerId: "bob" });
+  const hidden = waitFor(f.admin, "admin_state", s => s.roundId === roundId && s.mini?.submitted === 1);
+  answer(alice, "Eis");
+  assert.equal(JSON.stringify((await hidden).mini).includes("Eis"), false);
+  answer(bob, "  EIS  ");
+  const ready = waitFor(f.admin, "admin_state", s => s.roundId === roundId && s.mini?.submitted === 3);
+  answer(f.admin, "Kuchen");
+  await ready;
+  const anonymous = waitFor(f.admin, "admin_state", s => s.mini?.phase === "vote");
+  const target = waitFor(alice, "game_state", s => s.mini?.isTarget);
+  chris.disconnect();
+  const { mini } = await anonymous;
+  assert.equal((await target).mini.choices, undefined);
+  assert.equal(mini.choices.length, 2);
+  assert.ok(mini.choices.every(choice => !choice.authors && !choice.correct));
+  const resumed = await f.connect();
+  const restored = waitFor(resumed, "game_state", s => s.mini?.phase === "vote");
+  await f.join(resumed, "chris", "Chris");
+  assert.equal((await restored).mini.spectator, true);
+  const partial = waitFor(bob, "game_state", s => s.mini?.phase === "vote" && s.mini.submitted === 1);
+  f.admin.emit("admin_action", { action: "who_vote", value: mini.choices.find(c => c.text === "Kuchen").id, roundId });
+  assert.equal((await partial).mini.wrong, undefined);
+  const result = waitFor(f.admin, "admin_state", s => s.mini?.phase === "results");
+  bob.emit("player_action", { action: "who_vote", value: mini.choices.find(c => c.text !== "Kuchen").id, roundId });
+  const state = await result;
+  assert.deepEqual(state.mini.right, ["Bob"]);
+  assert.deepEqual(state.mini.wrong, ["Host"]);
+  assert.equal(state.sips, 1);
+  assert.equal(state.voted, true);
+});
+
 test("DrinkGame: live roles, leaving an estimate, reconnecting and drawing use authenticated sockets", async t => {
   const f = await fixture(t, { reconnectMs: 2000 });
   const alice = await f.connect(), bob = await f.connect();
@@ -616,18 +660,15 @@ test("DrinkGame: live roles, leaving an estimate, reconnecting and drawing use a
   alice.emit("player_action", { action: "submit_live", roundId, value: 55 });
   resumed.emit("player_action", { action: "submit_live", roundId, value: 10 });
   assert.equal((await result).mini.actual, 10);
-  const skipped = waitFor(f.admin, "admin_state", s => s.distribution?.skipped);
-  f.admin.emit("admin_action", { action: "skip_sips", version: 0, roundId });
-  await skipped;
   const drawing = waitFor(resumed, "game_state", s => s.questKind === "drawing");
   const painter = waitFor(f.admin, "admin_state", s => s.mini?.isDrawer);
   f.admin.emit("admin_action", { action: "next_question", roundId });
   const { mini: board, roundId: drawRound } = await drawing;
   assert.equal(board.word, null);
   const { word, sessionId, drawingId } = (await painter).mini;
-  const correct = waitFor(f.admin, "admin_state", s => s.distribution?.winners.includes("Alice"));
+  const correct = waitFor(f.admin, "admin_state", s => s.mini?.winner === "Alice");
   resumed.emit("player_action", { action: "guess_word", value: word, roundId: drawRound, sessionId, drawingId });
-  assert.equal((await correct).distribution.remaining, 2);
+  assert.equal((await correct).voted, true);
 });
 
 test("Guess the Year: hints, buzz and reveal are synchronized across reconnects", async t => {

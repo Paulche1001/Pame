@@ -1,0 +1,192 @@
+.drink-mini .drink-body:has(.race-track, .race-betting, .race-results) .drink-heading {
+  font-size: clamp(1.35rem, 5vw, 2rem);
+}
+.race-betting, .race-results {
+  display: grid;
+  gap: clamp(8px, 2dvh, 20px);
+  text-align: center;
+  width: min(100%, 520px);
+  margin-inline: auto;
+}
+.race-choices, .race-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.race-choices button {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 14px 0 10px;
+  color: var(--rocket-color);
+  background: var(--panel);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: clamp(.8rem, 3.5vw, 1rem);
+}
+.race-choices button[aria-pressed="true"] {
+  border-color: var(--rocket-color);
+  background: color-mix(in srgb, var(--rocket-color) 12%, var(--panel));
+  opacity: 1;
+}
+.race-betting p strong, .race-stake strong { color: var(--game-accent); }
+.race-stake { display: grid; text-align: left; }
+.race-stake strong { float: right; }
+.race-stake input { width: 100%; padding: 0; accent-color: var(--game-accent); min-height: 44px; }
+.race-actions { display: flex; gap: 8px; }
+.race-actions .btn { padding-inline: 8px; }
+.race-actions .btn-game { flex: 1; }
+.rocket {
+  --height: clamp(44px, 8dvh, 66px);
+  display: block;
+  position: relative;
+  height: var(--height);
+  width: calc(var(--height) * .68);
+}
+.rocket-nose {
+  position: absolute;
+  inset: 0 16% 12%;
+  background: linear-gradient(90deg, #0003, transparent 34%, #fff6 56%, transparent 82%), var(--rocket-color);
+  border-radius: 50% 50% 24% 24% / 65% 65% 25% 25%;
+}
+.rocket-nose::before {
+  content: "";
+  position: absolute;
+  inset: 32% 21% auto;
+  aspect-ratio: 1;
+  border: 2px solid #fff9;
+  background: #141931;
+  border-radius: 50%;
+}
+.rocket-fins {
+  position: absolute;
+  inset: 48% 0 0;
+  background: var(--rocket-color);
+  clip-path: polygon(50% 0, 96% 60%, 100% 100%, 50% 78%, 0 100%, 4% 60%);
+}
+.race-track {
+  --rocket-height: clamp(40px, 7dvh, 56px);
+  position: relative;
+  margin-inline: auto;
+  height: clamp(240px, 52dvh, 500px);
+  width: min(100%, 520px);
+  padding: 14px 6px 6px;
+  border: 1px solid #49425f;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(1px 1px at 18% 63%, #fff, transparent) 0 0 / 61px 71px,
+    radial-gradient(1.6px 1.6px at 46% 22%, #eeeaff, transparent) 0 0 / 91px 83px,
+    radial-gradient(1px 1px at 65% 55%, #c4bfff, transparent) 0 0 / 47px 57px,
+    radial-gradient(ellipse at 75% 15%, #302050, transparent 65%), #0b0d22;
+}
+.race-finish {
+  position: absolute;
+  inset: 8px 6px auto;
+  height: 6px;
+  background: repeating-conic-gradient(#e4dff4 0 25%, #241b36 0 50%) 0 0 / 6px 6px;
+}
+.race-lane {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  text-align: center;
+  color: var(--rocket-color);
+  font-size: clamp(.8rem, 3.5vw, 1rem);
+  border-radius: 0 0 10px 10px;
+}
+.race-lane[data-own="true"] {
+  background: linear-gradient(transparent, color-mix(in srgb, var(--rocket-color) 16%, transparent));
+  box-shadow: inset 0 -2px var(--rocket-color);
+}
+.race-flight {
+  position: relative;
+  flex: 1;
+  margin-block: var(--rocket-height) 24px;
+}
+.race-position { position: absolute; width: 100%; }
+.race-position .rocket { --height: var(--rocket-height); margin: auto; }
+.race-lane[data-own="true"] .rocket { filter: drop-shadow(0 0 7px var(--rocket-color)); }
+.race-track[data-flying="true"] .rocket-flame {
+  position: absolute;
+  inset: 87% 34% auto;
+  height: 56%;
+  background: linear-gradient(#fff, #ffdb76 23%, #ff8e47 56%, transparent);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top;
+  animation: rocket-burn .18s ease-in-out infinite alternate;
+}
+.race-track[data-flying="true"] .rocket::after {
+  content: "";
+  position: absolute;
+  inset: 95% 43% auto;
+  height: 160%;
+  background: linear-gradient(var(--rocket-color), transparent);
+  opacity: .45;
+}
+.race-lane > strong, .race-total { position: relative; }
+.race-total {
+  color: #e4dff4;
+  font-size: clamp(.65rem, 2.8vw, .8rem);
+  line-height: 1.35;
+  padding-bottom: 4px;
+  white-space: nowrap;
+}
+@keyframes rocket-burn { to { transform: scaleY(.65); } }
+.race-count {
+  position: absolute;
+  inset: 32% 0 auto;
+  text-align: center;
+  font: 800 4.5rem/1 "Trebuchet MS", sans-serif;
+  color: #fff;
+  text-shadow: 0 0 20px #ff71be;
+}
+.race-winner {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: var(--rocket-color);
+  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--rocket-color) 17%, transparent), transparent 60%);
+}
+.race-winner .rocket {
+  --height: clamp(72px, 13dvh, 120px);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--rocket-color) 45%, transparent));
+}
+.race-winner h2 { font-size: clamp(1.55rem, 6vw, 2.2rem); }
+.race-results .drink-ranking { max-height: 30dvh; overflow-y: auto; text-align: left; }
+.race-results .drink-ranking li {
+  --result-color: #ff91c7;
+  justify-content: space-between;
+  border: 1px solid transparent;
+}
+.race-results .drink-ranking li[data-won="true"] { --result-color: #8be6ac; }
+.race-results .drink-ranking li > strong { color: var(--result-color); }
+.race-results .drink-ranking li[data-own="true"] {
+  border-color: var(--result-color);
+  background: color-mix(in srgb, var(--result-color) 12%, var(--panel));
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .race-winner .rocket { animation: race-victory .75s ease-out; }
+  @keyframes race-victory {
+    0% { opacity: 0; transform: translateY(18px) scale(.7) rotate(-12deg); }
+    62% { opacity: 1; transform: translateY(-4px) scale(1.1) rotate(5deg); }
+    100% { transform: none; }
+  }
+}
+@media (max-height: 700px) {
+  .race-track { height: clamp(200px, 46dvh, 300px); }
+  .race-betting { gap: 6px; }
+  .race-choices button { padding-block: 8px; gap: 4px; }
+  .race-betting p { font-size: .9rem; }
+  .race-actions .btn { font-size: .9rem; }
+  .drink-mini .drink-body:has(.race-results) { gap: 8px; padding-block: 0; }
+  .race-results { gap: 8px; }
+  .race-winner { gap: 6px; }
+  .race-results .drink-ranking { max-height: 23dvh; }
+  .drink-mini .race-results .drink-ranking li { padding: 5px 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .race-track[data-flying="true"] .rocket-flame { animation: none; }
+}

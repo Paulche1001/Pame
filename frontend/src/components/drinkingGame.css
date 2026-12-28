@@ -1,4 +1,4 @@
-.drink-notice {
+.round-content.drink-notice {
   text-align: center;
   align-items: center;
   gap: 24px;
@@ -43,12 +43,24 @@
 .drink-rule[open] summary::after { transform: rotate(225deg); }
 .drink-rule p { padding: 0 12px 10px; }
 .drink-voting:disabled .drink-choice { cursor: default; }
-.drink-choice__name, .drink-distribution p { overflow-wrap: anywhere; }
+.drink-choice__name { overflow-wrap: anywhere; }
+.drink-award { text-align: center; font-size: 1.1rem; text-wrap: balance; }
 .drink-body .question-text strong, .drink-result strong, .drink-estimate .drink-summary strong, .drink-wait strong,
-.drink-choice[data-selected="true"] .drink-choice__name, .drink-distribution p strong {
+.drink-choice[data-selected="true"] .drink-choice__name, .drink-award strong {
   color: var(--game-accent);
 }
 .drink-body { display: contents; }
+.drink-never-ever {
+  display: grid;
+  gap: clamp(12px, 2.5dvh, 24px);
+  text-align: center;
+  text-wrap: balance;
+}
+.drink-never-ever h1 { color: var(--game-accent); font-size: clamp(1.3rem, 5vw, 1.65rem); }
+.drink-statement {
+  font: 800 clamp(1.65rem, 7.5vw, 2.5rem)/1.22 "Trebuchet MS", "Segoe UI", sans-serif;
+  letter-spacing: -.035em;
+}
 .drink-mini { gap: 14px; }
 .drink-round .drink-body .drink-heading { font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.4; }
 .drink-mini .drink-body .drink-heading { font-size: clamp(1.25rem, 4vw, 1.7rem); }
@@ -58,8 +70,7 @@
 .drink-mini .drink-ranking { gap: 6px; }
 .drink-mini .drink-ranking li { padding: 8px 12px; font-size: .93rem; flex-wrap: wrap; gap: 6px; }
 .live-ranking { overflow-y: auto; max-height: 34dvh; }
-.live-ranking small { color: var(--muted); }
-.drink-actor, .drink-distribution {
+.drink-actor {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -81,9 +92,6 @@
 .drink-number input { flex: 1; width: 0; font-size: 1.15rem; background: transparent; border: 0; outline: none; }
 .drink-number span { color: var(--game-accent); }
 .drink-wait { font-size: 1.1rem; text-align: center; padding: 18px 0; color: var(--muted); }
-.drink-recipients { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; }
-.drink-recipients .btn { padding: 8px; min-height: 44px; overflow-wrap: anywhere; }
-.drink-distribution .btn-quiet { min-height: 44px; padding: 8px; font-size: .9rem; }
 .game-surface[data-game="drinking"]:has(.montags-play) .round-heading { display: none; }
 .game-surface[data-game="drinking"] .montags-play .drink-rule { grid-area: rule; }
 .game-surface[data-game="drinking"] .montags-play .montags-drawer-name {
@@ -148,8 +156,8 @@
     display: flex;
     flex-direction: column;
   }
-  .drink-round, .drink-notice { flex: 1; gap: 8px; }
-  .drink-notice { justify-content: center; padding-block: 12px; }
+  .drink-round, .round-content.drink-notice { flex: 1; gap: 8px; }
+  .round-content.drink-notice { justify-content: center; padding-block: 12px; }
   .drink-body {
     display: flex;
     flex-direction: column;
@@ -209,7 +217,7 @@
   .drink-mini .drink-ranking li { font-size: .86rem; }
   .drink-mini .drink-result__answer { font-size: 1.65rem; }
   .drink-mini .drink-result { padding: 10px 12px; }
-  .drink-mini .drink-estimate, .drink-distribution { gap: 8px; }
+  .drink-mini .drink-estimate { gap: 8px; }
 }
 @media (max-height: 700px) {
   .pame-app:has([data-game="drinking"]) .app-header { padding-block: max(4px, env(safe-area-inset-top)) 4px; }

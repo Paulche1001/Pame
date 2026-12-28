@@ -4,23 +4,28 @@ const votes = require("../../questions/drinkingWerWuerde.json");
 const estimates = require("../../questions/estimateQuestionsSelbst.json");
 const live = require("../../questions/liveEstimateQuestions.json");
 const thoughts = require("../../questions/drinking2dumme1gedanke.json");
+const neverEver = require("../../questions/drinkingNeverEver.json");
+const whoSaidIt = require("../../questions/drinkingWhoSaidIt.json");
 const rules = require("../../questions/drinkingRules.json");
 
 const pools = [
-  names, votes, estimates,
+  names, votes, estimates, whoSaidIt,
   live.map(question => ({ ...question, id: "live" })),
-  [{ id: "drawing" }], thoughts,
+  [{ id: "drawing" }], thoughts, [{ id: "dice" }], [{ id: "rocketRace" }],
 ];
 
 function makeDeck() {
-  const count = Math.max(...pools.map(pool => pool.length));
+  const statements = shuffle(neverEver);
+  const count = Math.max(statements.length, ...pools.map(pool => pool.length));
   const bags = pools.map(() => []);
   const deck = [];
   for (let cycle = 0; cycle < count; cycle++) {
-    const group = shuffle(pools.map((pool, index) => {
+    const cards = pools.map((pool, index) => {
       if (!bags[index].length) bags[index] = shuffle(pool);
       return bags[index].pop();
-    }));
+    });
+    if (statements.length) cards.push(statements.pop());
+    const group = shuffle(cards);
     if (deck.at(-1)?.id === group[0].id) group.push(group.shift());
     deck.push(...group);
   }

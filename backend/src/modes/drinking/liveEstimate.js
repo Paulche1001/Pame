@@ -10,7 +10,6 @@ class LiveEstimate {
     this.online = new Set(players.map(p => p.id));
     this.actual = null;
     this.ranking = [];
-    this.winners = [];
   }
 
   update(present, online) {
@@ -78,7 +77,6 @@ class LiveEstimate {
       // Decimal input such as 0.1 and 0.3 around 0.2 must tie.
       diff: Number(Math.abs(actual - estimate).toPrecision(15)),
     })).sort((a, b) => a.diff - b.diff);
-    this.winners = this.ranking.filter(row => row.diff === this.ranking[0].diff);
   }
 
   view(id) {
@@ -99,7 +97,8 @@ class LiveEstimate {
     const questionParts = this.question.question.split("[player]");
     const question = questionParts.join(this.actor.name);
     if (this.phase === "results") {
-      return { ...state, question, questionParts, unit: this.question.unit, actual: this.actual, ranking: this.ranking };
+      const winners = this.ranking.filter(row => row.diff === this.ranking[0].diff).map(row => row.name);
+      return { ...state, question, questionParts, unit: this.question.unit, actual: this.actual, ranking: this.ranking, winners };
     }
     return {
       ...state, question, questionParts, unit: this.question.unit, submitted: this.estimates.size,

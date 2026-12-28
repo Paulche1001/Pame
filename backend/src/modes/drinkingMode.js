@@ -4,18 +4,20 @@ const { makeDeck, RuleSchedule, ParticipantPicker } = require("./drinking/schedu
 const DrinkingDrawing = require("./drinking/drawing");
 const LiveEstimate = require("./drinking/liveEstimate");
 const TwoThoughts = require("./drinking/twoThoughts");
-const Distribution = require("./drinking/distribution");
+const Dice = require("./drinking/dice");
+const RocketRace = require("./drinking/rocketRace");
+const WhoSaidIt = require("./drinking/whoSaidIt");
 
 const miniGames = {
+  whoSaidIt: (mode, players) => new WhoSaidIt(mode.question, players, mode.picker),
+  rocketRace: (mode, players) => new RocketRace(players, () => mode.sendState()),
+  dice: (mode, players) => new Dice(mode.picker.select(players), mode.host.id, () => mode.sendState()),
   live: (mode, players) => new LiveEstimate(mode.question, mode.picker.select(players), players),
   "2d1g": (mode, players) => new TwoThoughts(mode.question, mode.picker.selectPair(players), () => mode.sendState()),
   drawing: (mode, players) => new DrinkingDrawing({
     emit(event, data) {
       if (event === "drawing_update") mode.io.emit(event, data);
-      if (event === "game_state") {
-        mode.ensureDistribution();
-        mode.sendState();
-      }
+      if (event === "game_state") mode.sendState();
     },
   }, players, mode.host, mode.picker.select(players).id),
 };
@@ -23,7 +25,8 @@ const miniGames = {
 function requiredPlayers(question) {
   const task = question.task ?? question.question ?? "";
   const indices = Array.from(task.matchAll(/\[name(\d+)\]/g), match => Number(match[1]));
-  return Math.max(miniGames[question.id] ? 2 : 1, question.minPlayers ?? 1, ...indices);
+  const minimum = question.id === "whoSaidIt" ? 3 : miniGames[question.id] && question.id !== "dice" ? 2 : 1;
+  return Math.max(minimum, question.minPlayers ?? 1, ...indices);
 }
 
 module.exports = class DrinkingMode {
@@ -64,7 +67,6 @@ module.exports = class DrinkingMode {
   prepareQuestion() {
     this.dispose();
     this.mini = null;
-    this.distribution = null;
     this.roundId = randomUUID();
     this.selectedPlayers.clear();
     this.playerEstimates.clear();
@@ -83,7 +85,7 @@ module.exports = class DrinkingMode {
     }
     this.reveal = q.id !== "werwuerde" && q.id !== "schaetz";
     const names = shuffle([...this.allPlayer]);
-    const text = String(q.task ?? q.question ?? "").replaceAll("[sips]", this.sipText);
+    const text = String(q.task ?? q.question ?? q.was ?? "").replaceAll("[sips]", this.sipText);
     this.taskParts = text.split(/\[name(\d+)\]/g).map((part, index) =>
       index % 2 ? { name: names[Number(part) - 1] } : part
     );
@@ -108,10 +110,7 @@ module.exports = class DrinkingMode {
       rule: this.rules.active, voted: this.voted,
     };
     if (this.mini) {
-      return {
-        ...state, mini: this.mini.view(viewer),
-        distribution: this.distribution?.view(viewer, this.active) ?? null,
-      };
+      return { ...state, mini: this.mini.view(viewer) };
     }
     const name = role === "admin" ? this.adminName : this.players.find(p => p.id === playerId)?.name;
     const votes = this.reveal ? Object.fromEntries(this.selectedPlayers)
@@ -124,12 +123,6 @@ module.exports = class DrinkingMode {
       estimateRanking: this.reveal ? this.getRanking() : [],
       correctAnswer: this.reveal ? q?.answer ?? null : null,
     };
-  }
-
-  ensureDistribution() {
-    if (!this.distribution && this.mini?.winners?.length) {
-      this.distribution = new Distribution(this.mini.winners, this.sips, this.question.id === "2d1g");
-    }
   }
 
   updatePlayers(list) {
@@ -157,7 +150,6 @@ module.exports = class DrinkingMode {
     this.allPlayer = new Set(this.active.map(p => p.name));
     if (this.mini) {
       this.mini.update(new Set(this.participants.map(p => p.id)), this.online);
-      this.ensureDistribution();
     } else if (!this.reveal && !this.rules.notice) {
       for (const [name, target] of this.selectedPlayers) {
         if (!this.allPlayer.has(name) || !this.allPlayer.has(target)) this.selectedPlayers.delete(name);
@@ -192,7 +184,7 @@ module.exports = class DrinkingMode {
     }
     if (!this.question) return;
     if (payload.action === "next_question") {
-      if (!this.voted || this.distribution?.remaining > 0) return;
+      if (!this.voted) return;
       this.currentIndex++;
       this.rules.advance(++this.completed);
       this.prepareQuestion();
@@ -212,18 +204,12 @@ module.exports = class DrinkingMode {
     const { action, value, roundId } = payload;
     if (!this.question || this.rules.notice || roundId !== this.roundId || !this.online.has(player.id)) return;
     if (this.mini) {
-      if (this.distribution) {
-        this.distribution.act(player.id, payload, this.active, this.host.id);
-        this.sendState();
-        return;
-      }
       if (this.question.id === "2d1g") {
         if (player.id !== this.host.id || action !== "evaluate_pair") return;
         this.mini.evaluate(payload.same);
       } else {
-        this.mini.act(player.id, payload);
+        this.mini.act(player.id, payload, this.active);
       }
-      this.ensureDistribution();
       if (this.question.id !== "drawing") this.sendState();
       return;
     }

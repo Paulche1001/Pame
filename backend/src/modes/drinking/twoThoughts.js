@@ -37,7 +37,6 @@ class TwoThoughts {
   evaluate(same) {
     if (this.phase !== "answer" || typeof same !== "boolean") return;
     this.phase = same ? "same" : "different";
-    if (same) this.winners = this.pair;
   }
 
   view(id) {

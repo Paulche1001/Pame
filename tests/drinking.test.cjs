@@ -1,9 +1,12 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const { createGameEngine } = require("../backend/src/gameEngine");
 const { RuleSchedule } = require("../backend/src/modes/drinking/schedule");
 const live = require("../backend/src/questions/liveEstimateQuestions.json");
 const thoughts = require("../backend/src/questions/drinking2dumme1gedanke.json");
+const neverEver = require("../backend/src/questions/drinkingNeverEver.json");
+const whoSaidIt = require("../backend/src/questions/drinkingWhoSaidIt.json");
 const rules = require("../backend/src/questions/drinkingRules.json");
 const words = require("../backend/src/questions/montagsmalerWords.json");
 const { COLORS, WIDTHS } = require("../backend/src/montagsmalerUtils");
@@ -11,6 +14,8 @@ const { COLORS, WIDTHS } = require("../backend/src/montagsmalerUtils");
 const timer = { ...live.find(q => q.type === "timer"), id: "live" };
 const number = { ...live.find(q => q.type === "number"), id: "live" };
 const drawing = { id: "drawing" };
+const dice = { id: "dice" };
+const race = { id: "rocketRace" };
 const task = { id: "names", task: "[name1] trinkt [sips]!" };
 
 function fixture(t, questions, sips = 2) {
@@ -43,11 +48,14 @@ test("DrinkGame mixes every pool evenly, keeps all existing cards and counts eac
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
   const { mode, host, act, next, view } = fixture(t);
   const ids = mode.questions.map(q => q.id);
-  const kinds = ["2d1g", "drawing", "live", "names", "schaetz", "werwuerde"];
+  const kinds = ["2d1g", "dice", "drawing", "live", "names", "rocketRace", "schaetz", "werwuerde", "whoSaidIt"];
   const pools = ["drinkingNames", "drinkingWerWuerde", "estimateQuestionsSelbst"]
     .map(file => require("../backend/src/questions/" + file + ".json"));
-  assert.equal(ids.length, kinds.length * Math.max(thoughts.length, live.length, ...pools.map(pool => pool.length)));
-  for (let i = 0; i < ids.length; i += kinds.length) assert.deepEqual(ids.slice(i, i + kinds.length).sort(), kinds);
+  pools.push(whoSaidIt);
+  const regular = ids.filter(id => id !== "neverEver");
+  assert.equal(regular.length, kinds.length * Math.max(neverEver.length, thoughts.length, live.length, ...pools.map(pool => pool.length)));
+  for (let i = 0; i < regular.length; i += kinds.length) assert.deepEqual(regular.slice(i, i + kinds.length).sort(), kinds);
+  assert.deepEqual(mode.questions.filter(q => q.id === "neverEver").map(q => q.was).sort(), neverEver.map(q => q.was).sort());
   const categories = mode.questions.filter(q => q.id === "2d1g").map(q => q.was);
   assert.deepEqual(categories.slice(0, thoughts.length).sort(), thoughts.map(q => q.was).sort());
   assert.equal(new Set(categories).size, thoughts.length);
@@ -100,8 +108,22 @@ test("DrinkGame mixes every pool evenly, keeps all existing cards and counts eac
       if (state.questKind === "2d1g") {
         previousActor = null;
         assert.equal(new Set(state.mini.names).size, 2);
-        t.mock.timers.tick(8000);
+        t.mock.timers.tick(mode.mini.deadline - Date.now());
         act(host.id, "evaluate_pair", { same: true });
+      } else if (state.questKind === "rocketRace") {
+        for (const id of mode.online) act(id, "race_pass");
+      } else if (state.questKind === "whoSaidIt") {
+        for (const id of mode.online) act(id, "who_answer", { value: id });
+        const target = mode.mini.target.id;
+        assert.notEqual(target, previousActor);
+        previousActor = target;
+        for (const id of mode.online) if (id !== target) act(id, "who_vote", { value: mode.mini.choices[0].id });
+      } else if (state.questKind === "dice") {
+        const actor = mode.mini.actor.id;
+        assert.notEqual(actor, previousActor);
+        previousActor = actor;
+        act(actor, "roll_dice");
+        t.mock.timers.tick(1500);
       } else if (state.questKind === "drawing") {
         assert.notEqual(mode.mini.drawerId(), previousActor);
         previousActor = mode.mini.drawerId();
@@ -115,7 +137,6 @@ test("DrinkGame mixes every pool evenly, keeps all existing cards and counts eac
         act(actor, mode.mini.question.type === "timer" ? "finish_live" : "submit_live", { value: 2 });
       }
       assert.equal(view(host.id).voted, true);
-      if (mode.distribution) act(host.id, "skip_sips", { version: 0 });
     } else if (!state.voted) act(host.id, "reveal_question");
     const previousId = mode.roundId;
     next();
@@ -130,6 +151,240 @@ test("DrinkGame mixes every pool evenly, keeps all existing cards and counts eac
   assert.equal(view(host.id).screen, "end");
   const counts = [...mode.picker.counts.values()];
   assert.ok(Math.max(...counts) - Math.min(...counts) <= 1);
+});
+
+test("Who said it groups answers, hides authors and votes, and excludes the target from penalties", t => {
+  const { mode, host, players, view, act, next } = fixture(t, [whoSaidIt[0], task], 3);
+  const [anna, bob, chris] = players;
+  mode.picker.select = candidates => candidates.find(p => p.id === host.id);
+  act(host.id, "who_answer", { value: "  Rote   Schuhe " });
+  act(anna.id, "who_answer", { value: "ROTE schuhe" });
+  act(anna.id, "who_answer", { value: "Doppelt" });
+  act(bob.id, "who_answer", { value: "  " });
+  assert.equal(view(bob.id).mini.submitted, 2);
+  assert.equal(view(bob.id).mini.ownAnswer, undefined);
+  assert.equal(JSON.stringify(view(bob.id)).includes("Schuhe"), false);
+  assert.equal(view(host.id).mini.ownAnswer, "Rote Schuhe");
+  act(bob.id, "who_answer", { value: "Blaue Schuhe" });
+  act(chris.id, "who_answer", { value: "Grüne Schuhe" });
+  const vote = view(anna.id).mini;
+  assert.equal(vote.phase, "vote");
+  assert.equal(vote.target, host.name);
+  assert.equal(vote.choices.length, 3);
+  assert.ok(vote.choices.every(choice => Object.keys(choice).sort().join() === "id,text"));
+  assert.deepEqual(view(bob.id).mini.choices, vote.choices);
+  assert.equal(view(host.id).mini.isTarget, true);
+  assert.equal(view(host.id).mini.choices, undefined);
+  const correct = vote.choices.find(choice => choice.text.toLowerCase() === "rote schuhe");
+  const other = vote.choices.find(choice => choice !== correct);
+  act(host.id, "who_vote", { value: other.id });
+  act(anna.id, "who_vote", { value: correct.id });
+  act(anna.id, "who_vote", { value: other.id });
+  act(bob.id, "who_vote", { value: "invalid" });
+  assert.equal(view(bob.id).mini.submitted, 1);
+  assert.equal(view(bob.id).mini.voted, false);
+  assert.equal(view(bob.id).mini.right, undefined);
+  assert.equal(view(host.id).mini.wrong, undefined);
+  next();
+  assert.equal(mode.completed, 0);
+  act(bob.id, "who_vote", { value: other.id });
+  act(chris.id, "who_pass");
+  const result = view(host.id).mini;
+  assert.equal(result.phase, "results");
+  assert.deepEqual(result.right, ["Anna"]);
+  assert.deepEqual(result.wrong, ["Bob"]);
+  assert.deepEqual(result.choices.find(choice => choice.correct).authors.sort(), ["Anna", "Host"]);
+  assert.equal(view(host.id).sips, 3);
+  next();
+  assert.equal(view(host.id).questKind, "names");
+});
+
+test("Who said it skips small groups and handles disconnected and new players", t => {
+  const { mode, engine, players, host, view, act, next } = fixture(t, [whoSaidIt[0], whoSaidIt[1], task]);
+  const [anna, bob, chris] = players;
+  const late = { id: "late", name: "Dana", socketId: "s4" };
+  engine.setPlayers([...players, late]);
+  mode.setPresence({ playerIds: [...players.map(p => p.id), late.id], hostConnected: true });
+  assert.equal(view(late.id).mini.spectator, true);
+  assert.equal(view(late.id).mini.total, 4);
+  mode.picker.select = candidates => candidates.find(p => p.id === anna.id);
+  for (const p of [host, anna, bob]) act(p.id, "who_answer", { value: p.name });
+  mode.setPresence({ playerIds: [anna.id, bob.id, late.id], hostConnected: true });
+  assert.equal(view(host.id).mini.phase, "vote");
+  assert.equal(view(late.id).mini.choices, undefined);
+  mode.setPresence({ playerIds: [anna.id, bob.id, chris.id, late.id], hostConnected: true });
+  assert.equal(view(chris.id).mini.spectator, true);
+  act(host.id, "who_vote", { value: view(host.id).mini.choices[0].id });
+  mode.setPresence({ playerIds: [anna.id, late.id], hostConnected: true });
+  assert.equal(view(host.id).mini.phase, "results");
+  next();
+  assert.equal(view(late.id).mini.spectator, false);
+  assert.equal(view(late.id).mini.total, 3);
+  mode.currentIndex = 0;
+  mode.setPresence({ playerIds: [anna.id], hostConnected: true });
+  mode.start();
+  assert.equal(view(host.id).questKind, "names");
+  assert.equal(mode.completed, 1);
+});
+
+test("Rocket Race keeps bets private, shares a timed race and pays each winner separately", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const { mode, host, players, view, act, next } = fixture(t, [race, task]);
+  const [anna, bob, chris] = players;
+  const random = t.mock.method(crypto, "randomInt", (min, max) => max === undefined ? 0 : min);
+  const bet = (id, rocket, stake) => act(id, "race_bet", { rocket, stake });
+  for (const invalid of [0, 11, 1.5, "2"]) bet(anna.id, "Nova", invalid);
+  bet(anna.id, "Other", 2);
+  assert.equal(view(anna.id).mini.submitted, 0);
+  bet(anna.id, "Nova", 10);
+  bet(anna.id, "Orbit", 2);
+  assert.equal(view(anna.id).mini.ownBet.stake, 10);
+  assert.equal(view(host.id).mini.ownBet, undefined);
+  assert.equal(view(bob.id).mini.bets, undefined);
+  assert.equal(view(host.id).mini.paths, undefined);
+  bet(host.id, "Nova", 1);
+  bet(bob.id, "Blitz", 3);
+  assert.equal(view(anna.id).mini.phase, "betting");
+  mode.setPresence({ playerIds: [anna.id, bob.id], hostConnected: true });
+  const flight = view(host.id).mini;
+  assert.equal(flight.phase, "racing");
+  assert.equal(flight.startAt - flight.serverNow, 3000);
+  assert.equal(flight.durationMs, 12000);
+  assert.deepEqual(random.mock.calls[0].arguments, [4]);
+  assert.equal(flight.winner, undefined);
+  assert.deepEqual(flight.paths, view(anna.id).mini.paths);
+  assert.equal(flight.paths[0].at(-1), 1);
+  assert.ok(flight.paths.slice(1).every(path => path.at(-1) < 1));
+  assert.ok(flight.paths.every(path => path.every((value, i) => !i || value > path[i - 1])));
+  t.mock.timers.tick(5000);
+  mode.setPresence({ playerIds: players.map(p => p.id), hostConnected: true });
+  assert.equal(view(chris.id).mini.startAt, flight.startAt);
+  bet(chris.id, "Nova", 10);
+  assert.equal(view(chris.id).mini.ownBet, undefined);
+  t.mock.timers.tick(9999);
+  assert.equal(view(host.id).mini.phase, "racing");
+  t.mock.timers.tick(1);
+  const result = view(anna.id).mini;
+  assert.equal(result.winner, "Nova");
+  assert.equal(result.bets.find(entry => entry.name === "Bob").stake, 3);
+  assert.deepEqual(result.bets.filter(entry => entry.rocket === result.winner).map(entry => entry.stake * 2), [20, 2]);
+  assert.equal(view(host.id).voted, true);
+  next();
+  assert.equal(mode.completed, 1);
+});
+
+test("Rocket Race can change leaders after halfway without changing the drawn winner", t => {
+  const { host, players, act, view } = fixture(t, [race]);
+  const draws = [0, 7, 1];
+  t.mock.method(crypto, "randomInt", min => draws.shift() ?? min);
+  for (const { id } of [host, ...players]) act(id, "race_bet", { rocket: "Komet", stake: 1 });
+  const { paths } = view(host.id).mini;
+  assert.ok(paths[1][7] > paths[0][7]);
+  assert.ok(paths[0].at(-1) > paths[1].at(-1));
+  assert.equal(paths[0].at(-1), 1);
+});
+
+test("Rocket Race handles opting out, reconnects and a winner leaving the room", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const { mode, engine, host, players, act, view, next } = fixture(t, [race, race, task]);
+  for (const id of mode.online) act(id, "race_pass");
+  assert.equal(view(host.id).mini.phase, "skipped");
+  next();
+  t.mock.method(crypto, "randomInt", (min, max) => max === undefined ? 3 : min);
+  const [anna, bob, chris] = players;
+  act(anna.id, "race_bet", { rocket: "Blitz", stake: 5 });
+  mode.setPresence({ playerIds: [bob.id, chris.id], hostConnected: true });
+  act(host.id, "race_pass");
+  act(bob.id, "race_pass");
+  act(chris.id, "race_pass");
+  assert.equal(view(host.id).mini.phase, "racing");
+  mode.setPresence({ playerIds: players.map(p => p.id), hostConnected: true });
+  assert.equal(view(anna.id).mini.ownBet.rocket, "Blitz");
+  t.mock.timers.tick(15000);
+  assert.equal(view(anna.id).mini.winner, "Blitz");
+  engine.setPlayers([bob, chris]);
+  assert.equal(view(host.id).mini.bets[0].stake, 5);
+  next();
+  assert.equal(view(host.id).questKind, "names");
+});
+
+test("Dice only accepts the selected player's first roll and reveals the same result after 1.5s", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const { mode, host, players, view, act, next } = fixture(t, [dice, dice, task], 3);
+  const random = t.mock.method(crypto, "randomInt", (min, max) => {
+    assert.deepEqual([min, max], [1, 7]);
+    return 6;
+  });
+  const actor = mode.mini.actor;
+  const observer = [host, ...players].find(p => p.id !== actor.id);
+  assert.equal(view(actor.id).mini.selected, true);
+  assert.equal(view(observer.id).mini.selected, false);
+  act(observer.id, "roll_dice");
+  act(actor.id, "roll_dice", { roundId: "old" });
+  assert.equal(random.mock.callCount(), 0);
+  act(actor.id, "roll_dice", { value: 1 });
+  act(actor.id, "roll_dice");
+  act(host.id, "skip_roll");
+  next();
+  assert.equal(mode.completed, 0);
+  t.mock.timers.tick(1499);
+  for (const { id } of [host, ...players]) {
+    const state = view(id);
+    assert.equal(state.mini.phase, "rolling");
+    assert.equal(state.mini.elapsedMs, 1499);
+    assert.equal(state.mini.landing, 6);
+    assert.equal(state.mini.value, undefined);
+  }
+  t.mock.timers.tick(1);
+  act(actor.id, "roll_dice");
+  assert.equal(random.mock.callCount(), 1);
+  for (const { id } of [host, ...players]) {
+    assert.equal(view(id).mini.value, 6);
+    assert.equal(view(id).sips, 3);
+    assert.equal(view(id).voted, true);
+  }
+  next();
+  act(host.id, "skip_roll");
+  assert.equal(view(observer.id).mini.phase, "skipped");
+  next();
+  assert.equal(mode.completed, 2);
+});
+
+test("A solo host can roll, changing modes cancels the timer and a departing roller skips the turn", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const { engine, mode, host, players, act, view } = fixture(t, [dice]);
+  mode.setPresence({ playerIds: [players[0].id], hostConnected: true });
+  mode.picker.select = active => active.find(p => p.id === players[0].id);
+  mode.start();
+  engine.setPlayers([]);
+  assert.equal(view(host.id).mini.phase, "skipped");
+  mode.picker.select = active => active[0];
+  mode.start();
+  assert.equal(view(host.id).mini.selected, true);
+  act(host.id, "roll_dice");
+  assert.equal(view(host.id).mini.phase, "rolling");
+  engine.disposeMode();
+  t.mock.timers.tick(1500);
+  assert.equal(mode.mini.phase, "rolling");
+});
+
+test("Ich hab noch nie is immediately playable for everyone and only the host can advance", t => {
+  const { mode, host, players, view, act, next } = fixture(t, [neverEver[0], task], 1);
+  mode.rules.active = { title: "Test", description: "Eine Regel" };
+  for (const { id } of [host, ...players]) {
+    const state = view(id);
+    assert.equal(state.questKind, "neverEver");
+    assert.equal(state.taskName, neverEver[0].was);
+    assert.equal(state.sips, 1);
+    assert.deepEqual(state.rule, mode.rules.active);
+    assert.equal(state.voted, true);
+    assert.equal(state.mini, undefined);
+  }
+  act(players[0].id, "next_question");
+  assert.equal(mode.completed, 0);
+  next();
+  assert.equal(mode.completed, 1);
+  assert.equal(view(host.id).questKind, "names");
 });
 
 test("DrinkGame rejects missing, stale and repeated actions for regular tasks", t => {
@@ -195,9 +450,9 @@ test("Rule notices wait for the host, do not count as rounds and delay the next 
   assert.equal(mode.completed, 1);
   assert.equal(view(host.id).screen, "rule");
   act(host.id, "continue_rule");
-  assert.equal(view(host.id).mini.deadline - Date.now(), 8000);
+  assert.equal(view(host.id).mini.deadline - Date.now(), 10000);
   assert.equal(view(host.id).rule.title, notice.ruleNotice.title);
-  t.mock.timers.tick(8000);
+  t.mock.timers.tick(mode.mini.deadline - Date.now());
   act(host.id, "evaluate_pair", { same: false });
   for (let round = 1; round < mode.rules.endAt; round++) next();
   assert.deepEqual(view(host.id).ruleNotice, { type: "ended", title: notice.ruleNotice.title });
@@ -208,19 +463,19 @@ test("Rule notices wait for the host, do not count as rounds and delay the next 
   assert.equal(mode.completed, mode.rules.endAt);
 });
 
-test("2d1g: server countdown, host-only evaluation and one shared distribution", t => {
+test("2d1g: server countdown, host-only evaluation and one shared award", t => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
   const { mode, host, players, view, act, next } = fixture(t, [thoughts[0], thoughts[1], task], 3);
   const [first, second] = mode.mini.pair;
   const observer = players.find(p => !mode.mini.pair.some(member => member.id === p.id));
   const before = view(host.id);
-  assert.equal(before.mini.deadline - before.mini.serverNow, 8000);
+  assert.equal(before.mini.deadline - before.mini.serverNow, 10000);
   assert.equal(before.mini.category, thoughts[0].was);
   assert.deepEqual(view(observer.id).mini.names, before.mini.names);
   assert.equal(view(first.id).mini.selected, true);
   assert.equal(view(observer.id).mini.selected, false);
   act(host.id, "evaluate_pair", { same: true });
-  t.mock.timers.tick(7000);
+  t.mock.timers.tick(9000);
   assert.equal(view(first.id).mini.deadline - view(first.id).mini.serverNow, 1000);
   assert.equal(view(first.id).mini.phase, "countdown");
   t.mock.timers.tick(1000);
@@ -229,26 +484,13 @@ test("2d1g: server countdown, host-only evaluation and one shared distribution",
   act(host.id, "evaluate_pair", { same: true });
   act(host.id, "evaluate_pair", { same: false });
   assert.equal(view(observer.id).mini.phase, "same");
-  assert.equal(view(first.id).distribution.remaining, 3);
-  assert.equal(view(second.id).distribution.canGive, true);
-  assert.equal(view(observer.id).distribution.canGive, false);
-  act(first.id, "give_sip", { targetId: observer.id, version: 0 });
-  act(second.id, "give_sip", { targetId: observer.id, version: 0 });
-  assert.equal(view(observer.id).distribution.remaining, 2);
-  act(second.id, "give_sip", { targetId: observer.id, version: 1 });
-  assert.equal(view(observer.id).distribution.assignments[0].count, 2);
+  assert.deepEqual(view(observer.id).mini.names, [first.name, second.name]);
+  assert.equal(view(host.id).voted, true);
+  assert.equal(view(host.id).sips, 3);
   next();
-  assert.equal(mode.completed, 0);
-  act(observer.id, "skip_sips", { version: 2 });
-  act(host.id, "skip_sips", { version: 1 });
-  assert.equal(view(host.id).distribution.remaining, 1);
-  act(host.id, "skip_sips", { version: 2 });
-  assert.equal(view(first.id).distribution.skipped, true);
-  next();
-  t.mock.timers.tick(8000);
+  t.mock.timers.tick(mode.mini.deadline - Date.now());
   act(host.id, "evaluate_pair", { same: false });
   assert.equal(view(observer.id).mini.phase, "different");
-  assert.equal(view(observer.id).distribution, null);
   assert.equal(view(observer.id).sips, 3);
   next();
   assert.equal(mode.completed, 2);
@@ -260,17 +502,14 @@ test("2d1g skips solo rounds, handles two participants and cancels abandoned cou
   mode.setPresence({ playerIds: [players[0].id], hostConnected: true });
   mode.start();
   assert.equal(mode.mini.pair.length, 2);
-  t.mock.timers.tick(8000);
+  t.mock.timers.tick(mode.mini.deadline - Date.now());
   act(host.id, "evaluate_pair", { same: true });
-  assert.deepEqual(view(host.id).distribution.recipients, [{ id: players[0].id, name: players[0].name }]);
-  next();
-  assert.equal(mode.completed, 0);
-  act(host.id, "skip_sips", { version: 0 });
+  assert.equal(view(host.id).mini.phase, "same");
   next();
   const abandoned = mode.mini;
   engine.setPlayers([]);
   assert.equal(abandoned.phase, "cancelled");
-  t.mock.timers.tick(8000);
+  t.mock.timers.tick(abandoned.deadline - Date.now());
   assert.equal(abandoned.phase, "cancelled");
   mode.currentIndex = 0;
   mode.start();
@@ -325,16 +564,8 @@ test("Live timer hides private fields, ignores forged actions, resumes and measu
   act(actor, "finish_live");
   assert.equal(view(a).mini.actual, 4);
   assert.deepEqual(view(a).mini.ranking.map(r => r.diff), [1, 1]);
-  assert.equal(view(a).distribution.winners.length, 2);
-  assert.equal(view(actor).distribution.canGive, false);
-  act(actor, "give_sip", { targetId: a, version: 0 });
-  act(a, "give_sip", { targetId: actor, version: 0 });
-  act(b, "give_sip", { targetId: actor, version: 0 });
-  assert.equal(view(b).distribution.remaining, 1);
-  act(b, "give_sip", { targetId: actor, version: 1 });
-  act(a, "give_sip", { targetId: actor, version: 2 });
-  assert.equal(view(a).distribution.remaining, 0);
-  assert.equal(view(a).distribution.assignments[0].count, 2);
+  assert.deepEqual(view(a).mini.winners, view(b).mini.ranking.map(row => row.name));
+  assert.equal(view(actor).voted, true);
   mode.setPresence({ playerIds: players.map(p => p.id), hostConnected: true });
   next();
   assert.equal(view(actor).questKind, "names");
@@ -350,14 +581,11 @@ test("Live number accepts zero and allows only the selected person to complete o
   assert.equal(view(actor).mini.phase, "perform");
   act(actor, "submit_live", { value: 0 });
   assert.equal(view(actor).mini.actual, 0);
-  assert.equal(view(actor).distribution.winners.length, 3);
-  act(ids[0], "skip_sips", { version: 0 });
-  assert.equal(view(actor).distribution.remaining, 0);
+  assert.equal(view(actor).mini.winners.length, 3);
   next();
   const nextActor = mode.mini.actor.id;
   act(nextActor, "abort_live");
   assert.equal(view(nextActor).mini.phase, "aborted");
-  assert.equal(view(nextActor).distribution, null);
   next();
   const last = mode.mini.actor.id;
   for (const id of mode.mini.estimators.keys()) act(id, "live_estimate", { value: 3 });
@@ -376,7 +604,8 @@ test("DrinkGame drawing uses the shared stroke stream and stops at first correct
   assert.equal(view(first).mini.isPerson, undefined);
   assert.ok(words.some(entry => entry.word === word) || mode.participants.some(p => p.name === word));
   assert.equal(view(first).mini.word, null);
-  assert.equal(view(first).mini.remainingMs, 30000);
+  const drawingMs = mode.mini.drawSeconds * 1000;
+  assert.equal(view(first).mini.remainingMs, drawingMs);
   const stroke = { id: "a", from: 0, points: [[0.1, 0.1]], color: COLORS[0], width: WIDTHS[1], done: true };
   act(first, "draw_stroke", { drawingId, sessionId, stroke });
   assert.equal(view(drawer).mini.drawing.strokes.length, 0);
@@ -386,19 +615,16 @@ test("DrinkGame drawing uses the shared stroke stream and stops at first correct
   act(first, "guess_word", { drawingId, sessionId, value: word });
   act(second, "guess_word", { drawingId, sessionId, value: word });
   assert.equal(view(second).mini.word, word);
-  assert.equal(view(second).distribution.canGive, false);
-  assert.equal(view(first).distribution.canGive, true);
+  assert.equal(view(second).mini.winner, mode.mini.roster.get(first).name);
+  assert.equal(view(first).voted, true);
   assert.equal(mode.mini.phaseTimer, null);
   assert.ok([...players, host].every(player => player.points === 0));
   next();
-  assert.equal(mode.completed, 0);
-  act(first, "skip_sips", { version: 0 });
-  next();
-  t.mock.timers.tick(29999);
+  t.mock.timers.tick(drawingMs - 1);
   assert.equal(view(first).voted, false);
   t.mock.timers.tick(1);
   assert.equal(view(first).voted, true);
-  assert.equal(view(first).distribution, null);
+  assert.equal(view(first).mini.winner, undefined);
   assert.equal(view(first).mini.reason, "Zeit abgelaufen");
   next();
   assert.equal(view(first).questKind, "names");

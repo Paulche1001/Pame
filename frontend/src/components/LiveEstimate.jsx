@@ -48,10 +48,10 @@ function LiveResults({ state }) {
         <p className="drink-result__answer">{formatEstimate(state.actual)} {state.unit}</p>
       </div>
       <ol className="drink-ranking live-ranking">
-        {state.ranking.map(({ id, name, estimate, diff }) => (
+        {state.ranking.map(({ id, name, estimate }) => (
           <li key={id}>
             <strong>{name}</strong>
-            <span>{formatEstimate(estimate)} <small>· Abstand {formatEstimate(diff)}</small></span>
+            <span>{formatEstimate(estimate)}</span>
           </li>
         ))}
       </ol>

@@ -1473,9 +1473,13 @@ async function main() {
     const timerQuestion = drinkMode.questions.find(q => q.id === "live" && q.type === "timer");
     const numberQuestion = drinkMode.questions.find(q => q.id === "live" && q.type === "number");
     const drawingQuestion = drinkMode.questions.find(q => q.id === "drawing");
+    const statement = drinkMode.questions.find(q => q.id === "neverEver");
+    const dice = drinkMode.questions.find(q => q.id === "dice");
+    const race = drinkMode.questions.find(q => q.id === "rocketRace");
+    const whoSaidIt = drinkMode.questions.find(q => q.id === "whoSaidIt");
     const task = drinkMode.questions.find(q => q.id === "names" && q.task.includes("[name2]") && !q.task.includes("[name3]"));
     const pairQuestions = drinkMode.questions.filter(q => q.id === "2d1g").slice(0, 2);
-    drinkMode.questions = [voteQuestion, estimateQuestion, timerQuestion, numberQuestion, drawingQuestion, ...pairQuestions, task];
+    drinkMode.questions = [voteQuestion, estimateQuestion, timerQuestion, numberQuestion, drawingQuestion, ...pairQuestions, task, dice, statement, race, whoSaidIt, task];
     drinkMode.rules.nextStart = 2;
     drinkMode.picker.counts.clear();
     drinkMode.picker.last = null;
@@ -1556,12 +1560,8 @@ async function main() {
         await actor.input('.drink-number input', 2);
         await actor.button("Absenden");
       }
-      await actor.text("teilen sich");
-      await estimators[0].button(drinkMode.mini.actor.name + " +1");
-      await estimators[1].text("Noch 1 Schluck");
-      await estimators[1].button(drinkMode.mini.actor.name + " +1");
-      await actor.text("2 Schlücke");
-      await actor.until("document.querySelector('.drink-distribution li strong')?.textContent === '2 Schlücke'");
+      await actor.text("dürfen gemeinsam 2 Schlücke verteilen.");
+      assert.equal(await actor.evaluate("!!document.querySelector('.drink-award button')"), false);
       await admin.button("Nächste Aufgabe");
     }
     await admin.until("!!document.querySelector('.montags-play')");
@@ -1591,7 +1591,7 @@ async function main() {
     await guesser.input("#montags-guess", drinkMode.mini.word.word);
     await guesser.button("Senden");
     await admin.text("Richtig geraten!");
-    await guesser.button("Verteilung überspringen");
+    await guesser.text("darf 2 Schlücke verteilen.");
     await admin.button("Nächste Aufgabe");
     for (const [index, question] of pairQuestions.entries()) {
       if (index === 1) {
@@ -1623,14 +1623,8 @@ async function main() {
       await snapshot(admin, "drink-pair-admin");
       if (index === 0) {
         await admin.button("Gleiche Antwort");
-        await admin.text("Noch 2 Schlücke");
-        assert.equal(await admin.evaluate("!!document.querySelector('.drink-actions')"), false);
-        const winner = drinkPages.get(pair[0].id);
-        const target = drinkMode.active.find(p => !pair.some(member => member.id === p.id));
-        await winner.button(target.name + " +1");
-        await drinkPages.get(pair[1].id).text("Noch 1 Schluck");
-        await drinkPages.get(pair[1].id).button(target.name + " +1");
-        await alice.until("document.querySelector('.drink-distribution li strong')?.textContent === '2 Schlücke'");
+        await admin.text("dürfen gemeinsam 2 Schlücke verteilen.");
+        assert.equal(await admin.evaluate("!!document.querySelector('.drink-award button')"), false);
       } else {
         await admin.button("Unterschiedliche Antworten");
         for (const p of drinkPages.values()) await p.text("Beide trinken jeweils 2 Schlücke.");
@@ -1661,6 +1655,116 @@ async function main() {
         await snapshot(p, "drink-task-" + (p === admin ? "host-" : "player-") + width);
       }
     }
+    await admin.button("Nächste Aufgabe");
+    await admin.until("!!document.querySelector('.dice-stage')");
+    const roller = drinkPages.get(drinkMode.mini.actor.id);
+    for (const p of drinkPages.values()) {
+      await p.text(drinkMode.mini.actor.name + " würfelt!");
+      assert.equal(await p.evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent === 'Würfeln')"), p === roller);
+      assert.equal(await p.evaluate("!!document.querySelector('.drink-actions')"), false);
+    }
+    await snapshot(roller, "drink-dice-ready");
+    await roller.button("Würfeln");
+    for (const p of drinkPages.values()) await p.until("!!document.querySelector('.dice-cube')");
+    const value = drinkMode.mini.value;
+    for (const p of drinkPages.values()) {
+      await p.text(value === 6 ? "Eine Sechs!" : "Gewürfelt: " + value);
+      assert.equal(await p.evaluate("document.querySelectorAll('.dice-face span').length"), value);
+      await p.text(value === 6 ? "trinken jeweils 2 Schlücke." : "trinkt " + value + (value === 1 ? " Schluck." : " Schlücke."));
+    }
+    await snapshot(admin, "drink-dice-result");
+    await admin.button("Nächste Aufgabe");
+    for (const p of drinkPages.values()) {
+      await p.text("Ich hab noch nie …");
+      await p.text(statement.was);
+      await p.text("Wer das schon gemacht hat, trinkt 2 Schlücke.");
+      await viewport(p, 320, 568);
+      assert.equal(await p.evaluate("!!document.querySelector('.drink-body input, .drink-voting')"), false);
+      assert.equal(await p.evaluate("!!document.querySelector('.drink-actions')"), p === admin);
+    }
+    await snapshot(admin, "drink-never-ever");
+    drinkMode.rules.nextStart = 10;
+    await admin.button("Nächste Aufgabe");
+    await admin.text("Neue Regel");
+    await admin.button("Weiter");
+    for (const p of drinkPages.values()) {
+      await p.text("Rocket Race");
+      await p.text("0 von 3 bereit");
+      await viewport(p, 320, 568);
+      assert.ok(await p.evaluate("document.querySelector('.race-actions').getBoundingClientRect().bottom <= innerHeight"));
+    }
+    await alice.button("Nova");
+    await alice.input(".race-stake input", 10);
+    await alice.text("20 Schlücke");
+    await snapshot(alice, "rocket-bet");
+    await alice.button("Wette abgeben");
+    await bob.text("1 von 3 bereit");
+    assert.equal(await bob.evaluate("!!document.querySelector('.race-choices [aria-pressed=true]')"), false);
+    await bob.button("Nova");
+    await bob.button("Wette abgeben");
+    await admin.button("Blitz");
+    await admin.button("Wette abgeben");
+    for (const p of drinkPages.values()) {
+      await p.until("!!document.querySelector('.race-count')");
+      assert.equal(await p.evaluate("document.querySelectorAll('.race-lane').length"), 4);
+      assert.deepEqual(await p.evaluate("[...document.querySelectorAll('.race-total')].map(e=>e.textContent)"),
+        ["11 Schlücke", "0 Schlücke", "0 Schlücke", "1 Schluck"]);
+      assert.ok(await p.evaluate("document.querySelector('.race-track').getBoundingClientRect().bottom <= innerHeight"));
+    }
+    const startAt = drinkMode.mini.startAt;
+    await snapshot(admin, "rocket-countdown");
+    await alice.until("!!document.querySelector('.race-track[data-flying=true]')");
+    await reload(bob);
+    await bob.until("!!document.querySelector('.race-track[data-flying=true]')");
+    assert.equal(drinkMode.mini.startAt, startAt);
+    await snapshot(alice, "rocket-flight");
+    await admin.until("!!document.querySelector('.race-results')", 16000);
+    for (const [id, p] of drinkPages) {
+      await p.text(drinkMode.mini.winner + " gewinnt!");
+      const bet = drinkMode.mini.bets.get(id);
+      await p.text(bet.name + " (du)");
+      const rows = await p.evaluate("[...document.querySelectorAll('.race-results li')].map(e=>[e.dataset.won,e.dataset.own])");
+      assert.equal(rows.filter(row => row[1] === "true").length, 1);
+      assert.deepEqual(rows.map(row => row[0]), rows.map(row => row[0]).sort().reverse());
+      assert.ok(await p.evaluate("document.querySelector('.race-winner .rocket').offsetHeight > 60"));
+    }
+    await snapshot(admin, "rocket-results");
+    assert.equal(await admin.evaluate("!!document.querySelector('.drink-body button:not(.drink-actions button)')"), false);
+    drinkMode.picker.select = players => players.find(player => player.name === "Bob");
+    await admin.button("Nächste Aufgabe");
+    for (const p of drinkPages.values()) {
+      await p.text(whoSaidIt.question);
+      await p.text("0 von 3 abgegeben");
+      await viewport(p, 320, 568);
+    }
+    await snapshot(admin, "said-answer");
+    for (const [p, text] of [[admin, "Pizza"], [alice, "  pIzZa  "], [bob, "Kuchen"]]) {
+      await p.input(".said-form input", text);
+      await p.button("Abgeben");
+      if (p === admin) {
+        await alice.text("1 von 3 abgegeben");
+        assert.equal(await alice.evaluate("document.body.innerText.includes('Pizza')"), false);
+      }
+    }
+    await bob.text("Die anderen raten");
+    assert.equal(await bob.evaluate("!!document.querySelector('.said-choices')"), false);
+    await admin.text("Was hat Bob geantwortet?");
+    await alice.text("Was hat Bob geantwortet?");
+    assert.equal(await admin.evaluate("document.querySelectorAll('.said-choices button').length"), 2);
+    await snapshot(admin, "said-vote");
+    await admin.evaluate("[...document.querySelectorAll('.said-choices button')].find(e=>e.textContent.toLowerCase()==='pizza').click()");
+    await alice.text("1 von 2 abgegeben");
+    await alice.button("Kuchen");
+    for (const p of drinkPages.values()) {
+      await p.text("Richtig geraten");
+      await p.text("Falsch geraten");
+      await p.text("2 Schlücke");
+      assert.equal(await p.evaluate("document.querySelector('.said-choices [data-correct=true] strong').textContent"), "Kuchen");
+      assert.equal(await p.evaluate("document.querySelectorAll('.said-choices li').length"), 2);
+    }
+    await snapshot(admin, "said-result");
+    await admin.button("Nächste Aufgabe");
+    await admin.until("!!document.querySelector('.drink-heading strong')");
     await admin.button("Verlassen");
     await admin.text("Was spielt ihr heute?");
 

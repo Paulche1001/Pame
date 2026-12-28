@@ -31,7 +31,7 @@ class DrinkingDrawing extends MontagsmalerMode {
   }
 
   correctGuess(id) {
-    this.winners = [{ id, name: this.roster.get(id).name }];
+    this.winner = this.roster.get(id).name;
     this.finishTurn("Richtig geraten!");
   }
 
@@ -58,7 +58,7 @@ class DrinkingDrawing extends MontagsmalerMode {
       screen, sessionId, drawingId, isDrawer, isSpectator, drawer, word,
       ...(isDrawer && { isPerson: this.word?.id === "person" }),
       hint: hint.map(letter => /\p{N}/u.test(letter) ? "_" : letter),
-      drawing, chat, feedback, deadline, serverNow, remainingMs, reason, correct: [],
+      drawing, chat, feedback, deadline, serverNow, remainingMs, reason, winner: this.winner, correct: [],
     };
   }
 }

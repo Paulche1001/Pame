@@ -3,9 +3,15 @@ import DrinkingRound from "./DrinkingRound";
 import MontagsmalerPlay from "./MontagsmalerPlay";
 import LiveEstimate from "./LiveEstimate";
 import TwoThoughts from "./TwoThoughts";
+import DiceRound from "./DiceRound";
+import RocketRace from "./RocketRace";
+import WhoSaidIt from "./WhoSaidIt";
 import "./drinkingGame.css";
 
-const miniTitles = { drawing: "Montagsmaler", live: "Live-Schätzfragen", "2d1g": "2 Dumme, 1 Gedanke" };
+const miniTitles = {
+  drawing: "Montagsmaler", live: "Live-Schätzfragen", "2d1g": "2 Dumme, 1 Gedanke",
+  rocketRace: "Rocket Race", whoSaidIt: "Wer hat’s gesagt?",
+};
 
 function RuleNotice({ notice, admin, send }) {
   return (
@@ -35,32 +41,12 @@ function ActiveRule({ rule }) {
   );
 }
 
-function Distribution({ distribution, sips, send, admin }) {
-  if (!distribution) return null;
-  const { winners, recipients, canGive, assignments, remaining, version, skipped } = distribution;
-  const sipText = sips === 1 ? "1 Schluck" : sips + " Schlücke";
-  const shared = winners.length > 1;
+function SipAward({ winners, sipText }) {
+  if (!winners?.length) return null;
   return (
-    <section className="drink-distribution">
-      <p><strong>{winners.join(", ")}</strong> {shared ? "teilen sich" : "darf"} {sipText} {shared ? "zum Verteilen." : "verteilen."}</p>
-      {assignments.length > 0 && <ul className="drink-ranking">
-        {assignments.map(({ name, count }) => <li key={name}><span>{name}</span><strong>{count} {count === 1 ? "Schluck" : "Schlücke"}</strong></li>)}
-      </ul>}
-      {remaining > 0 && <p className="muted" role="status">Noch {remaining} {remaining === 1 ? "Schluck" : "Schlücke"} zu verteilen.</p>}
-      {skipped && <p className="muted" role="status">{assignments.length ? "Restliche Verteilung übersprungen." : "Verteilung übersprungen."}</p>}
-      {canGive && remaining > 0 && (
-        <div className="drink-recipients">
-          {recipients.map(({ id, name }) => (
-            <button key={id} className="btn btn-secondary" onClick={() => send("give_sip", { targetId: id, version })}>
-              {name} +1
-            </button>
-          ))}
-        </div>
-      )}
-      {(admin || canGive) && remaining > 0 && (
-        <button className="btn btn-quiet" onClick={() => send("skip_sips", { version })}>Verteilung überspringen</button>
-      )}
-    </section>
+    <p className="drink-award">
+      <strong>{winners.join(", ")}</strong> {winners.length === 1 ? "darf" : "dürfen gemeinsam"} {sipText} verteilen.
+    </p>
   );
 }
 
@@ -83,7 +69,7 @@ function DrinkingDrawing({ state, send, socket, rule, onLeave }) {
 }
 
 export default function DrinkingGame({ gameState, socket, participantName, admin = false }) {
-  const { mini, questKind, roundId, sips, distribution, playerEstimates } = gameState;
+  const { mini, questKind, roundId, sips, playerEstimates } = gameState;
   const [answer, setAnswer] = useState(() => playerEstimates?.[participantName] ?? "");
   const submitted = Object.hasOwn(playerEstimates || {}, participantName);
   const send = useCallback((action, data) => {
@@ -105,11 +91,19 @@ export default function DrinkingGame({ gameState, socket, participantName, admin
     <div className={mini ? "round-content drink-round drink-mini" : "round-content drink-round"}>
       {rule}
       <div className="drink-body">
-        <h1 className="question-text drink-heading">
-          {mini ? miniTitles[questKind] : gameState.taskParts?.map((part, index) =>
-            typeof part === "string" ? part : <strong key={index}>{part.name}</strong>
-          ) ?? gameState.taskName}
-        </h1>
+        {questKind === "neverEver" ? (
+          <section className="drink-never-ever">
+            <h1>Ich hab noch nie …</h1>
+            <p className="drink-statement">{gameState.taskName}</p>
+            <p className="muted">Wer das schon gemacht hat, trinkt {sipText}.</p>
+          </section>
+        ) : (
+          <h1 className="question-text drink-heading">
+            {questKind === "dice" ? <><strong>{mini.actor}</strong> würfelt!</> : mini ? miniTitles[questKind] : gameState.taskParts?.map((part, index) =>
+              typeof part === "string" ? part : <strong key={index}>{part.name}</strong>
+            ) ?? gameState.taskName}
+          </h1>
+        )}
         {!mini ? (
           <DrinkingRound gameState={gameState} participantName={participantName}
             answer={answer} submitted={submitted} onAnswerChange={setAnswer}
@@ -121,13 +115,20 @@ export default function DrinkingGame({ gameState, socket, participantName, admin
             <div className="drink-result" role="status">
               <p>{mini.reason}</p>
               <p className="drink-result__answer">{mini.word}</p>
-              {!distribution && <p><strong>{mini.drawer.name}</strong> trinkt {sipText}.</p>}
+              {mini.winner ? <SipAward winners={[mini.winner]} sipText={sipText} /> : <p><strong>{mini.drawer.name}</strong> trinkt {sipText}.</p>}
             </div>
           ) : questKind === "2d1g" ? (
             <TwoThoughts state={mini} participantName={participantName} admin={admin} send={send} sipText={sipText} />
+          ) : questKind === "dice" ? (
+            <DiceRound state={mini} admin={admin} send={send} sipText={sipText} onNext={next} />
+          ) : questKind === "rocketRace" ? (
+            <RocketRace state={mini} send={send} />
+          ) : questKind === "whoSaidIt" ? (
+            <WhoSaidIt state={mini} send={send} sipText={sipText} participantName={participantName} />
           ) : <LiveEstimate state={mini} send={send} sipText={sipText} />}
-          <Distribution distribution={distribution} sips={sips} send={send} admin={admin} />
-          {admin && gameState.voted && !distribution?.remaining && <footer className="drink-actions">
+          {questKind === "live" && <SipAward winners={mini.winners} sipText={sipText} />}
+          {questKind === "2d1g" && mini.phase === "same" && <SipAward winners={mini.names} sipText={sipText} />}
+          {admin && gameState.voted && questKind !== "dice" && <footer className="drink-actions">
             <button className="btn btn-game" onClick={next}>Nächste Aufgabe</button>
           </footer>}
         </>}

@@ -5,5 +5,17 @@
     { "id": "schaetz", "question": "Wie weit ist es Worms nach Rom? (Luftlinie in Km)", "answer": 922.65, "unit": "km" },
     { "id": "schaetz", "question": "Wie viele Trauben braucht man für eine Flasche Wein (0,75l)?", "answer": 850, "unit": "Trauben" },
     { "id": "schaetz", "question": "Seit wann gibt es das Backfischfest?", "answer": 1933, "unit": "Jahr" },
+    { "id": "schaetz", "question": "Wie hoch ist der Nibelungenturm in Worms?", "answer": 53, "unit": "m" },
+    { "id": "schaetz", "question": "Wie lang ist die Deutsche Weinstraße?", "answer": 85, "unit": "km" },
+    { "id": "schaetz", "question": "Wie lang ist ein ICE 4 mit 13 Wagen?", "answer": 374, "unit": "m" },
+    { "id": "schaetz", "question": "Wie viele Pokémon gab es in der ersten Generation?", "answer": 151, "unit": "Pokémon" },
+    { "id": "schaetz", "question": "Aus wie vielen Teilen besteht der LEGO-Eiffelturm (Set 10307)?", "answer": 10001, "unit": "Teile" },
+    { "id": "schaetz", "question": "Wie weit flog der Weltrekord-Papierflieger im Dezember 2025?", "answer": 98.43, "unit": "m" },
+    { "id": "schaetz", "question": "Wie viel wiegt die Glocke Big Ben in London?", "answer": 13700, "unit": "kg" },
+    { "id": "schaetz", "question": "Wie viel wiegen 1000 Euro in Zwei-Euro-Münzen?", "answer": 4.25, "unit": "kg" },
+    { "id": "schaetz", "question": "Welche Geschwindigkeit erreichte der Federball beim Badminton-Weltrekord von 2023?", "answer": 565, "unit": "km/h" },
+    { "id": "schaetz", "question": "Wie alt wurde die älteste dokumentierte Katze der Welt in vollendeten Jahren?", "answer": 38, "unit": "Jahre" },
+    { "id": "schaetz", "question": "Wie viele Kilometer ist der Mond durchschnittlich von der Erde entfernt?", "answer": 384400, "unit": "km" },
+    { "id": "schaetz", "question": "Wie viele Treppenstufen führen zur Aussichtsplattform des Kölner Doms?", "answer": 533, "unit": "Stufen" },
     { "id": "schaetz", "question": "Wie lange braucht Licht von der Sonne zur Erde? (in Sekunden)", "answer": 499, "unit": "s" }
 ]

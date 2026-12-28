@@ -1,0 +1,107 @@
+.dice-round {
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 2.5dvh, 24px);
+  text-align: center;
+  text-wrap: balance;
+}
+.drink-mini .drink-body:has(.dice-round) .drink-heading {
+  font-size: clamp(1.6rem, 7vw, 2.3rem);
+  text-align: center;
+  text-wrap: balance;
+}
+.dice-round strong { color: var(--game-accent); }
+.dice-round .btn-game { width: min(100%, 360px); }
+.dice-controls {
+  display: grid;
+  justify-items: center;
+  gap: inherit;
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .drink-mini .drink-body:has(.dice-round) {
+    flex: 1;
+    padding-top: 15dvh;
+    margin-block: 0;
+  }
+}
+@media (min-width: 601px) {
+  .drink-round:has(.dice-round):has(.drink-leave) {
+    grid-template-columns: 1fr minmax(0, 2fr) 1fr;
+  }
+  .drink-round:has(.dice-round):has(.drink-leave) .drink-heading { grid-column: 2; }
+  .drink-round:has(.dice-round) .drink-leave { grid-column: 3; justify-self: end; }
+}
+.dice-stage {
+  --size: clamp(104px, min(42vw, 23dvh), 200px);
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  perspective: 700px;
+  margin-block: calc(var(--size) * .17);
+}
+.dice-face {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  padding: 9%;
+  border-radius: 20%;
+  background: #fff5fb;
+  color: #402039;
+  box-shadow: inset 0 -5px 0 #e4d2e2, 0 8px 20px #0003;
+  font: 800 calc(var(--size) * .55)/1 "Trebuchet MS", sans-serif;
+}
+.dice-face span {
+  width: 65%;
+  aspect-ratio: 1;
+  background: currentColor;
+  border-radius: 50%;
+}
+.dice-face:not(:has(span)) { grid-template: 1fr / 1fr; }
+.dice-cube {
+  position: relative;
+  transform-style: preserve-3d;
+  animation: dice-roll ease-out both;
+}
+.dice-cube .dice-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  transform: var(--side) translateZ(calc(var(--size) / 2));
+}
+.dice-cube .dice-face:nth-child(1) { --side: rotateY(0deg); }
+.dice-cube .dice-face:nth-child(2) { --side: rotateY(90deg); }
+.dice-cube .dice-face:nth-child(3) { --side: rotateX(90deg); }
+.dice-cube .dice-face:nth-child(4) { --side: rotateX(-90deg); }
+.dice-cube .dice-face:nth-child(5) { --side: rotateY(-90deg); }
+.dice-cube .dice-face:nth-child(6) { --side: rotateY(180deg); }
+@keyframes dice-roll {
+  from { transform: translateZ(0) rotateX(0) rotateY(0) rotateZ(0); }
+  to {
+    transform: translateZ(calc(var(--size) / -2))
+      rotateX(calc(720deg + var(--landing-x))) rotateY(calc(1080deg + var(--landing-y))) rotateZ(360deg);
+  }
+}
+.dice-result { font-size: clamp(1.05rem, 4vw, 1.25rem); }
+.dice-result > strong { font-size: 1.4rem; }
+.dice-stage[data-six="true"] .dice-face {
+  color: #4b2c19;
+  background: #ffda84;
+  box-shadow: inset 0 -5px 0 #e2a947, 0 0 32px #ffda8455;
+  animation: dice-six .75s ease-out;
+}
+@keyframes dice-six {
+  0%, 100% { transform: scale(1) rotate(0); }
+  35% { transform: scale(1.18) rotate(-8deg); box-shadow: 0 0 50px #ffda84aa; }
+  65% { transform: scale(1.05) rotate(5deg); }
+}
+@media (max-height: 700px) {
+  .drink-mini .drink-body:has(.dice-round) { padding-block: 3dvh 0; gap: 6px; }
+  .dice-round { gap: 8px; }
+  .dice-stage { --size: clamp(90px, 18dvh, 126px); margin-block: 12px; }
+  .dice-result { font-size: 1rem; }
+  .dice-result p { line-height: 1.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dice-cube, .dice-stage[data-six="true"] .dice-face { animation: none; }
+}
