@@ -68,5 +68,59 @@
     {
         "id": "names",
         "task": "[name1] und [name2] spielen eine Runde Daumenwrestling, verlierer trinkt [sips]!"
+    },
+
+
+
+    {
+        "id": "names",
+        "minPlayers": 2,
+        "task": "[name1] und [name2] spielen eine Runde 'Nicht blinzeln'. Wer zuerst blinzelt, trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Die Person, die zuletzt auf der Toilette war, trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Alle, die gerade schwarze Socken tragen, trinken [sips]!"
+    },
+    {
+        "id": "names",
+        "minPlayers": 2,
+        "task": "[name1] muss 15 Sekunden lang auf einem Bein stehen. Bei Gleichgewichtsverlust gibt es [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Wer im Raum das kleinste Glas hat, trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Alle, die heute schon Kaffee getrunken haben, trinken [sips]!"
+    },
+    {
+        "id": "names",
+        "minPlayers": 2,
+        "task": "[name1] und [name2] machen Armdrücken. Der Verlierer trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Wer ein Haustier hat, trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Alle, die eine Brille oder Kontaktlinsen tragen, trinken [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Die Person, die am weitesten von ihrem Wohnort entfernt ist, trinkt [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Alle, die ein Tattoo oder Piercing haben, trinken [sips]!"
+    },
+    {
+        "id": "names",
+        "task": "Der älteste und der jüngste Spieler in der Runde stoßen an und trinken [sips]!"
     }
 ]
