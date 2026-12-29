@@ -10,10 +10,14 @@ test("personal WhoIs set is absent and all three public variants remain availabl
   assert.equal(fs.existsSync(path.resolve(__dirname, "../backend/src/questions/whoIsQuestions.json")), false);
   assert.equal(engine.selectMode("whois", io), false);
   for (const variant of ["whois_emojis", "guessthebeer", "guesstheyear"]) {
-    assert.equal(engine.selectMode(variant, io), true);
+    assert.equal(engine.selectMode(variant, io, { questionCount: 50 }), true);
     const state = engine.getState({ role: "admin" });
     assert.equal(state.mode, "whois");
     assert.equal(state.variant, variant);
-    assert.equal(state.hints.length, 4);
+    assert.equal(state.screen, "intro");
+    assert.equal(state.maxRounds, state.whoIsCounts[variant]);
+    assert.deepEqual(state.hints, []);
+    engine.handleAdminAction("start_whois");
+    assert.equal(engine.getState({ role: "admin" }).hints.length, 4);
   }
 });

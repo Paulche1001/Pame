@@ -170,7 +170,7 @@ function createGameServer({
     adminHandler(socket, "admin_select_mode", (room, payload) => {
       const modeName = typeof payload === "string" ? payload : payload?.modeName;
       const options = typeof payload?.options === "object" && payload.options && !Array.isArray(payload.options) ? payload.options : {};
-      const modeOptions = ["montagsmaler", "quizpoker", "whatis", "guesscolor"].includes(modeName)
+      const modeOptions = ["montagsmaler", "quizpoker", "whatis", "guesscolor", "slf"].includes(modeName)
         ? { ...options, host: room.hostParticipant, hostConnected: true, connectedPlayerIds: room.connectedPlayerIds() }
         : modeName === "drinking"
           ? { ...options, adminName: room.hostName, host: room.hostParticipant, connectedPlayerIds: room.connectedPlayerIds() }
@@ -194,12 +194,16 @@ function createGameServer({
       room.updatePlayers();
     });
     adminHandler(socket, "admin_action", (room, payload) => {
-      const includedHost = ["montagsmaler", "whatis", "guesscolor"].includes(room.gameEngine.currentMode?.name);
+      const mode = room.gameEngine.currentMode;
+      const previousScreen = mode?.screen;
+      const includedHost = ["montagsmaler", "whatis", "guesscolor", "slf"].includes(mode?.name);
       room.gameEngine.handleAdminAction(payload, room.transport);
       const action = typeof payload === "string" ? payload : payload?.action;
       if (action === "lobby") { room.showLeaderboard = false; room.transport.emit("leaderboard_toggle", false); }
       if (action === "lobby" && includedHost) room.updatePlayers();
-      if (["lobby", "next", "next_question", "next_image", "next_hint", "next_round", "slf_next_round", "correct"].includes(action)) room.clearTimer(true);
+      if (mode?.name === "whatis" && action !== "lobby") {
+        if (mode.screen !== previousScreen && room.timerRemaining !== null) room.clearTimer(true);
+      } else if (["lobby", "next", "next_question", "next_image", "next_hint", "next_round", "slf_next_round", "correct"].includes(action)) room.clearTimer(true);
     });
     adminHandler(socket, "admin_toggle_leaderboard", (room, state) => {
       room.showLeaderboard = Boolean(state);

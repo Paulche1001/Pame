@@ -128,8 +128,11 @@ test("every admin/player game view renders real server states through complete p
         else engine.handlePlayerAction({ id: players.find(player => player.id === id).socketId }, payload);
       };
       const intro = await render(prefix, "Admin", engine.getState({ role: "admin" }));
-      assert.ok(intro.includes('type="range"'));
-      assert.ok(intro.includes('max="300"'));
+      assert.ok(intro.includes("1 Runde · 90 Sek. pro Zeichnung"));
+      assert.ok(intro.includes("Buchstabenhinweis"));
+      assert.ok(!intro.includes('type="range"'));
+      assert.ok(!intro.includes('<select'));
+      assert.ok(!intro.includes("So wird gespielt"));
       assert.ok(intro.includes('>Start</button>'));
       act(current.host.id, "start_montags");
       await check();
@@ -174,6 +177,19 @@ test("every admin/player game view renders real server states through complete p
       engine.handleAdminAction({ action: "reveal" });
       await check();
     }
+    if (prefix === "WhoIs") {
+      const host = await render(prefix, "Admin", engine.getState({ role: "admin" }));
+      const player = await render(prefix, "Player", engine.getState({ role: "player", playerId: "p0" }));
+      for (const html of [host, player]) {
+        assert.ok(html.includes("5 Runden"));
+        assert.ok(html.includes("3 Punkte"));
+        assert.ok(html.includes("Lösung · "));
+      }
+      assert.ok(host.includes(">Start</button>"));
+      assert.ok(!player.includes("<button"));
+      engine.handleAdminAction("start_whois");
+      await check();
+    }
     if (["pixel", "whois_emojis", "guessthebeer", "guesstheyear"].includes(mode)) {
       engine.handlePlayerAction({ id: "s0" }, { action: "buzz" });
       await check();
@@ -186,7 +202,10 @@ test("every admin/player game view renders real server states through complete p
       for (const html of [host, player]) {
         assert.ok(html.includes(`${engine.currentMode.questions.length} Fragen · Bluffen und abstimmen`));
         assert.ok(html.includes("Was ist ein Anemometer?"));
-        assert.ok(html.includes("1 Punkt pro Stimme"));
+        assert.ok(html.includes("Wetterkalender"));
+        assert.ok(html.includes("Windmesser"));
+        assert.ok(html.includes("1 Punkt"));
+        assert.ok(html.includes("Pro fremder Stimme für deinen Bluff"));
         assert.ok(html.includes("2 Punkte"));
       }
       assert.ok(host.includes(">Start</button>"));
@@ -199,10 +218,31 @@ test("every admin/player game view renders real server states through complete p
       engine.handlePlayerAction({ id: "s0" }, { action: "submit_fake", value: "A fake answer" });
       engine.handleAdminAction({ action: "reveal" });
       await check();
+      for (const p of players) engine.handlePlayerAction({ id: p.socketId }, { action: "select_answer", value: engine.currentMode.correctId });
+      engine.handleAdminAction({ action: "select_answer", value: engine.currentMode.correctId });
+      engine.handleAdminAction("close_voting");
+      await check();
+      engine.handleAdminAction({ action: "reveal_answer", answerId: engine.currentMode.nextRevealId });
+      await check();
       engine.handleAdminAction({ action: "reveal_answer", answerId: engine.currentMode.correctId });
       await check();
+      assert.equal(engine.currentMode.screen, "results");
     }
-    if (mode === "slf") { engine.handleAdminAction({ action: "slf_lock" }); await check(); }
+    if (mode === "slf") {
+      const current = engine.currentMode;
+      const adminAction = action => engine.handleAdminAction({ action, roundId: current.roundId, reviewIndex: current.reviewIndex });
+      adminAction("start_slf");
+      await check();
+      current.screen = "input";
+      await check();
+      adminAction("slf_lock");
+      await check();
+      adminAction("slf_next_category");
+      adminAction("slf_next_category");
+      adminAction("slf_finalize_round");
+      await check();
+      assert.equal(current.screen, "results");
+    }
     if (mode === "imposter") {
       engine.currentMode.imposters = new Set(["Alice"]);
       const html = await render(prefix, "Player", engine.getState({ role: "player", playerId: "p0" }));

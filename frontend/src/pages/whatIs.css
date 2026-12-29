@@ -1,0 +1,172 @@
+.pame-app:has(.whatis-round) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.pame-app:has(.whatis-round) .app-header {
+  width: 100%;
+  margin-block: 0;
+  padding: max(4px, env(safe-area-inset-top)) 16px 4px;
+}
+.pame-app:has(.whatis-round) .brand { font-size: 1.5rem; }
+.pame-app:has(.whatis-round) .brand span { font-size: 2rem; }
+.pame-app:has(.whatis-round) .app-content,
+.game-surface:has(.whatis-round) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-width: 720px;
+  margin: 0 auto;
+  width: 100%;
+}
+.pame-app:has(.whatis-round) .app-content {
+  padding: 0 max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.game-surface:has(.whatis-round) .round-heading {
+  padding: 0 0 8px;
+  margin: 0;
+  gap: 8px;
+}
+.game-surface:has(.whatis-round) .round-heading__title { gap: 6px; }
+.game-surface:has(.whatis-round) .round-heading h2 { font-size: 1.25rem; }
+.game-surface:has(.whatis-round) .game-symbol { width: 28px; height: 28px; }
+.game-surface:has(.whatis-round) .round-progress { padding: 4px 8px; font-size: .8rem; }
+.whatis-round.round-content {
+  flex: 1;
+  min-height: 0;
+  gap: 6px;
+  --earned: #a7e99d;
+}
+.whatis-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: .84rem;
+  font-variant-numeric: tabular-nums;
+}
+.whatis-toolbar > span { margin-right: auto; }
+.whatis-toolbar .btn { padding: 6px 9px; min-height: 44px; }
+.whatis-toolbar .icon-button { color: #f4ca78; }
+.whatis-toolbar strong { color: var(--game-accent); }
+.whatis-scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 4px;
+  margin-inline: -4px;
+  scroll-padding: 6px;
+}
+.whatis-content {
+  width: 100%;
+  margin-block: auto;
+  display: grid;
+  gap: clamp(12px, 2.5dvh, 24px);
+  text-align: center;
+}
+.whatis-prompt p { font-size: .9rem; margin-bottom: 6px; }
+.whatis-prompt h1 { font-size: clamp(1.55rem, 6vw, 2.15rem); text-wrap: balance; line-height: 1.2; }
+.whatis-form, .whatis-answers, .whatis-footer { display: grid; gap: 8px; }
+.whatis-form input { width: 100%; font-size: 1rem; text-align: center; }
+.whatis-form input:focus { outline-offset: 1px; }
+.whatis-confirmation {
+  color: var(--game-accent);
+  font-weight: 700;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 12px;
+}
+.whatis-round .answer-option {
+  display: grid;
+  gap: 4px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.whatis-round .answer-option:is([aria-pressed="true"], [data-picked="true"], [aria-label]) {
+  border-color: var(--game-accent);
+  background: #20354a;
+}
+.whatis-round .answer-option.answer-option--correct {
+  border-color: var(--earned);
+  background: #203828;
+  color: var(--earned);
+}
+.whatis-answer { font-weight: 600; }
+.whatis-tags, .whatis-revealed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.whatis-tags { color: var(--game-accent); }
+.whatis-tags strong { margin-left: auto; }
+.whatis-tag { color: var(--game-accent); }
+.whatis-voters { flex-basis: 100%; }
+.whatis-revealed strong { color: #f6f2fa; }
+.whatis-revealed .whatis-points, .answer-option--correct .whatis-revealed strong { color: var(--earned); }
+.whatis-score {
+  padding: 6px;
+  text-align: center;
+  border: 1px solid #41604b;
+  border-radius: 14px;
+  background: #203828;
+  color: var(--earned);
+}
+.whatis-score strong { font-size: 1.45rem; }
+.whatis-score p { font-size: .86rem; line-height: 1.35; color: #f6f2fa; text-wrap: balance; }
+.whatis-round:is([data-phase="reveal"], [data-phase="results"]) .whatis-content { gap: 10px; }
+.whatis-round:is([data-phase="reveal"], [data-phase="results"]) .whatis-prompt h1 { font-size: clamp(1.3rem, 5vw, 1.8rem); }
+.whatis-round .answer-option[data-revealed="true"] { padding-block: 7px; gap: 2px; }
+.whatis-revealed { row-gap: 2px; }
+.whatis-footer { gap: 2px; }
+.whatis-footer .btn-quiet {
+  justify-self: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  color: var(--muted);
+  border-color: transparent;
+  font-size: .88rem;
+  font-weight: 500;
+}
+.whatis-round[data-keyboard="true"] {
+  position: fixed;
+  inset: var(--keyboard-top) 0 auto;
+  height: var(--keyboard-height);
+  padding: 6px 16px;
+  background: #151022;
+  z-index: 20;
+}
+.whatis-round[data-keyboard="true"] .whatis-footer { display: none; }
+@media (max-height: 700px) {
+  .whatis-content { gap: 10px; }
+  .whatis-prompt h1 { font-size: 1.35rem; }
+  .whatis-prompt p { margin-bottom: 2px; }
+  .whatis-answers { gap: 6px; }
+  .whatis-round .answer-option { padding: 7px 10px; min-height: 44px; font-size: .93rem; gap: 2px; }
+  .whatis-round .btn { min-height: 44px; padding-block: 6px; }
+  .whatis-score strong { font-size: 1.25rem; }
+}
+@media (min-width: 601px) {
+  .pame-app:has(.whatis-round) .app-header { padding: 12px 32px; }
+  .game-surface:has(.whatis-round) .round-heading { padding-block: 12px; }
+  .game-surface:has(.whatis-round) .round-heading h2 { font-size: 1.65rem; }
+  .whatis-toolbar { font-size: 1rem; }
+  .whatis-round.round-content { gap: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .whatis-content, .whatis-revealed, .whatis-confirmation, .whatis-score {
+    animation: whatis-enter .22s ease-out;
+  }
+  .whatis-round .answer-option { transition: background .2s, border-color .2s; }
+  @keyframes whatis-enter {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+}

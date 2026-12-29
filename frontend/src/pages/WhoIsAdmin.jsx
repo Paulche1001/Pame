@@ -1,7 +1,9 @@
 import GuessTheYear from "../components/GuessTheYear";
+import WhoIsIntro from "../components/WhoIsIntro";
 
 export default function WhoIsAdmin({ gameState, socket, toggleLeaderboard}) {
   if (!gameState) return <p>Warte auf Spielstart...</p>;
+  if (gameState.screen === "intro") return <WhoIsIntro state={gameState} socket={socket} admin />;
   if (gameState.variant === "guesstheyear") {
     return <GuessTheYear state={gameState} socket={socket} admin toggleLeaderboard={toggleLeaderboard} />;
   }

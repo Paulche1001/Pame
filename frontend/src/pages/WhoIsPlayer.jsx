@@ -1,8 +1,10 @@
 
 import GuessTheYear from "../components/GuessTheYear";
+import WhoIsIntro from "../components/WhoIsIntro";
 
 
 export default function WhoIsPlayer({ gameState, socket, playerId }) {
+  if (gameState.screen === "intro") return <WhoIsIntro state={gameState} />;
   if (gameState.variant === "guesstheyear") {
     return <GuessTheYear state={gameState} socket={socket} playerId={playerId} />;
   }

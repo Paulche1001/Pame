@@ -4,7 +4,7 @@ export default function EstimateIntro({ totalQuestions, socket, isAdmin = false 
       <h3>So wird gespielt</h3>
       <p className="muted">{totalQuestions} {totalQuestions === 1 ? "Frage" : "Fragen"} · Kein Zeitlimit</p>
     </header>
-    <article className="answer-panel estimate-intro__example" aria-label="Beispiel">
+    <article className="answer-panel intro-comparison estimate-intro__example" aria-label="Beispiel">
       <p>Wie viele Minuten hat ein Tag?</p>
       <div><span>Dein Tipp</span><strong>1.500 Minuten</strong></div>
       <div><span>Richtige Antwort</span><strong>1.440 Minuten</strong></div>

@@ -46,9 +46,10 @@ async function fixture(t, options) {
     const state = waitFor(admin, "admin_state", s => s.mode === (modeName.startsWith("whois") || modeName.startsWith("guessthe") ? "whois" : modeName));
     admin.emit("admin_select_mode", { modeName, options: { adminName: "Host", ...options } });
     const selected = await state;
-    const startAction = { pixel: "start_pixel", estimate: "start_estimate", whatis: "start_whatis" }[modeName];
+    const startAction = { pixel: "start_pixel", estimate: "start_estimate", whatis: "start_whatis",
+      whois_emojis: "start_whois", guessthebeer: "start_whois", guesstheyear: "start_whois" }[modeName];
     if (!startAction) return selected;
-    const started = waitFor(admin, "admin_state", s => s.mode === modeName && s.screen === (modeName === "whatis" ? "fake" : "question"));
+    const started = waitFor(admin, "admin_state", s => s.mode === selected.mode && s.screen === (modeName === "whatis" ? "fake" : "question"));
     admin.emit("admin_action", startAction);
     return started;
   }
@@ -221,6 +222,47 @@ test("WhatIs: preparation is restored for joining players and hosts; only the ho
   assert.ok(started.question);
   assert.equal(started.correctAnswerId, null);
   assert.deepEqual(started.answers, {});
+});
+
+test("WhatIs: a disconnected voter can return during the reveal without reopening voting", async t => {
+  const f = await fixture(t, { reconnectMs: 5000 });
+  const alice = await f.connect(), bob = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  await f.join(bob, "bob", "Bob");
+  const { roundId } = await f.select("whatis");
+  const submitted = waitFor(f.admin, "admin_state", s => s.submittedCount === 1);
+  alice.emit("player_action", { action: "submit_fake", value: "Mein Bluff", roundId });
+  await submitted;
+  const voting = waitFor(alice, "game_state", s => s.screen === "select");
+  f.admin.emit("admin_action", { action: "reveal", roundId });
+  const { ownBluffId } = await voting;
+  const ready = waitFor(f.admin, "admin_state", s => s.voteCount === 2);
+  alice.emit("player_action", { action: "select_answer", value: ownBluffId, roundId });
+  f.admin.emit("admin_action", { action: "select_answer", value: ownBluffId, roundId });
+  assert.equal((await ready).canCloseVoting, false);
+  const canClose = waitFor(f.admin, "admin_state", s => s.canCloseVoting);
+  bob.disconnect();
+  assert.equal((await canClose).participantCount, 2);
+  const reveal = waitFor(f.admin, "admin_state", s => s.screen === "reveal");
+  f.admin.emit("admin_action", { action: "close_voting", roundId });
+  assert.equal((await reveal).nextRevealId, ownBluffId);
+  const shown = waitFor(f.admin, "admin_state", s => s.revealedAnswers[ownBluffId]);
+  f.admin.emit("admin_action", { action: "reveal_answer", answerId: ownBluffId, roundId });
+  const { nextRevealId } = await shown;
+  const resumed = await f.connect();
+  const restored = waitFor(resumed, "game_state", s => s.screen === "reveal");
+  await f.join(resumed, "bob", "Bob");
+  const state = await restored;
+  assert.deepEqual(state.answers[ownBluffId].voters.slice().sort(), ["Alice", "Host"]);
+  assert.equal(state.correctAnswerId, null);
+  assert.equal(state.nextRevealId, undefined);
+  assert.equal(state.score, undefined);
+  resumed.emit("player_action", { action: "select_answer", value: ownBluffId, roundId });
+  assert.equal((await f.join(resumed, "bob", "Bob")).success, true);
+  const result = waitFor(alice, "game_state", s => s.screen === "results");
+  f.admin.emit("admin_action", { action: "reveal_answer", answerId: nextRevealId, roundId });
+  assert.deepEqual((await result).score, { correct: 0, bluff: 1 });
+  assert.equal(f.gameEngine.currentMode.votes.bob, undefined);
 });
 
 test("pixel: real sockets restore preparation for late joiners and only the host can start", async t => {
@@ -671,14 +713,48 @@ test("DrinkGame: live roles, leaving an estimate, reconnecting and drawing use a
   assert.equal((await correct).voted, true);
 });
 
+test("Who Is: late joins and host reconnects keep preparation private until the host starts", async t => {
+  const f = await fixture(t);
+  const alice = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  const preparing = waitFor(f.admin, "admin_state", s => s.screen === "intro");
+  f.admin.emit("admin_select_mode", { modeName: "guessthebeer", options: { questionCount: 3 } });
+  assert.equal((await preparing).maxRounds, 3);
+  alice.emit("admin_action", "start_whois");
+  alice.emit("player_action", { action: "start_whois" });
+  alice.emit("player_action", { action: "buzz" });
+  assert.equal((await f.join(alice, "alice", "Alice")).success, true);
+  assert.equal(f.gameEngine.getState().screen, "intro");
+
+  const bob = await f.connect();
+  const late = waitFor(bob, "game_state", s => s.screen === "intro");
+  await f.join(bob, "bob", "Bob");
+  const resumedHost = await f.connect();
+  const restored = waitFor(resumedHost, "admin_state", s => s.screen === "intro");
+  await resumedHost.timeout(2000).emitWithAck("admin_join", { roomCode: f.roomCode, hostKey: f.hostKey });
+  for (const state of [await late, await restored]) {
+    assert.equal(state.variant, "guessthebeer");
+    assert.equal(state.maxRounds, 3);
+    assert.deepEqual(state.hints, []);
+    assert.equal(state.title, null);
+    assert.equal(state.buzzedPlayer, null);
+  }
+  const started = waitFor(bob, "game_state", s => s.screen === "question");
+  resumedHost.emit("admin_action", "start_whois");
+  assert.deepEqual((await started).hints, f.gameEngine.currentMode.questions[0].hints.slice(0, 1));
+});
+
 test("Guess the Year: hints, buzz and reveal are synchronized across reconnects", async t => {
   const f = await fixture(t);
   const alice = await f.connect(), bob = await f.connect();
   await f.join(alice, "alice", "Alice");
   await f.join(bob, "bob", "Bob");
-  const initial = waitFor(alice, "game_state", s => s.variant === "guesstheyear");
+  const initial = waitFor(alice, "game_state", s => s.variant === "guesstheyear" && s.screen === "intro");
   const host = await f.select("guesstheyear", { questionCount: 2 });
-  assert.equal((await initial).title, null);
+  const intro = await initial;
+  assert.equal(intro.title, null);
+  assert.deepEqual(intro.hints, []);
+  assert.equal(intro.maxRounds, 2);
   const clue = waitFor(bob, "game_state", s => s.hintStep === 1);
   alice.emit("admin_action", "reveal_year");
   f.admin.emit("admin_action", "next_hint");
@@ -978,6 +1054,49 @@ test("kicks and bans affect only their room; explicit room switches remove old m
   assert.equal(f.getRoom(roomB.roomCode).players.size, 1);
 });
 
+test("SLF: host participation, private drafts, reconnect, late players and shared results", async t => {
+  const f = await fixture(t, { reconnectMs: 5000 });
+  const alice = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  const intro = await f.select("slf", { categories: ["Stadt"], rounds: 1, host: { id: "fake" } });
+  assert.equal(intro.hostId, f.getRoom(f.roomCode).hostParticipant.id);
+  assert.equal(intro.screen, "intro");
+  const drawn = waitFor(alice, "game_state", s => s.screen === "draw");
+  const input = waitFor(f.admin, "admin_state", s => s.screen === "input", 5000);
+  f.admin.emit("admin_action", { action: "start_slf", roundId: intro.roundId });
+  const { roundId, letter } = await drawn;
+  assert.equal((await input).letter, letter);
+  const hostDraft = waitFor(alice, "game_state", s => s.submissions[intro.hostId]);
+  f.admin.emit("admin_action", { action: "slf_submit", roundId, answers: { Stadt: "Bonn" } });
+  assert.deepEqual((await hostDraft).submissions[intro.hostId].answers, {});
+  const playerDraft = waitFor(f.admin, "admin_state", s => s.submissions.alice);
+  alice.emit("player_action", { action: "slf_submit", roundId, playerId: intro.hostId, answers: { Stadt: "Berlin" } });
+  assert.deepEqual((await playerDraft).submissions.alice.answers, {});
+  const offline = waitFor(f.admin, "admin_state", s => s.activeCount === 1);
+  alice.disconnect();
+  await offline;
+  const resumed = await f.connect();
+  const restored = waitFor(resumed, "game_state", s => s.screen === "input");
+  await f.join(resumed, "alice", "Alice");
+  assert.equal((await restored).submissions.alice.answers.Stadt, "Berlin");
+  const locked = waitFor(resumed, "game_state", s => s.screen === "review");
+  f.admin.emit("admin_action", { action: "slf_lock", roundId });
+  assert.equal((await locked).submissions[intro.hostId].answers.Stadt, "Bonn");
+  const bob = await f.connect();
+  const late = waitFor(bob, "game_state", s => s.screen === "review");
+  await f.join(bob, "bob", "Bob");
+  assert.equal((await late).reviewPlayers.length, 2);
+  const results = waitFor(bob, "game_state", s => s.screen === "results");
+  f.admin.emit("admin_action", { action: "slf_finalize_round", roundId, reviewIndex: 0 });
+  assert.deepEqual((await results).roundResults.map(p => p.roundPoints), [2, 2]);
+  const end = waitFor(resumed, "game_state", s => s.screen === "end");
+  f.admin.emit("admin_action", { action: "slf_next_round", roundId });
+  assert.equal((await end).players.find(p => p.id === intro.hostId).points, 2);
+  const lobby = waitFor(resumed, "game_state", s => s.screen === "lobby");
+  f.admin.emit("admin_action", "lobby");
+  assert.equal((await lobby).leaderboardHost.points, 2);
+});
+
 test("empty rooms expire with all timers disposed; occupied rooms stay and creation is bounded", async t => {
   const f = await fixture(t, { reconnectMs: 10, roomIdleMs: 100, maxRooms: 2 });
   const adminB = await f.connect();
@@ -988,8 +1107,11 @@ test("empty rooms expire with all timers disposed; occupied rooms stay and creat
   await f.select("slf");
   const player = await f.connect();
   await f.join(player, "alice", "Alice");
+  const input = waitFor(f.admin, "admin_state", state => state.screen === "input", 5000);
+  f.admin.emit("admin_action", { action: "start_slf", roundId: f.gameEngine.currentMode.roundId });
+  const { roundId } = await input;
   const running = waitFor(f.admin, "admin_state", state => state.firstFinishPlayerId === "alice");
-  player.emit("player_action", { action: "slf_finish", answers: {} });
+  player.emit("player_action", { action: "slf_finish", answers: {}, roundId });
   await running;
   const oldMode = f.gameEngine.currentMode;
   const ticking = waitFor(player, "timer_update");

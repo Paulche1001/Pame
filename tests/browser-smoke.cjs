@@ -765,19 +765,37 @@ async function main() {
     console.log("Browser smoke: Quizpoker, four rounds, private estimates, pause, reconnect and final ranking passed.");
 
     await mode("Montagsmaler");
-    await admin.button("Zur Vorbereitung");
-    await admin.text("Maximal");
-    const drawingMode = gameEngine.currentMode;
-    assert.equal(drawingMode.rounds,2);
-    assert.equal(drawingMode.drawSeconds,90);
+    await admin.text("6 Zeichnungen");
+    await admin.text("Maximal 9:00 Min. reine Zeichenzeit");
+    assert.equal(await admin.evaluate("document.querySelector('#montags-rounds').value"), "2");
+    assert.equal(await admin.evaluate("document.querySelector('#montags-time').value"), "90");
+    await viewport(admin,320,480);
+    assert.ok(await admin.evaluate("document.querySelector('.setup-dialog__body').scrollHeight <= document.querySelector('.setup-dialog__body').clientHeight"));
     await admin.evaluate("(()=>{const e=document.querySelector('#montags-rounds');e.value='1';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
-    for (const seconds of [20,90,300]) {
+    for (const [seconds, total] of [[20,"1:00"],[90,"4:30"],[300,"15:00"]]) {
       await admin.input('#montags-time',seconds);
-      await alice.text(`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')} Minuten`);
-      assert.equal(drawingMode.drawSeconds,seconds);
+      await admin.text("3 Zeichnungen");
+      await admin.text("Maximal " + total + " Min. reine Zeichenzeit");
     }
+    assert.equal(gameEngine.currentMode, null);
+    await admin.button("Zur Vorbereitung");
+    await admin.text("1 Runde · 300 Sek. pro Zeichnung");
+    const drawingMode = gameEngine.currentMode;
+    assert.equal(drawingMode.rounds,1);
+    assert.equal(drawingMode.drawSeconds,300);
+    assert.equal(drawingMode.phase,"intro");
     for (const p of [admin,alice]) {
-      for (const width of [320,360,430,768,1440]) await viewport(p,width,900);
+      await p.text("1 Runde · 300 Sek. pro Zeichnung");
+      await p.text("H _ _ _");
+      await p.until("document.querySelector('.montags-example canvas')?.dataset.strokeCount === '5'");
+      assert.equal(await p.evaluate("!!document.querySelector('.montags-intro input, .montags-intro select, .montags-intro h3')"),false);
+      for (const [width, height] of [[320,480], [360,640], [390,844], [430,900], [768,900], [1440,900]]) {
+        await viewport(p,width,height);
+        assert.ok(await p.evaluate("document.documentElement.scrollHeight <= innerHeight"), "Montagsmaler intro fits " + width);
+      }
+      await p.evaluate("document.querySelector('.montags-scoring summary').click()");
+      await p.text("Schwer");
+      await p.evaluate("document.querySelector('.montags-scoring summary').click()");
       await snapshot(p,p===admin ? 'montags-intro-host' : 'montags-intro-player');
     }
     await admin.button('Start');
@@ -992,11 +1010,11 @@ async function main() {
     await admin.text('Punktestand');
     await admin.text(hostName);
     await admin.button('Weitere Partie');
-    await admin.text('So wird gespielt');
+    await admin.input('#montags-time',20);
+    await admin.button("Zur Vorbereitung");
+    await alice.text('1 Runde · 20 Sek. pro Zeichnung');
     assert.equal(drawingMode.phase,'intro');
     assert.deepEqual(drawingMode.order,[]);
-    await admin.input('#montags-time',20);
-    await alice.text('0:20 Minuten');
     await admin.button('Start');
     await admin.until("!!document.querySelector('.montags-selection')");
     const timedDrawer=drawingActors.get(drawingMode.drawerId());
@@ -1172,7 +1190,16 @@ async function main() {
     for (const p of [admin,alice,bob]) await p.text("3 Bilder · 30 Sekunden pro Bild");
     for (const p of [admin,alice]) {
       await p.until("document.querySelector('.pixel-intro .pixel-canvas')?.dataset.revealRunning === 'false'");
-      await roundLayout(p);
+      await p.text("Pausen zählen nicht. Keine Minuspunkte.");
+      assert.deepEqual(await p.evaluate("[...document.querySelectorAll('.pixel-intro__example figcaption')].map(e => e.textContent)"), ["Verpixelt", "Aufgelöst"]);
+      assert.equal(await p.evaluate("document.querySelectorAll('.pixel-intro__rules li').length"), 3);
+      assert.equal(await p.evaluate("document.querySelector('.pixel-intro h3')"), null);
+      for (const [width, height] of [[320,480], [360,640], [390,844]]) {
+        await viewport(p, width, height);
+        assert.ok(await p.evaluate("document.documentElement.scrollHeight <= innerHeight"), "Pixel intro fits " + width + "x" + height);
+        const footer = p === admin ? ".pixel-intro__actions .btn-game" : ".pixel-intro__waiting";
+        assert.ok(await p.evaluate(`document.querySelector('${footer}').getBoundingClientRect().bottom <= innerHeight`));
+      }
       await snapshot(p,p===admin ? "pixel-intro-host-mobile" : "pixel-intro-player-mobile");
       await viewport(p,768,1000);
     }
@@ -1300,10 +1327,30 @@ async function main() {
         await admin.text("Es gibt kein Zeitlimit.");
         assert.equal(await admin.evaluate("document.querySelector('.setup-dialog input').max"), "36");
       }
+      const title = await admin.evaluate("document.querySelector('.setup-dialog select').selectedOptions[0].textContent");
       await admin.input('input[type="number"]', rounds);
-      await admin.button("Spiel starten");
-      await alice.text("BUZZ!");
+      await admin.button("Zur Vorbereitung");
+      for (const p of [admin, alice, bob]) {
+        await p.text(title);
+        await p.text(rounds === 1 ? "1 Runde" : rounds + " Runden");
+        await p.text("3 Punkte");
+        await p.text(p === admin ? "Start" : "Die Spielleitung startet die Runde.");
+        assert.equal(await p.evaluate("document.querySelector('.round-progress').textContent"), "Vorbereitung");
+        assert.equal(await p.evaluate("document.querySelectorAll('.whois-example li').length"), 4);
+        assert.equal(await p.evaluate("document.querySelectorAll('.whois-intro .pixel-intro__rules li').length"), 3);
+        assert.equal(await p.evaluate("!!document.querySelector('.whois-intro button')"), p === admin);
+        for (const [width, height] of [[320,480], [360,640], [390,844], [1440,900]]) {
+          await viewport(p, width, height);
+          assert.ok(await p.evaluate("document.documentElement.scrollHeight <= innerHeight"), title + " intro fits " + width);
+        }
+        await viewport(p, 390, 844);
+      }
+      await reload(alice);
+      await alice.text("Die Spielleitung startet die Runde.");
+      assert.equal(gameEngine.getState().screen, "intro");
       assert.equal(gameEngine.currentMode.variant, variant);
+      await admin.button("Start");
+      await alice.text("BUZZ!");
     }
     for (const variant of ["whois_emojis", "guessthebeer"]) {
       await startWhoIs(variant, 1);
@@ -1376,11 +1423,21 @@ async function main() {
       await whatIsPreparation();
       for (const p of [admin,alice]) {
         await viewport(p,width,width===360 ? 800 : 1000);
-        await p.text("So wird gespielt");
-        await p.text("1 Punkt pro Stimme");
+        await p.text("Was ist ein Anemometer?");
+        await p.text("Pro fremder Stimme für deinen Bluff");
         assert.equal(await p.evaluate("document.querySelector('.round-progress').textContent"),"Vorbereitung");
         assert.equal(await p.evaluate("document.querySelector('.game-surface').style.getPropertyValue('--game-accent')"),"#8AC8FF");
-        assert.equal(await p.evaluate("document.querySelectorAll('.whatis-intro .estimate-intro__card').length"),2);
+        assert.equal(await p.evaluate("document.querySelectorAll('.whatis-intro .answer-panel').length"),1);
+        assert.equal(await p.evaluate("document.querySelectorAll('.whatis-intro .pixel-intro__rules li').length"),3);
+        assert.equal(await p.evaluate("document.querySelectorAll('.whatis-intro__points div').length"),2);
+        assert.equal(await p.evaluate("!!document.querySelector('.whatis-intro h3, .whatis-intro .pixel-intro__note')"),false);
+        for (const [w, h] of [[320,480], [360,640], [390,844]]) {
+          await viewport(p, w, h);
+          assert.ok(await p.evaluate("document.documentElement.scrollHeight <= innerHeight"), "What Is intro fits " + w);
+          const footer = p === admin ? ".whatis-intro .btn-game" : ".whatis-intro .pixel-intro__waiting";
+          assert.ok(await p.evaluate(`document.querySelector('${footer}').getBoundingClientRect().bottom <= innerHeight`));
+        }
+        await viewport(p,width,width===360 ? 800 : 1000);
         await snapshot(p,`whatis-intro-${p===admin ? 'host' : 'player'}-${width}`);
       }
       if(width===360) {
@@ -1405,50 +1462,143 @@ async function main() {
     const whatIsPointsBefore = whatIsAlice.points;
     const whatIsHost = game.getRoom(roomCode).hostParticipant;
     const hostPointsBefore = whatIsHost.points;
+    for (const p of [alice, admin]) {
+      await p.text("Frage 1/5");
+      await p.text("Erfinde eine überzeugende Antwort");
+      assert.equal(await p.evaluate("document.querySelector('.whatis-form input').placeholder"), "Dein Bluff …");
+      await viewport(p,320,480);
+    }
+    await admin.button("Timer starten");
+    await alice.until("!!document.querySelector('.whatis-toolbar [role=timer]')");
+    await admin.button("Timer stoppen");
+    await alice.until("!document.querySelector('.whatis-toolbar [role=timer]')");
     for (const [p, value] of [[alice, "Fake Alice"], [bob, "Fake Bob"], [admin, "Fake Host"]]) {
       await p.input('input[aria-label="Deine Antwort"]', value);
-      await p.button("Abschicken");
+      await p.button("Bluff abgeben");
+      await p.text("Dein Bluff ist abgegeben.");
     }
-    await admin.text("3 von 3 haben geantwortet.");
+    await admin.text("3/3 abgegeben");
     assert.equal(await admin.evaluate("document.body.innerText.includes('Fake Alice')"), false);
     await roundLayout(admin);
     await roundLayout(alice);
     await admin.button("Abstimmung starten");
     const correct = gameEngine.currentMode.questions[0].answer;
-    await alice.button(correct.toUpperCase());
-    await bob.button("FAKE ALICE");
-    await admin.button(correct.toUpperCase());
-    await admin.text("3 von 3 haben abgestimmt.");
-    assert.equal(await admin.evaluate("!!document.querySelector('.answer-option--correct')"), false);
+    await alice.text("Dein Bluff");
+    await alice.button(correct);
+    await bob.button("Fake Alice");
+    await admin.text("2/3 abgestimmt");
+    assert.equal(await admin.evaluate("document.querySelector('.whatis-footer .btn-game').disabled"), true);
+    await admin.button(correct);
+    await admin.text("3/3 abgestimmt");
+    assert.equal(await admin.evaluate("!!document.querySelector('.answer-option--correct, .whatis-revealed, .answer-option[aria-label]')"), false);
     await reload(admin);
     await admin.until("!!document.querySelector('.answer-option[aria-pressed=true]')");
-    await admin.button("Aufdecken: " + correct);
-    await alice.text("✔ Richtige Antwort");
-    await admin.button("Aufdecken: Fake Host");
+    await admin.button("Abstimmung beenden");
+    await alice.text("Auflösung");
+    const whatIsMode = gameEngine.currentMode;
+    for (let i = 0; i < 3; i++) {
+      const answer = whatIsMode.answers[whatIsMode.nextRevealId].answer;
+      assert.notEqual(answer, correct);
+      await admin.button("Aufdecken: " + answer);
+      await alice.text((i + 1) + "/4 aufgedeckt");
+      assert.equal(await alice.evaluate("!!document.querySelector('.answer-option--correct, .whatis-score')"), false);
+      if (i === 0) {
+        await reload(alice);
+        await alice.text("1/4 aufgedeckt");
+      }
+    }
     await alice.text("von " + hostName);
+    await alice.text("Gewählt von Bob");
+    await admin.button("Aufdecken: " + correct);
+    await alice.text("✓ Richtige Antwort");
+    await alice.text("2 für die richtige Antwort · 1 für deinen Bluff");
+    await admin.text("2 für die richtige Antwort · 0 für deinen Bluff");
+    await bob.text("0 für die richtige Antwort · 0 für deinen Bluff");
+    for (const p of [admin,alice]) {
+      await viewport(p,390,844);
+      assert.equal(await p.evaluate("document.querySelectorAll('.whatis-revealed').length"),4);
+      assert.ok(await p.evaluate("document.querySelector('.whatis-scroll').scrollHeight <= document.querySelector('.whatis-scroll').clientHeight"));
+      await snapshot(p,p === admin ? "whatis-result-admin" : "whatis-result-player");
+    }
+    await admin.button("Rangliste");
+    await alice.until("!!document.querySelector('.scoreboard-overlay[open]')");
+    await admin.button("Schließen");
     await admin.button("Nächste Frage");
+    await alice.text("Frage 2/5");
     await alice.until("document.querySelector('input')?.value === ''");
     await admin.until("document.querySelector('input[aria-label=\"Deine Antwort\"]')?.value === ''");
     assert.equal(whatIsHost.points, hostPointsBefore + 2);
-    assert.equal(whatIsAlice.points,whatIsPointsBefore+3,"Correct answer and one other player's vote award 2+1 points");
+    assert.equal(game.getRoom(roomCode).players.get(whatIsAlice.id).points,whatIsPointsBefore+3,"Correct answer and one other player's vote award 2+1 points");
     await lobby();
 
     console.log("Browser smoke: WhatIs passed.");
 
     await mode("Stadt–Land–Fluss");
-    await admin.input('input[type="number"]', 1);
-    await admin.button("Spiel starten");
-    await roundLayout(admin);
-    await roundLayout(alice);
+    await admin.input('input[placeholder="Zum Beispiel Beruf"]', "Beruf");
+    await admin.button("Kategorie hinzufügen");
+    await admin.button("Beruf entfernen");
+    await admin.input('input[type="number"]', 2);
+    await admin.button("Zur Vorbereitung");
+    for (const p of [admin, alice]) {
+      await p.text("2 Runden · 3 Kategorien");
+      await p.text("Brahmaputra");
+      for (const [width, height] of [[320,480], [360,640], [390,844]]) {
+        await viewport(p,width,height);
+        assert.ok(await p.evaluate("document.documentElement.scrollHeight <= innerHeight"), "SLF preparation fits " + width);
+      }
+    }
+    await admin.button("Start");
+    const slf = gameEngine.currentMode;
+    for (const p of [admin, alice, bob]) await p.text("Buchstabe wird ausgelost");
+    await admin.text("Fertig");
+    const firstLetter = slf.letter;
+    await admin.button("Neu auslosen");
+    await alice.text("Buchstabe wird ausgelost");
+    await alice.text("Fertig");
+    assert.notEqual(slf.letter, firstLetter);
+    for (const p of [admin, alice]) {
+      await p.text("Runde 1 von 2");
+      await p.text("0/3 fertig");
+      await viewport(p,320,480);
+      assert.equal(await p.evaluate("document.querySelector('.slf-letter').textContent"),slf.letter);
+      assert.ok(await p.evaluate("document.querySelector('.slf-scroll').scrollHeight <= document.querySelector('.slf-scroll').clientHeight"));
+    }
     await alice.input('input[placeholder^="Stadt"]', "Berlin");
-    await alice.button("Fertig");
-    await admin.button("Eingabe stoppen");
+    await admin.input('input[aria-label="Stadt"]', " berlin ");
+    await admin.input('input[aria-label="Land"]', "Belgien");
+    await admin.button("Fertig");
+    await alice.text("1/3 fertig");
+    await alice.until("!!document.querySelector('.slf-countdown')");
+    assert.equal(await admin.evaluate("document.body.innerText.includes('Berlin')"),false);
+    await bob.input('input[aria-label="Fluss"]', "Brahmaputra");
+    await alice.until("document.querySelector('.slf-countdown')?.dataset.urgent==='true'");
+    await admin.text("Kategorie 1/3");
     await admin.text("Berlin");
-    await admin.button("2");
-    await admin.button("Nächste Kategorie →");
-    await admin.button("Nächste Kategorie →");
+    await alice.text("1 P.");
+    await admin.button("Alice · 2 Punkte");
+    await alice.text("2 P.");
+    await admin.button("Nächste Kategorie");
+    await alice.text("Belgien");
+    await admin.button("Nächste Kategorie");
+    await alice.text("Brahmaputra");
+    await admin.button("Rundenergebnis");
+    await alice.text("Rundenergebnis");
+    await admin.text("Rundenergebnis");
+    assert.equal(await alice.evaluate("document.querySelector('.slf-results [data-self=true] .slf-earned').textContent"),"+2");
+    assert.equal(await admin.evaluate("document.querySelector('.slf-results [data-top=true] .slf-earned').textContent"),"+3");
+    await admin.button("Rangliste");
+    await alice.until("!!document.querySelector('.scoreboard-overlay[open]')");
+    await admin.button("Schließen");
     await admin.button("Nächste Runde");
+    await alice.text("Runde 2 von 2");
+    await admin.text("Fertig");
+    await admin.button("Eingabe stoppen");
+    await admin.button("Nächste Kategorie");
+    await admin.button("Nächste Kategorie");
+    await admin.button("Rundenergebnis");
+    await admin.button("Zum Endstand");
     await admin.text("Punktestand");
+    await admin.text(hostName);
     await admin.button("Lobby");
 
     console.log("Browser smoke: SLF passed.");

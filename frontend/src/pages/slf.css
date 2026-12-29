@@ -1,0 +1,147 @@
+.slf-intro { gap: 16px; }
+.slf-intro .slf-example {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(16px, 6vw, 48px);
+  padding: 14px 10px;
+  line-height: 1.4;
+}
+.slf-example > div { display: grid; text-align: center; font-size: .8rem; }
+.slf-example strong { color: var(--game-accent); font: 800 2.8rem/1.1 "Trebuchet MS", sans-serif; }
+.slf-example dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; }
+.slf-example dt { color: var(--muted); }
+.slf-example dd { font-weight: 700; }
+.slf-intro .pixel-intro__points span { line-height: 1.3; text-wrap: balance; }
+.setup-dialog:has(.category-list) .setup-dialog__actions .btn { padding-inline: 10px; }
+.pame-app:has(.slf-round) { display: flex; flex-direction: column; height: 100dvh; }
+.pame-app:has(.slf-round) .app-header {
+  width: 100%;
+  margin-block: 0;
+  padding: max(4px, env(safe-area-inset-top)) 16px 4px;
+}
+.pame-app:has(.slf-round) .brand { font-size: 1.5rem; }
+.pame-app:has(.slf-round) .brand span { font-size: 2rem; }
+.pame-app:has(.slf-round) .app-content, .game-surface:has(.slf-round) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+}
+.pame-app:has(.slf-round) .app-content {
+  padding: 0 max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.game-surface:has(.slf-round) .round-heading { gap: 6px; padding: 0 0 8px; margin-bottom: 6px; }
+.game-surface:has(.slf-round) .round-heading__title { gap: 6px; }
+.game-surface:has(.slf-round) .round-heading h2 { font-size: clamp(1.05rem, 5vw, 1.3rem); }
+.game-surface:has(.slf-round) .round-progress { padding: 4px 6px; font-size: .75rem; }
+.game-surface:has(.slf-round, .slf-intro) .game-symbol { width: 26px; height: 26px; }
+.slf-round.round-content { flex: 1; min-height: 0; gap: 6px; }
+.slf-scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 4px;
+  margin-inline: -4px;
+  scroll-padding: 6px;
+}
+.slf-content { width: 100%; margin-block: auto; display: grid; gap: clamp(10px, 2dvh, 20px); }
+.slf-draw, .slf-heading, .slf-letters, .slf-progress, .slf-ready { text-align: center; }
+.slf-letter { display: block; color: var(--game-accent); font: 800 clamp(3.75rem, 11dvh, 6rem)/1 "Trebuchet MS", sans-serif; }
+.slf-draw .slf-letter { font-size: clamp(8rem, 30dvh, 16rem); margin-block: 18px; }
+.slf-letters { position: relative; }
+.slf-countdown {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--game-accent);
+}
+.slf-countdown[data-urgent="true"] { color: #ff828c; }
+.slf-fields, .slf-cards { display: grid; gap: 8px; }
+.slf-fields label { display: grid; gap: 3px; font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
+.slf-fields input { font-size: 1rem; font-weight: 400; padding: 8px 12px; min-height: 44px; }
+.slf-progress, .slf-heading p { font-size: .85rem; }
+.slf-ready { font-weight: 700; color: var(--game-accent); }
+.slf-heading h1 { font-size: clamp(1.6rem, 6.5vw, 2.4rem); text-wrap: balance; }
+.slf-cards li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.slf-cards li[data-self="true"] { border-color: var(--game-accent); }
+.slf-answer { display: grid; flex: 1; min-width: 0; gap: 3px; line-height: 1.3; }
+.slf-answer span { font-size: .82rem; color: var(--muted); }
+.slf-answer strong { overflow-wrap: anywhere; }
+.slf-cards [data-self="true"] .slf-answer span { color: var(--game-accent); }
+.slf-marks { display: flex; gap: 4px; }
+.slf-marks button { width: 44px; padding: 0; min-height: 44px; }
+.slf-cards [data-mark="wrong"] { --grade: #ff9aab; }
+.slf-cards [data-mark="dup"] { --grade: #ffcf82; }
+.slf-cards [data-mark="correct"] { --grade: var(--game-accent); }
+.slf-marks [aria-pressed="true"] { background: var(--grade); color: #191022; border-color: var(--grade); }
+.slf-grade { color: var(--grade); }
+.slf-results li[data-top="true"] { background: #2a3828; color: var(--game-accent); }
+.slf-earned { color: var(--game-accent); font-size: 1.45rem; }
+.slf-controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.slf-controls .btn { padding: 8px; min-height: 44px; font-size: .85rem; }
+.slf-controls .btn-game { flex: 1; }
+.slf-controls .icon-button { color: #f4ca78; }
+.slf-controls .slf-leave { flex-basis: 100%; border-color: transparent; color: var(--muted); font-weight: 500; }
+.slf-round[data-keyboard="true"] {
+  position: fixed;
+  inset: var(--slf-top) 0 auto;
+  height: var(--slf-height);
+  padding: 6px 16px;
+  z-index: 20;
+  background: #151022;
+}
+.slf-round[data-keyboard="true"] .slf-controls { display: none; }
+@media (max-width: 600px) {
+  .slf-intro .slf-example { padding: 10px 6px; }
+  .slf-intro .pixel-intro__points strong { font-size: .9rem; }
+  .slf-intro .pixel-intro__points span { font-size: .76rem; }
+  .game-surface:has(.slf-intro) .round-heading h2 { font-size: clamp(1rem, 5vw, 1.2rem); }
+}
+@media (max-height: 600px) {
+  .slf-intro .slf-example { padding-block: 6px; font-size: .88rem; }
+  .slf-intro .pixel-intro__rules { font-size: .86rem; }
+  .slf-intro .pixel-intro__points span { font-size: .72rem; }
+  .slf-round.round-content { gap: 4px; }
+  .slf-scroll { padding-block: 3px; }
+  .slf-content { gap: 6px; }
+  .slf-progress { line-height: 1.2; }
+  .slf-content .btn-game { min-height: 44px; padding-block: 8px; }
+  .slf-letters .slf-letter { font-size: 2.5rem; }
+  .slf-fields label { grid-template-columns: minmax(0, 30%) 1fr; align-items: center; gap: 6px; }
+  .slf-fields { gap: 6px; }
+  .slf-controls { gap: 2px 6px; }
+  .slf-controls .btn { font-size: .8rem; }
+  .slf-cards li { padding: 6px 8px; }
+}
+@media (min-width: 601px) {
+  .pame-app:has(.slf-round) .app-header { padding: 12px 32px; }
+  .game-surface:has(.slf-round) .round-heading h2 { font-size: 1.65rem; }
+  .slf-controls .btn { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slf-draw .slf-letter[data-final="true"] { animation: slf-lock .3s ease-out; }
+  .slf-earned { animation: slf-lock .3s ease-out; }
+  @keyframes slf-lock {
+    from { transform: scale(.85); opacity: .7; }
+    70% { transform: scale(1.08); }
+    to { transform: scale(1); opacity: 1; }
+  }
+}

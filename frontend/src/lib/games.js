@@ -12,9 +12,14 @@ export const games = [
   { id: "test", title: "Testmodus", description: "Probiert eure Verbindung im gemeinsamen Chat aus.", color: "#B8B0CC", symbol: "test", label: "Kurz ausprobieren" },
 ];
 
+export const whoIsTitles = {
+  whois_emojis: "Who Is? – Emojis",
+  guessthebeer: "Guess the Beer",
+  guesstheyear: "Guess the Year",
+};
+
 export function gameDefinition(state) {
   const game = games.find(item => item.id === state?.mode);
-  if (game?.id === "whois" && state.variant === "guessthebeer") return { ...game, title: "Guess the Beer" };
-  if (game?.id === "whois" && state.variant === "guesstheyear") return { ...game, title: "Guess the Year" };
+  if (game?.id === "whois" && whoIsTitles[state.variant]) return { ...game, title: whoIsTitles[state.variant] };
   return game;
 }

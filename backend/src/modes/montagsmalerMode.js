@@ -13,10 +13,15 @@ module.exports = class MontagsmalerMode {
     this.present = new Set(this.roster.keys());
     this.connected = new Set(options.connectedPlayerIds || players.map(player => player.id));
     if (options.hostConnected !== false) this.connected.add(this.host.id);
-    this.rounds = integer(options.rounds ?? 2, 2, 1, 5);
-    this.drawSeconds = Math.round(integer(options.drawSeconds ?? 90, 90, 20, 300) / 10) * 10;
+    this.rounds = 2;
+    this.drawSeconds = 90;
+    this.configure(options);
     this.disposed = false;
     this.reset();
+  }
+  configure({ rounds, drawSeconds }) {
+    this.rounds = integer(rounds ?? this.rounds, this.rounds, 1, 5);
+    this.drawSeconds = Math.round(integer(drawSeconds ?? this.drawSeconds, this.drawSeconds, 20, 300) / 10) * 10;
   }
   reset() {
     this.clearTimers();
@@ -228,8 +233,7 @@ module.exports = class MontagsmalerMode {
   onAdminAction(payload) {
     if (payload.sessionId !== this.sessionId || this.disposed) return;
     if (payload.action === "configure_montags" && this.phase === "intro") {
-      this.rounds = integer(payload.rounds ?? this.rounds, this.rounds, 1, 5);
-      this.drawSeconds = Math.round(integer(payload.drawSeconds ?? this.drawSeconds, this.drawSeconds, 20, 300) / 10) * 10;
+      this.configure(payload);
       this.sendState();
     } else if (payload.action === "start_montags" && this.phase === "intro") {
       const active = this.activeIds();
@@ -240,6 +244,7 @@ module.exports = class MontagsmalerMode {
       this.phase = "end";
       this.sendState();
     } else if (payload.action === "restart_montags" && this.phase === "end") {
+      this.configure(payload);
       this.reset();
       this.sendState();
     } else this.onPlayerAction(null, { ...payload, playerId: this.host.id });

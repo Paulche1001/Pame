@@ -9,10 +9,11 @@ export default function RoundFrame({ gameState, role, children }) {
     !["intro", "writing", "fallback", "exhausted"].includes(gameState.screen);
   let progress = role === "host" ? "Spielleiter" : "Du spielst mit";
   if (game.id === "quizpoker") progress = gameState.screen === "intro" ? "Vorbereitung" : gameState.screen === "writing" ? "Eigene Fragen" : "Spielgeld";
-  else if (["estimate", "whatis", "montagsmaler", "guesscolor"].includes(game.id) && gameState.screen === "intro") progress = "Vorbereitung";
+  else if (gameState.screen === "intro") progress = "Vorbereitung";
+  else if (game.id === "whatis") progress = `Frage ${gameState.questionNumber}/${gameState.totalQuestions}`;
   else if (game.id === "estimate") progress = `Frage ${gameState.questionNumber} von ${gameState.totalQuestions}`;
   else if (gameState.round && gameState.maxRounds) progress = `Runde ${gameState.round} von ${gameState.maxRounds}`;
-  else if (game.id === "pixel") progress = gameState.screen === "intro" ? "Vorbereitung" : `Bild ${gameState.currentImage} von ${gameState.totalImages}${gameState.imageStep === 3 ? " · Aufgelöst" : gameState.buzzedPlayer ? " · Pausiert" : ""}`;
+  else if (game.id === "pixel") progress = `Bild ${gameState.currentImage} von ${gameState.totalImages}${gameState.imageStep === 3 ? " · Aufgelöst" : gameState.buzzedPlayer ? " · Pausiert" : ""}`;
   else if (game.id === "whois") progress = gameState.hintStep >= 4 ? "Auflösung" : `Hinweis ${(gameState.hintStep ?? 0) + 1} von 4`;
   else if (gameState.screen === "results") progress = "Ergebnis";
   else if (gameState.screen === "selection_screen" || gameState.screen === "select") progress = "Abstimmung";

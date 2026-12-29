@@ -187,10 +187,16 @@ img { max-width: 100%; }
 .pixel-credit a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 .pixel-intro { max-width: 760px; margin-inline: auto; }
 .pixel-intro h3 { font-size: 1.35rem; font-weight: 700; margin-bottom: 6px; }
-.pixel-intro__example { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.pixel-intro__example {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 380px, 52dvh);
+  margin-inline: auto;
+  gap: 10px;
+}
 .pixel-intro__example figure { min-width: 0; }
 .pixel-intro__example img, .pixel-intro__example .pixel-canvas { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 14px; }
-.pixel-intro__example figcaption { margin-top: 8px; color: var(--muted); font-size: .8rem; text-align: center; }
+.pixel-intro__example figcaption { margin-top: 4px; color: var(--muted); font-size: .8rem; text-align: center; }
 .pixel-intro__rules { list-style: decimal; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; line-height: 1.5; }
 .pixel-intro__rules li::marker { color: var(--game-accent); font-weight: 700; }
 .pixel-intro__points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -202,8 +208,8 @@ img { max-width: 100%; }
 .pixel-intro__actions .btn-game { flex: 1; }
 .pixel-intro__waiting { padding: 16px; border: 1px solid var(--line); border-radius: 12px; text-align: center; color: var(--game-accent); }
 .compact-intro .pixel-intro__points div { gap: 2px; padding: 8px 4px; }
-.estimate-intro { gap: 16px; }
-.estimate-intro .estimate-intro__example {
+.estimate-intro, .whatis-intro, .pixel-intro:has(.pixel-intro__example) { gap: 16px; }
+.compact-intro .intro-comparison {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 0;
@@ -211,30 +217,40 @@ img { max-width: 100%; }
   text-align: center;
   line-height: 1.35;
 }
-.estimate-intro__example p { grid-column: 1 / -1; }
-.estimate-intro__example p:first-child { font-weight: 700; }
-.estimate-intro__example div { display: grid; gap: 2px; }
-.estimate-intro__example div + div { border-left: 1px solid var(--line); }
-.estimate-intro__example span, .estimate-intro__example .muted { font-size: .85rem; color: var(--muted); }
-.estimate-intro__example strong { font-size: 1.1rem; color: var(--game-accent); }
+.intro-comparison p { grid-column: 1 / -1; }
+.intro-comparison p:first-child { font-weight: 700; }
+.intro-comparison div { display: grid; gap: 2px; }
+.intro-comparison div + div { border-left: 1px solid var(--line); }
+.intro-comparison span, .intro-comparison .muted { font-size: .85rem; color: var(--muted); }
+.intro-comparison strong { font-size: 1.1rem; color: var(--game-accent); }
 .estimate-intro__example .muted strong { font-size: inherit; color: inherit; }
 .estimate-intro .pixel-intro__note { text-align: center; line-height: 1.35; }
-.estimate-intro__examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.estimate-intro__card { display: flex; flex-direction: column; gap: 16px; min-width: 0; line-height: 1.5; }
-.estimate-intro__card h4 { color: var(--game-accent); font-weight: 700; }
-.estimate-intro__value { font-size: 1.05rem; }
-.estimate-intro__value strong { color: var(--game-accent); }
 .estimate-intro__points { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .whatis-intro__points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.whatis-intro__points span { line-height: 1.3; text-wrap: balance; }
 .game-surface[data-game="montagsmaler"] { max-width: 800px; margin-inline: auto; }
 .game-surface[data-game="montagsmaler"] .round-heading { flex-wrap: wrap; }
-.montags-intro { padding-bottom: env(safe-area-inset-bottom); }
-.montags-settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px; }
+.montags-intro { gap: 16px; }
+.montags-settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; }
+.montags-settings strong, .montags-summary strong { color: var(--game-accent); }
 .montags-settings input[type="range"] { width: 100%; padding-inline: 0; accent-color: var(--game-accent); }
-.montags-summary { padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; font-size: .9rem; }
+.montags-summary { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: .9rem; }
+.montags-example {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(14px, 5vw, 36px);
+  text-align: center;
+}
+.montags-example .drawing-canvas { width: clamp(64px, 13dvh, 118px); }
+.montags-example figcaption { display: grid; gap: 8px; font-size: .85rem; }
+.montags-example .montags-hint { grid-area: auto; color: var(--game-accent); font-size: 1.5rem; }
 .montags-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.montags-scoring summary { padding: 12px 0; min-height: 44px; cursor: pointer; color: var(--muted); }
+.montags-scoring summary { padding: 10px 0; min-height: 44px; cursor: pointer; color: var(--muted); font-size: .85rem; }
 .montags-scoring p { font-size: .85rem; }
+.montags-scoring th, .montags-scoring td { text-align: center; padding: 5px 2px; }
+.montags-scoring th:first-child { text-align: left; }
+.montags-scoring td { color: var(--game-accent); }
 .montags-selection { max-width: 560px; margin: auto; }
 .montags-status { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: .95rem; }
 .montags-status > div { min-width: 0; }
@@ -288,7 +304,13 @@ img { max-width: 100%; }
 .montags-results .scoreboard__content { padding: 18px; }
 .montags-results .scoreboard__list { margin: 16px 0 0; }
 @media (max-width: 600px) {
-  .montags-settings { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .montags-settings { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .montags-settings .field { gap: 4px; }
+  .montags-settings input[type="range"] { min-height: 44px; padding-block: 0; }
+  .montags-points strong { font-size: clamp(.85rem, 4vw, 1rem); }
+  .montags-scoring summary { font-size: .8rem; }
+  .setup-dialog:has(.montags-settings) .setup-dialog__actions { padding: 12px 14px; gap: 8px; }
+  .setup-dialog:has(.montags-settings) .setup-dialog__actions .btn { padding: 10px 8px; font-size: .9rem; }
   .montags-colors { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .game-surface[data-game="montagsmaler"][data-screen="drawing"] > .round-heading { display: none; }
   .montags-play[data-role="guesser"] { display: grid; grid-template-areas: "header" "notice" "hint" "board" "messages" "entry" "footer"; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto; height: min(var(--montags-play-height, calc(100dvh - 100px)), var(--montags-fit-height, 100dvh)); min-height: 0; gap: 4px; }
@@ -300,7 +322,6 @@ img { max-width: 100%; }
   .montags-play[data-keyboard="true"] .montags-leave { display: none; }
 }
 @media (max-width: 600px) {
-  .estimate-intro__examples { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
   .pame-app:has(.compact-intro), .pame-app:has(.compact-intro) .app-content,
   .game-surface:has(.compact-intro) {
     display: flex;
@@ -332,12 +353,15 @@ img { max-width: 100%; }
   .compact-intro .pixel-intro__actions { gap: 8px; }
   .compact-intro .btn { padding: 10px; min-height: 44px; }
   .compact-intro .pixel-intro__waiting { padding: 10px 6px; }
-  .game-surface:has(.estimate-intro) .round-heading__title { gap: 6px; }
-  .game-surface:has(.estimate-intro) .round-heading h2 { font-size: 1.2rem; }
+  .game-surface:has(:where(.compact-intro)) .round-heading__title { gap: 6px; }
+  .game-surface:has(:where(.compact-intro)) .round-heading h2 { font-size: 1.2rem; }
+  .game-surface:has(.compact-intro) .game-symbol--pixel { width: 28px; height: 28px; gap: 2px; }
+  .game-surface:has(.montags-intro) .game-symbol { width: 28px; height: 28px; }
   .game-surface:has(.estimate-intro) .game-symbol--estimate { width: 28px; height: 28px; font-size: 36px; }
-  .game-surface:has(.estimate-intro) .round-progress { padding: 4px 6px; }
-  .estimate-intro .estimate-intro__example { padding: 10px 6px; gap: 8px 0; }
-  .estimate-intro__example strong { font-size: 1rem; }
+  .game-surface:has(:where(.compact-intro)) .round-progress { padding: 4px 6px; }
+  .compact-intro .intro-comparison { padding: 10px 6px; gap: 8px 0; }
+  .intro-comparison strong { font-size: 1rem; }
+  .whatis-intro .intro-comparison strong { font-size: clamp(.85rem, 4vw, 1rem); }
   .estimate-intro__points strong { font-size: clamp(.76rem, 3.6vw, .94rem); }
   .estimate-intro__points span { font-size: .72rem; }
   .estimate-intro .pixel-intro__points div { padding-inline: 2px; }
@@ -350,7 +374,20 @@ img { max-width: 100%; }
   .compact-intro > .muted { font-size: .85rem; }
   .compact-intro .pixel-intro__rules { gap: 4px; }
   .compact-intro .pixel-intro__points div { padding-block: 5px; }
-  .estimate-intro .estimate-intro__example { padding-block: 8px; gap: 5px 0; }
+  .montags-intro .pixel-intro__rules { font-size: .85rem; }
+  .montags-intro .pixel-intro__waiting { min-height: 44px; padding-block: 8px; }
+  .montags-scoring summary { padding-block: 6px; }
+  .setup-dialog:has(.montags-settings) .setup-dialog__heading { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
+  .setup-dialog:has(.montags-settings) .setup-dialog__heading .game-symbol { width: 30px; height: 30px; }
+  .setup-dialog:has(.montags-settings) .setup-dialog__heading .icon-button { position: static; order: 1; margin-left: auto; }
+  .setup-dialog:has(.montags-settings) .setup-dialog__heading :is(.eyebrow, .muted) { display: none; }
+  .setup-dialog:has(.montags-settings) .setup-dialog__heading h2 { margin: 0; font-size: 1.25rem; }
+  .setup-dialog:has(.montags-settings) .setup-dialog__body { padding: 0 18px 12px; gap: 10px; }
+  .montags-summary { padding: 8px; font-size: .82rem; }
+  .pixel-intro__example { width: min(100%, 44dvh); }
+  .pixel-intro__example ~ .pixel-intro__rules { font-size: .9rem; }
+  .pixel-intro__example ~ .pixel-intro__note { font-size: .78rem; }
+  .compact-intro .intro-comparison { padding-block: 8px; gap: 5px 0; }
   .estimate-intro .pixel-intro__rules { font-size: .9rem; }
   .estimate-intro .pixel-intro__note { font-size: .78rem; }
 }

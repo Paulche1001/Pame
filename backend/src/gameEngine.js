@@ -23,6 +23,7 @@ const whoIsSets = {
   guessthebeer: require("./questions/guessTheBeer.json"),
   guesstheyear: require("./questions/guessTheYear.json"),
 };
+const whoIsCounts = Object.fromEntries(Object.entries(whoIsSets).map(([id, questions]) => [id, questions.length]));
 
 function createGameEngine({ roomCode = null } = {}) {
   let currentMode = null;
@@ -103,6 +104,7 @@ function createGameEngine({ roomCode = null } = {}) {
           pixelImageCount: pixelPictures.length,
           colorMotifCount: GuessColorMode.motifCount,
           yearCount: whoIsSets.guesstheyear.length,
+          whoIsCounts,
         } : {}),
         gameId,
         roundKey: `${roomCode || ""}:${gameId}:${currentMode?.currentIndex ?? 0}:${currentMode?.round ?? 0}:${currentMode?.letter ?? ""}`,
@@ -124,7 +126,7 @@ function createGameEngine({ roomCode = null } = {}) {
     emit(event, value) {
       if (event === "game_state") engine.broadcastState();
       if (event === "players_update") {
-        if (currentMode?.name === "guesscolor" && currentMode.participate) leaderboardHost = currentMode.host;
+        if (currentMode?.name === "slf" || (currentMode?.name === "guesscolor" && currentMode.participate)) leaderboardHost = currentMode.host;
         ioRef?.emit(event, engine.getPublicPlayers());
       }
       if (event === "drawing_update") ioRef?.emit(event, value);

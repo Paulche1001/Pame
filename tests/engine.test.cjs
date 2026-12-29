@@ -16,7 +16,8 @@ function fixture() {
   engine.setPlayers(players);
   const select = (mode, options = {}, startPrepared = true) => {
     const selected = engine.selectMode(mode, io, { adminName: "Host", ...options });
-    const startAction = { pixel: "start_pixel", estimate: "start_estimate", whatis: "start_whatis" }[mode];
+    const startAction = { pixel: "start_pixel", estimate: "start_estimate", whatis: "start_whatis",
+      whois_emojis: "start_whois", guessthebeer: "start_whois", guesstheyear: "start_whois" }[mode];
     if (selected && startAction && startPrepared) engine.handleAdminAction(startAction);
     return selected;
   };
@@ -52,7 +53,7 @@ test("late joins and removals update every mode; invalid selections leave the cu
     assert.ok(f.engine.getState().players.some(p => p.id === "late"), name);
     assert.ok(f.engine.currentMode.players.some(p => p.id === "late"), name);
     f.engine.setPlayers([late]);
-    const expected = name === "whatis" ? ["late", f.engine.currentMode.host.id] : ["late"];
+    const expected = ["whatis", "slf"].includes(name) ? ["late", f.engine.currentMode.host.id] : ["late"];
     assert.deepEqual(f.engine.getState().players.map(p => p.id), expected);
     const previous = f.engine.currentMode;
     assert.equal(f.select("__proto__"), false);
@@ -227,14 +228,34 @@ test("Guess the Year: all 36 years are unique and future hints stay private unti
 for (const modeName of ["pixel", "whois_emojis", "guessthebeer", "guesstheyear"]) {
   test(`${modeName}: first buzzer, blocking, exactly three points, reveal, all questions, safe end state`, () => {
     const f = fixture();
-    f.select(modeName);
+    f.select(modeName, {}, modeName === "pixel");
     const mode = f.engine.currentMode;
     const next = modeName === "pixel" ? "next_image" : "next_hint";
+    if (modeName !== "pixel") {
+      f.action(0, { action: "start_whois" });
+      f.action(0, { action: "buzz" });
+      for (const action of ["next_hint", "reveal_year", "correct", "wrong"]) f.engine.handleAdminAction(action);
+      for (const role of ["admin", "player"]) {
+        const intro = f.engine.getState({ role, playerId: "p0" });
+        assert.equal(intro.screen, "intro");
+        assert.equal(intro.variant, modeName);
+        assert.equal(intro.maxRounds, 5);
+        assert.equal(intro.round, 0);
+        assert.equal(intro.title, null);
+        assert.equal(intro.hint, null);
+        assert.deepEqual(intro.hints, []);
+        assert.equal(intro.buzzedPlayer, null);
+        assert.deepEqual(intro.blockedPlayers, []);
+      }
+      f.engine.handleAdminAction("start_whois");
+      assert.equal(f.engine.getState({ role: "admin" }).title, mode.questions[0].title);
+    }
     const initial = f.engine.getState({ role: "player", playerId: "p0" });
     assert.equal(initial.title, null);
     if (modeName !== "pixel") assert.equal(initial.hints.length, 1);
     f.action(0, { action: "buzz" });
     f.action(1, { action: "buzz" });
+    if (modeName !== "pixel") f.engine.handleAdminAction("start_whois");
     assert.equal(mode.buzzedPlayer.id, "p0");
     f.engine.handleAdminAction("wrong");
     f.action(0, { action: "buzz" });
@@ -452,7 +473,7 @@ test("WhatIs: preparation hides the first question and rejects answers, votes an
   for (const action of ["reveal", "reveal_answer", "next"]) f.engine.handleAdminAction({ action, answerId: "p0" });
   assert.equal(mode.getState().screen, "intro");
   assert.equal(mode.currentIndex, 0);
-  assert.equal(mode.scored, false);
+  assert.equal(mode.scores.size, 0);
   assert.deepEqual(mode.answers, {});
   assert.deepEqual(f.players.map(player => player.points), [0, 0, 0]);
   f.engine.handleAdminAction("start_whatis");
@@ -468,16 +489,29 @@ test("WhatIs: preparation hides the first question and rejects answers, votes an
   assert.equal(mode.getState().screen, "select", "Repeated start cannot reset voting");
   assert.equal(mode.votes.p0, mode.correctId);
   f.engine.handleAdminAction("next");
+  assert.equal(mode.currentIndex, 0);
+  const finish = () => {
+    f.engine.handleAdminAction("reveal");
+    for (const [index] of f.players.entries()) f.action(index, { action: "select_answer", value: mode.correctId });
+    f.engine.handleAdminAction({ action: "select_answer", value: mode.correctId });
+    f.engine.handleAdminAction("close_voting");
+    for (let i = 0; i < Object.keys(mode.answers).length; i++) {
+      f.engine.handleAdminAction({ action: "reveal_answer", answerId: mode.nextRevealId });
+    }
+    assert.equal(mode.screen, "results");
+    f.engine.handleAdminAction("next");
+  };
+  finish();
   assert.equal(mode.getState().screen, "fake");
   assert.equal(mode.getState().question, selectedQuestions[1].quest);
   assert.equal(f.players[0].points, 2);
-  while (mode.currentIndex < selectedQuestions.length) f.engine.handleAdminAction("next");
+  for (let index = 1; index < selectedQuestions.length; index++) finish();
   assert.equal(mode.getState().screen, "end");
   f.engine.handleAdminAction("start_whatis");
   assert.equal(mode.getState().screen, "end");
 });
 
-test("WhatIs: opaque options hide authors/solution, voting closes on reveal, original 2/1 scoring", () => {
+test("WhatIs: anonymous voting, ordered reveals, personal 2/1 scoring and replay protection", () => {
   const f = fixture();
   f.select("whatis");
   f.action(0, { action: "submit_fake", value: "Fake A" });
@@ -500,6 +534,13 @@ test("WhatIs: opaque options hide authors/solution, voting closes on reveal, ori
   assert.ok(!Object.hasOwn(playerState.answers, "correct"));
   assert.ok(Object.values(playerState.answers).every(a => a.author === undefined));
   const fakeA = Object.keys(mode.answers).find(id => mode.answers[id].author === "p0");
+  assert.equal(playerState.ownBluffId, fakeA);
+  assert.equal(playerState.nextRevealId, undefined);
+  assert.equal(playerState.score, undefined);
+  f.engine.handleAdminAction("close_voting");
+  f.engine.handleAdminAction({ action: "reveal_answer", answerId: fakeA });
+  assert.equal(mode.screen, "select");
+  assert.deepEqual(mode.revealedAnswers, {});
   f.action(0, { action: "select_answer", value: mode.correctId });
   f.action(1, { action: "select_answer", value: fakeA });
   const hostBluff = Object.keys(mode.answers).find(id => mode.answers[id].author === hostId);
@@ -510,52 +551,212 @@ test("WhatIs: opaque options hide authors/solution, voting closes on reveal, ori
   assert.deepEqual(f.engine.getState({ role: "player", playerId: "p1" }).votes, { p1: fakeA });
   f.action(2, { action: "select_answer", value: "invalid" });
   assert.equal(mode.votes.p2, hostBluff);
+  assert.equal(hostView().canCloseVoting, true);
   f.engine.handleAdminAction({ action: "reveal_answer", answerId: mode.correctId });
-  assert.equal(hostView().correctAnswerId, mode.correctId);
-  assert.equal(hostView().votes.p0, mode.correctId);
+  assert.equal(hostView().correctAnswerId, null);
+  f.engine.handleAdminAction("close_voting");
+  assert.equal(mode.screen, "reveal");
+  f.engine.handleAdminAction("next");
+  assert.equal(mode.currentIndex, 0);
+  f.engine.handleAdminAction({ action: "reveal_answer", answerId: mode.correctId });
+  assert.equal(hostView().correctAnswerId, null);
   assert.equal(hostView().votes.p2, undefined);
   f.engine.handleAdminAction({ action: "select_answer", value: fakeA });
   assert.equal(mode.votes[hostId], mode.correctId);
-  f.engine.handleAdminAction({ action: "reveal_answer", answerId: hostBluff });
-  assert.equal(hostView().answers[hostBluff].name, "Host");
   f.action(0, { action: "select_answer", value: fakeA });
   assert.equal(mode.votes.p0, mode.correctId);
-  f.engine.handleAdminAction({ action: "next" });
+  for (let i = 0; i < 3; i++) {
+    const answerId = hostView().nextRevealId;
+    assert.notEqual(answerId, mode.correctId);
+    f.engine.handleAdminAction({ action: "reveal_answer", answerId });
+    f.engine.handleAdminAction({ action: "reveal_answer", answerId });
+    assert.equal(Object.keys(hostView().revealedAnswers).length, i + 1);
+    assert.equal(hostView().correctAnswerId, null);
+    assert.equal(hostView().score, undefined);
+    assert.deepEqual(f.players.map(p => p.points), [0, 0, 0]);
+  }
+  assert.equal(hostView().answers[hostBluff].name, "Host");
+  assert.deepEqual(hostView().answers[hostBluff].voters, ["Chris"]);
+  assert.equal(hostView().bluffPoints, 1);
+  assert.equal(hostView().nextRevealId, mode.correctId);
+  const last = { action: "reveal_answer", answerId: mode.correctId };
+  f.engine.handleAdminAction(last);
+  f.engine.handleAdminAction(last);
+  assert.equal(hostView().screen, "results");
+  assert.equal(hostView().correctAnswerId, mode.correctId);
+  assert.equal(hostView().votes.p0, mode.correctId);
+  assert.deepEqual(hostView().score, { correct: 2, bluff: 1 });
+  assert.deepEqual(f.engine.getState({ role: "player", playerId: "p0" }).score, { correct: 2, bluff: 1 });
   assert.deepEqual(f.players.map(p => p.points), [3, 0, 0]);
   assert.equal(hostView().players.find(p => p.id === hostId).points, 3);
-  for (let i = 0; i < 10; i++) f.engine.handleAdminAction({ action: "next" });
-  assert.equal(f.engine.getState().screen, "end");
+  const roundId = mode.roundId;
+  f.engine.handleAdminAction({ action: "next", roundId });
+  f.engine.handleAdminAction({ action: "next", roundId });
+  f.action(0, { action: "submit_fake", roundId, value: "Old bluff" });
+  assert.equal(mode.currentIndex, 1);
+  assert.deepEqual(mode.answers, {});
 });
 
-test("SLF: finished answers lock, private drafts, idempotent and adjustable 0/1/2 points, timer cleanup", () => {
+test("WhatIs: only other players' votes count and a disconnected voter cannot block the reveal", () => {
   const f = fixture();
-  f.select("slf", { categories: ["Stadt"], rounds: 1 });
+  f.select("whatis");
   const mode = f.engine.currentMode;
-  f.action(0, { action: "slf_submit", answers: { Stadt: "Berlin" } });
-  assert.deepEqual(f.engine.getState({ role: "player", playerId: "p1" }).submissions.p0.answers, {});
-  f.action(0, { action: "slf_finish", answers: { Stadt: "Berlin" } });
-  f.action(0, { action: "slf_submit", answers: { Stadt: "Changed" } });
-  assert.equal(mode.submissions.p0.answers.Stadt, "Berlin");
-  assert.ok(mode.lockTimer);
-  f.engine.handleAdminAction({ action: "slf_lock" });
+  f.action(0, { action: "submit_fake", value: "Alice's bluff" });
+  f.engine.handleAdminAction("reveal");
+  const bluff = Object.keys(mode.answers).find(id => id !== mode.correctId);
+  f.action(0, { action: "select_answer", value: bluff });
+  f.action(1, { action: "select_answer", value: bluff });
+  f.engine.handleAdminAction({ action: "select_answer", value: bluff });
+  assert.equal(f.engine.getState({ role: "admin" }).canCloseVoting, false);
+  mode.setPresence({ playerIds: ["p0", "p1"], hostConnected: true });
+  assert.equal(f.engine.getState({ role: "admin" }).canCloseVoting, true);
+  f.engine.handleAdminAction("close_voting");
+  f.engine.handleAdminAction({ action: "reveal_answer", answerId: bluff });
+  f.engine.setPlayers([f.players[0]]);
+  assert.deepEqual(f.engine.getState().answers[bluff].voters, ["Alice", "Bob", "Host"]);
+  f.engine.handleAdminAction({ action: "reveal_answer", answerId: mode.correctId });
+  assert.equal(f.players[0].points, 2);
+  assert.deepEqual(f.engine.getState({ role: "player", playerId: "p0" }).score, { correct: 0, bluff: 2 });
+});
+
+function slfFixture(t, options = {}) {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: 1000 });
+  const f = fixture();
+  f.select("slf", options);
+  t.after(() => f.engine.disposeMode());
+  const mode = f.engine.currentMode;
+  const admin = (action, data = {}) => f.engine.handleAdminAction({ action, roundId: mode.roundId, reviewIndex: mode.reviewIndex, ...data });
+  const player = (index, action, data = {}) => f.action(index, { action, roundId: mode.roundId, ...data });
+  const view = playerId => f.engine.getState(playerId ? { role: "player", playerId } : { role: "admin" });
+  return { ...f, mode, admin, player, view };
+}
+
+test("SLF: preparation, synchronized draws, unique letters, reroll and stale round guards", t => {
+  const { mode, admin, player, view } = slfFixture(t, { rounds: 20 });
+  assert.equal(view().screen, "intro");
+  assert.equal(view().letter, null);
+  assert.equal(view().players.length, 4);
+  player(0, "start_slf");
+  assert.equal(view().screen, "intro");
+  admin("start_slf");
+  const original = mode.roundId;
+  const letters = new Set([mode.letter]);
+  assert.deepEqual(view().animation, view("p1").animation);
+  assert.equal(view().screen, "draw");
+  player(0, "slf_finish", { answers: { Stadt: "Too early" } });
+  admin("slf_lock");
+  t.mock.timers.tick(2999);
+  assert.equal(mode.screen, "draw");
+  t.mock.timers.tick(1);
+  assert.equal(mode.screen, "input");
+  admin("slf_reroll");
+  assert.notEqual(mode.roundId, original);
+  assert.equal(mode.round, 1);
+  for (let i = 1; i <= 20; i++) {
+    letters.add(mode.letter);
+    t.mock.timers.tick(3000);
+    player(0, "slf_finish", { roundId: original });
+    admin("slf_lock", { roundId: original });
+    assert.equal(mode.screen, "input");
+    assert.deepEqual(mode.submissions, {});
+    admin("slf_lock");
+    admin("slf_next_category");
+    admin("slf_next_category");
+    admin("slf_finalize_round");
+    admin("slf_next_round");
+  }
+  assert.equal(letters.size, 21);
+  assert.equal(mode.screen, "end");
+});
+
+test("SLF: host can finish, drafts stay private and latest input locks after exactly five seconds", t => {
+  const { mode, admin, player, view, engine } = slfFixture(t);
+  admin("start_slf");
+  t.mock.timers.tick(3000);
+  player(0, "slf_submit", { answers: { Stadt: "Berlin" } });
+  admin("slf_submit", { answers: { Stadt: "Bonn" }, playerId: "p0" });
+  const hostId = mode.host.id;
+  assert.deepEqual(view().submissions.p0.answers, {});
+  assert.deepEqual(view("p0").submissions[hostId].answers, {});
+  assert.equal(view().submissions[hostId].answers.Stadt, "Bonn");
+  assert.equal(view("p0").submissions.p0.answers.Stadt, "Berlin");
+  assert.equal(view().canReroll, false);
+  admin("slf_reroll");
+  admin("slf_finish", { answers: { Land: "Belgien" } });
+  assert.equal(mode.firstFinishPlayerId, hostId);
+  assert.equal(view().graceRemaining, 5);
+  const deadline = mode.lockAt;
+  admin("slf_submit", { answers: { Stadt: "Changed" } });
+  player(1, "slf_finish", { answers: { Land: "Belgien" } });
+  player(1, "slf_finish", { answers: { Land: "Changed" } });
+  assert.equal(mode.lockAt, deadline);
+  t.mock.timers.tick(4999);
+  assert.equal(view().graceRemaining, 1);
+  player(0, "slf_submit", { answers: { Stadt: "Bremen" } });
+  t.mock.timers.tick(1);
+  assert.equal(mode.screen, "review");
   assert.equal(mode.lockTimer, null);
   assert.equal(mode.graceInterval, null);
-  for (const [i, mark] of ["correct", "dup", "wrong"].entries()) {
-    f.engine.handleAdminAction({ action: "slf_mark", category: "Stadt", playerId: `p${i}`, mark });
-  }
-  f.engine.handleAdminAction({ action: "slf_finalize_round" });
-  f.engine.handleAdminAction({ action: "slf_finalize_round" });
-  assert.deepEqual(f.players.map(p => p.points), [2, 1, 0]);
-  f.engine.handleAdminAction({ action: "slf_mark", category: "Stadt", playerId: "p0", mark: "dup" });
-  f.engine.handleAdminAction({ action: "slf_next_round" });
-  assert.deepEqual(f.players.map(p => p.points), [1, 1, 0]);
-  assert.equal(f.engine.getState().screen, "end");
-  f.select("slf");
-  f.action(0, { action: "slf_finish", answers: {} });
-  const old = f.engine.currentMode;
-  f.select("estimate");
-  assert.equal(old.lockTimer, null);
-  assert.equal(old.graceInterval, null);
+  player(0, "slf_submit", { answers: { Stadt: "Too late" } });
+  assert.equal(view().submissions.p0.answers.Stadt, "Bremen");
+  assert.equal(view("p0").submissions[hostId].answers.Stadt, "Bonn");
+  assert.equal(view().submissions.p1.answers.Land, "Belgien");
+  assert.equal(view().marks.Land[hostId], "dup");
+  engine.handleAdminAction("lobby");
+});
+
+test("SLF: normalize duplicates, correct marks, score only once and keep the round roster stable", t => {
+  const { mode, admin, player, view, players, engine } = slfFixture(t, { categories: ["Stadt", "Land"], rounds: 2 });
+  admin("start_slf");
+  t.mock.timers.tick(3000);
+  const hostId = mode.host.id;
+  admin("slf_submit", { answers: { Stadt: "  Bad   Homburg  ", Land: "Belgien" } });
+  player(0, "slf_submit", { answers: { Stadt: "bad homburg", Land: "  " } });
+  player(1, "slf_submit", { answers: { Stadt: "Berlin", Land: "Brasilien" } });
+  player(2, "slf_submit", { answers: { Stadt: "Bonn" } });
+  admin("slf_lock");
+  assert.deepEqual(view().marks.Stadt, { p0: "dup", p1: "correct", p2: "correct", [hostId]: "dup" });
+  assert.equal(view().marks.Land.p0, "wrong");
+  admin("slf_finalize_round");
+  assert.equal(mode.screen, "review");
+  admin("slf_next_category");
+  admin("slf_next_category", { reviewIndex: 0 });
+  assert.equal(mode.reviewIndex, 1);
+  admin("slf_prev_category");
+  admin("slf_mark", { playerId: "p1", category: "Stadt", mark: "wrong" });
+  assert.equal(view("p0").marks.Stadt.p1, "wrong");
+  admin("slf_next_category");
+  assert.deepEqual(players.map(p => p.points), [0, 0, 0]);
+  const late = { id: "p4", name: "Dana", points: 0, socketId: "s4" };
+  engine.setPlayers([players[0], players[1], late]);
+  assert.equal(view().reviewPlayers.length, 4);
+  assert.equal(view("p4").submissions.p2.answers.Stadt, "Bonn");
+  admin("slf_finalize_round");
+  admin("slf_finalize_round");
+  admin("slf_mark", { playerId: "p0", category: "Land", mark: "correct" });
+  assert.equal(mode.screen, "results");
+  assert.deepEqual(view().roundResults.map(p => p.roundPoints), [1, 2, 2, 3]);
+  assert.equal(mode.host.points, 3);
+  assert.deepEqual(players.slice(0, 2).map(p => p.points), [1, 2]);
+  assert.equal(late.points, 0);
+  admin("slf_next_round");
+  assert.equal(view().screen, "draw");
+  assert.equal(view().round, 2);
+  assert.equal(view().players.length, 4);
+  assert.deepEqual(view().submissions, {});
+  engine.disposeMode();
+  assert.equal(mode.drawTimer, null);
+});
+
+test("SLF: switching modes cancels both countdown timers", t => {
+  const { mode, admin, player, select } = slfFixture(t);
+  admin("start_slf");
+  t.mock.timers.tick(3000);
+  player(0, "slf_finish", { answers: {} });
+  assert.ok(mode.lockTimer);
+  select("estimate");
+  assert.equal(mode.lockTimer, null);
+  assert.equal(mode.graceInterval, null);
 });
 
 test("Imposter: only own role/word, valid live voting, tie, eviction and win, complete word set", () => {

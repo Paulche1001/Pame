@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { io } from "socket.io-client";
 import { serverUrl } from "../lib/connection";
-import { games } from "../lib/games";
+import { games, whoIsTitles } from "../lib/games";
 import GameSymbol from "../components/GameSymbol";
 import GameSetupDialog from "../components/GameSetupDialog";
 import RoundFrame from "../components/RoundFrame";
@@ -21,6 +21,7 @@ import TestAdmin from "./TestAdmin";
 import ImposterAdmin from "./ImposterAdmin";
 import DrinkingAdmin from "./DrinkingAdmin";
 import MontagsmalerAdmin from "./MontagsmalerAdmin";
+import MontagsmalerSetup from "../components/MontagsmalerSetup";
 import Quizpoker from "../components/Quizpoker";
 import GuessColor from "../components/GuessColor";
 
@@ -133,7 +134,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
   };
   const addCategory = () => {
     const category = slfCatInput.trim();
-    if (!category || slfCats.some(value => value.toLowerCase() === category.toLowerCase())) return;
+    if (!category || slfCats.length >= 20 || slfCats.some(value => value.toLowerCase() === category.toLowerCase())) return;
     setSlfCats([...slfCats, category]);
     setSlfCatInput("");
   };
@@ -152,11 +153,11 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
     setModeSetup(null);
   };
   const startDisabled = !connected || !authorized
-    || (modeSetup?.id === "whois" && whoisVariant === "guesstheyear"
-      && (!Number.isInteger(questionCount) || questionCount < 1 || questionCount > gameState?.yearCount))
+    || (modeSetup?.id === "whois"
+      && (!Number.isInteger(questionCount) || questionCount < 1 || questionCount > gameState?.whoIsCounts?.[whoisVariant]))
     || (modeSetup?.id === "guesscolor" && (!Number.isInteger(colorRounds) || colorRounds < 1 || colorRounds > (gameState?.colorMotifCount ?? 0)))
     || (modeSetup?.id === "pixel" && (!Number.isInteger(pixelCount) || pixelCount < 1 || pixelCount > (gameState?.pixelImageCount ?? 0)))
-    || (modeSetup?.id === "slf" && slfCats.length === 0)
+    || (modeSetup?.id === "slf" && (!slfCats.length || !Number.isInteger(slfRounds) || slfRounds < 1 || slfRounds > 20))
     || (modeSetup?.id === "imposter" && (players.length < 2 || !String(adminName || "").trim()))
     || (modeSetup?.id === "drinking" && !String(adminName || "").trim());
 
@@ -212,8 +213,14 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
             </div>
           </fieldset>
         </div>
-        {modeSetup && (
-          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate", "whatis", "montagsmaler", "quizpoker", "guesscolor"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
+        {modeSetup?.id === "montagsmaler" ? (
+          <MontagsmalerSetup playerCount={players.length + 1} disabled={startDisabled} onClose={() => setModeSetup(null)}
+            onStart={options => {
+              socket.emit("admin_select_mode", { modeName: "montagsmaler", options });
+              setModeSetup(null);
+            }} />
+        ) : modeSetup && (
+          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate", "whatis", "quizpoker", "guesscolor", "whois", "slf"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
             {modeSetup.id === "guesscolor" && <>
               <label className="field">Anzahl der Runden
                 <input type="number" min={1} max={gameState?.colorMotifCount} value={colorRounds}
@@ -237,15 +244,13 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
               <label className="field">Spielvariante
                 <select value={whoisVariant} onChange={event => {
                   setWhoisVariant(event.target.value);
-                  if (event.target.value === "guesstheyear") setQuestionCount(Math.min(questionCount, gameState.yearCount));
+                  setQuestionCount(Math.min(questionCount, gameState.whoIsCounts[event.target.value]));
                 }}>
-                  <option value="whois_emojis">Who Is? – Emojis</option>
-                  <option value="guessthebeer">Guess the Beer</option>
-                  <option value="guesstheyear">Guess the Year</option>
+                  {Object.entries(whoIsTitles).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
                 </select>
               </label>
-              <label className="field">Anzahl der Fragen
-                <input type="number" min={1} max={whoisVariant === "guesstheyear" ? gameState?.yearCount : 50}
+              <label className="field">Anzahl der Runden
+                <input type="number" min={1} max={gameState?.whoIsCounts?.[whoisVariant]}
                   value={questionCount} onChange={event => setQuestionCount(Number(event.target.value))} />
               </label>
               {whoisVariant === "guesstheyear" && <p className="muted">
@@ -255,7 +260,14 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
               </p>}
             </>}
             {modeSetup.id === "slf" && <>
-              <div className="field-row"><label className="field">Neue Kategorie<input value={slfCatInput} placeholder="Zum Beispiel Beruf" onChange={event => setSlfCatInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addCategory(); } }} /></label><button type="button" className="btn btn-secondary icon-button" onClick={addCategory} aria-label="Kategorie hinzufügen">+</button></div>
+              <div className="field-row">
+                <label className="field">Neue Kategorie
+                  <input value={slfCatInput} maxLength={60} placeholder="Zum Beispiel Beruf" onChange={event => setSlfCatInput(event.target.value)}
+                    onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addCategory(); } }} />
+                </label>
+                <button type="button" className="btn btn-secondary icon-button" disabled={slfCats.length >= 20}
+                  onClick={addCategory} aria-label="Kategorie hinzufügen">+</button>
+              </div>
               <ul className="category-list">{slfCats.map(category => <li key={category}><span>{category}</span><button type="button" className="btn btn-quiet icon-button" aria-label={category + " entfernen"} onClick={() => setSlfCats(slfCats.filter(value => value !== category))}>×</button></li>)}</ul>
               {slfCats.length === 0 && <p className="muted">Füge mindestens eine Kategorie hinzu.</p>}
               <label className="field">Anzahl der Runden<input type="number" min={1} max={20} value={slfRounds} onChange={event => setSlfRounds(Number(event.target.value))} /></label>
@@ -270,7 +282,6 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
               <p className="muted">Aufgaben, Abstimmungen, Schätzfragen, Live-Schätzfragen, Montagsmaler, Pantomime, Würfeln, Rocket Race, „2 Dumme, 1 Gedanke“, „Wer hat’s gesagt?“ und „Ich hab noch nie“ wechseln sich ab. Zeitweise gilt eine gemeinsame Regel. Ihr könnt jederzeit alkoholfrei spielen oder Schluckaufgaben überspringen.</p>
             </>}
             {modeSetup.id === "whatis" && <p className="muted">Danach sehen alle ein Beispiel und die Regeln. Du startest die Runde, sobald ihr bereit seid.</p>}
-            {modeSetup.id === "montagsmaler" && <p className="muted">Du zeichnest und rätst als {adminName} mit. Rundenanzahl und Zeichenzeit stellt ihr gemeinsam auf der Vorbereitungsseite ein.</p>}
             {modeSetup.id === "test" && <p className="muted">Alles bereit. Starte, sobald eure Gruppe dabei ist.</p>}
           </GameSetupDialog>
         )}
