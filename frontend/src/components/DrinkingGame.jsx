@@ -24,7 +24,7 @@ function RuleNotice({ notice, admin, send }) {
         {notice.description && <p>{notice.description}</p>}
       </div>
       {admin ? <button className="btn btn-game" onClick={() => send("continue_rule")}>Weiter</button>
-        : <p className="muted">Warten auf die Spielleitung …</p>}
+        : <p className="muted"></p>}
     </section>
   );
 }
