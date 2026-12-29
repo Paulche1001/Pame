@@ -19,7 +19,7 @@ function Betting({ state, send }) {
   const [rocket, setRocket] = useState(null);
   const [stake, setStake] = useState(1);
   const locked = ownBet !== undefined;
-  const selected = locked ? ownBet?.rocket : rocket;
+  const selected = locked ? ownBet.rocket : rocket;
   return (
     <section className="race-betting">
       <div className="race-choices" role="group" aria-label="Rakete auswählen">
@@ -32,7 +32,7 @@ function Betting({ state, send }) {
         ))}
       </div>
       {locked ? (
-        <p role="status">{ownBet ? <>Deine Wette auf <strong>{ownBet.rocket}</strong> · {sips(ownBet.stake)}</> : "Du setzt aus."}</p>
+        <p role="status">Deine Wette auf <strong>{ownBet.rocket}</strong> · {sips(ownBet.stake)}</p>
       ) : <>
         <label className="race-stake">
           <span>Einsatz <strong>{sips(stake)}</strong></span>
@@ -40,10 +40,7 @@ function Betting({ state, send }) {
             onChange={event => setStake(Number(event.target.value))} />
         </label>
         <p>Bei Sieg verteilst du <strong>{sips(stake * 2)}</strong>.</p>
-        <div className="race-actions">
-          <button className="btn btn-game" disabled={!rocket} onClick={() => send("race_bet", { rocket, stake })}>Wette abgeben</button>
-          <button className="btn btn-quiet" onClick={() => send("race_pass")}>Aussetzen</button>
-        </div>
+        <button className="btn btn-game" disabled={!rocket} onClick={() => send("race_bet", { rocket, stake })}>Wette abgeben</button>
       </>}
       <p className="muted" role="status">{submitted} von {total} bereit</p>
     </section>
@@ -123,6 +120,5 @@ function Results({ state }) {
 export default function RocketRace({ state, send }) {
   if (state.phase === "betting") return <Betting state={state} send={send} />;
   if (state.phase === "racing") return <Track state={state} />;
-  if (state.phase === "results") return <Results state={state} />;
-  return <p className="drink-wait">Alle setzen aus.</p>;
+  return <Results state={state} />;
 }

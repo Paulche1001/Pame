@@ -34,9 +34,7 @@
 .race-stake { display: grid; text-align: left; }
 .race-stake strong { float: right; }
 .race-stake input { width: 100%; padding: 0; accent-color: var(--game-accent); min-height: 44px; }
-.race-actions { display: flex; gap: 8px; }
-.race-actions .btn { padding-inline: 8px; }
-.race-actions .btn-game { flex: 1; }
+.race-betting .btn-game { width: 100%; padding-inline: 8px; }
 .rocket {
   --height: clamp(44px, 8dvh, 66px);
   display: block;
@@ -180,7 +178,7 @@
   .race-betting { gap: 6px; }
   .race-choices button { padding-block: 8px; gap: 4px; }
   .race-betting p { font-size: .9rem; }
-  .race-actions .btn { font-size: .9rem; }
+  .race-betting .btn-game { font-size: .9rem; }
   .drink-mini .drink-body:has(.race-results) { gap: 8px; padding-block: 0; }
   .race-results { gap: 8px; }
   .race-winner { gap: 6px; }

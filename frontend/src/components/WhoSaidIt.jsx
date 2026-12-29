@@ -33,44 +33,51 @@ function Vote({ state, send }) {
   );
 }
 
-function Results({ state, sipText, participantName }) {
-  const { choices, right, wrong } = state;
+function Results({ state, sipText }) {
+  const { choices, right, wrong, ownVoteId } = state;
   return (
     <>
       <ul className="said-choices">
         {choices.map(({ id, text, authors, correct }) => (
           <li key={id} data-correct={correct}>
-            <strong>{text}</strong>
+            <div>
+              <strong>{text}</strong>
+              {id === ownVoteId && <small className="said-tip">Dein Tipp</small>}
+            </div>
             <span>{authors.join(", ")}</span>
           </li>
         ))}
       </ul>
-      <div className="said-results" role="status">
-        <p>Richtig geraten <strong>{right.join(", ") || "Niemand"}</strong></p>
-        <p>Falsch geraten <strong>{wrong.join(", ") || "Niemand"}</strong></p>
-        {wrong.length > 0 && <p className="said-sips">
-          {wrong.includes(participantName) ? "Du trinkst" : "Wer falsch lag, trinkt"} {sipText}.
-        </p>}
-      </div>
+      <ul className="said-results" aria-label="Abstimmungsergebnis">
+        {right.map(name => (
+          <li key={name}>
+            <span>{name}</span>
+            <strong className="said-right"><span aria-hidden="true">✓</span> Richtig geraten</strong>
+          </li>
+        ))}
+        {wrong.map(name => (
+          <li key={name}>
+            <span>{name}</span>
+            <strong className="said-wrong"><span aria-hidden="true">✕</span> {sipText} trinken</strong>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
 
-export default function WhoSaidIt({ state, send, sipText, participantName }) {
-  const { phase, target, submitted, total, passed, spectator, isTarget, voted, ownAnswer } = state;
+export default function WhoSaidIt({ state, send, sipText }) {
+  const { phase, target, submitted, total, spectator } = state;
   if (phase === "skipped") return <p className="drink-wait">Die Runde wurde übersprungen. Es braucht drei Antworten.</p>;
-  const waiting = passed || spectator || isTarget || voted || ownAnswer;
   return (
     <section className="said-round">
       <h2>{state.question}</h2>
       {target && <p className="said-target">Was hat <strong>{target}</strong> geantwortet?</p>}
-      {phase === "results" ? <Results state={state} sipText={sipText} participantName={participantName} /> : <>
-        {passed ? <p>Du setzt aus.</p>
-          : spectator ? <p>Du spielst ab der nächsten Runde mit.</p>
+      {phase === "results" ? <Results state={state} sipText={sipText} /> : <>
+        {spectator ? <p>Du spielst ab der nächsten Runde mit.</p>
           : phase === "answer" ? <Answer state={state} send={send} />
           : <Vote state={state} send={send} />}
         <p className="muted" role="status">{submitted} von {total} abgegeben</p>
-        {!waiting && <button className="btn btn-quiet" onClick={() => send("who_pass")}>Aussetzen</button>}
       </>}
     </section>
   );

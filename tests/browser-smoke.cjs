@@ -393,6 +393,18 @@ async function main() {
       if (!playing) await admin.button("Spielleiter spielt mit");
       await admin.button("Zur Vorbereitung");
       await alice.text("So wird gespielt");
+      await admin.text("So wird gespielt");
+      for (const p of [admin, alice]) {
+        for (const [width, height] of [[320,480], [320,568], [390,844]]) {
+          await viewport(p, width, height);
+          assert.ok(await p.evaluate("document.documentElement.scrollHeight <= innerHeight"), "Color intro fits " + width);
+          assert.ok(await p.evaluate("document.querySelector('.gc-intro').getBoundingClientRect().bottom <= innerHeight"));
+          const cards = await p.evaluate("[...document.querySelectorAll('.gc-intro .pixel-intro__points div')].map(card => card.offsetTop)");
+          assert.equal(cards.length, 3);
+          assert.equal(new Set(cards).size, 1);
+        }
+      }
+      await viewport(admin, 1440, 1000);
       const pool = require("../backend/src/questions/guessColor.json");
       gameEngine.currentMode.deck[0] = pool.find(m => m.id === (playing ? "spotify" : "maggie"));
       await admin.button("Start");
@@ -1024,16 +1036,22 @@ async function main() {
     await estimatePreparation(3);
     for (const p of [admin,alice]) {
       await p.text("So wird gespielt");
-      await p.text("Dein Tipp lag 60 Minuten daneben.");
+      await p.text("Abweichung · 60 Minuten");
+      await p.text("Gleiche Abweichung, gleicher Platz, gleiche Punkte.");
+      await p.text(p === admin ? "Start" : "Der Spielleiter startet die Runde.");
       assert.equal(await p.evaluate("!!document.querySelector('.game-symbol--estimate') && document.querySelector('.round-progress').textContent === 'Vorbereitung'"),true);
       assert.equal(await p.evaluate("document.querySelector('.game-surface').style.getPropertyValue('--game-accent')"),"#6BE4D7");
-      for (const [width,height] of [[1440,1000],[768,1024],[390,844],[360,800],[390,500]]) {
+      for (const [width,height] of [[1440,1000],[768,1024],[390,844],[360,800],[390,500],[320,480]]) {
         await viewport(p,width,height);
-        const cards = await p.evaluate("Array.from(document.querySelectorAll('.estimate-intro__card')).map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,top:r.top,left:r.left};})");
-        assert.equal(cards.length,2);
-        assert.ok(Math.abs(cards[0].width-cards[1].width)<1 && Math.abs(cards[0].height-cards[1].height)<1,"Example cards have equal size");
-        if(width<=600) assert.equal(cards[0].left,cards[1].left,"Mobile examples stack vertically");
-        else assert.equal(cards[0].top,cards[1].top,"Desktop examples sit side by side");
+        assert.equal(await p.evaluate("document.querySelectorAll('.estimate-intro .answer-panel').length"), 1);
+        const values = await p.evaluate("[...document.querySelectorAll('.estimate-intro__example div')].map(e => e.offsetTop)");
+        assert.equal(values.length, 2);
+        assert.equal(values[0], values[1], "Guess and answer share a row");
+        const cards = await p.evaluate("[...document.querySelectorAll('.estimate-intro__points div')].map(e => e.offsetTop)");
+        assert.equal(cards.length, 4);
+        assert.equal(new Set(cards).size, 1, "Points share a row");
+        assert.ok(await p.evaluate("document.documentElement.scrollHeight <= innerHeight"), "Estimate intro fits " + width + "x" + height);
+        assert.ok(await p.evaluate("document.querySelector('.estimate-intro').getBoundingClientRect().bottom <= innerHeight"));
         if(width===1440 || width===360) await snapshot(p,`estimate-intro-${p===admin ? 'host' : 'player'}-${width}`);
       }
     }
@@ -1477,9 +1495,10 @@ async function main() {
     const dice = drinkMode.questions.find(q => q.id === "dice");
     const race = drinkMode.questions.find(q => q.id === "rocketRace");
     const whoSaidIt = drinkMode.questions.find(q => q.id === "whoSaidIt");
+    const pantomime = drinkMode.questions.find(q => q.id === "pantomime");
     const task = drinkMode.questions.find(q => q.id === "names" && q.task.includes("[name2]") && !q.task.includes("[name3]"));
     const pairQuestions = drinkMode.questions.filter(q => q.id === "2d1g").slice(0, 2);
-    drinkMode.questions = [voteQuestion, estimateQuestion, timerQuestion, numberQuestion, drawingQuestion, ...pairQuestions, task, dice, statement, race, whoSaidIt, task];
+    drinkMode.questions = [voteQuestion, estimateQuestion, timerQuestion, numberQuestion, drawingQuestion, ...pairQuestions, task, dice, statement, race, whoSaidIt, pantomime, task];
     drinkMode.rules.nextStart = 2;
     drinkMode.picker.counts.clear();
     drinkMode.picker.last = null;
@@ -1661,6 +1680,8 @@ async function main() {
     for (const p of drinkPages.values()) {
       await p.text(drinkMode.mini.actor.name + " würfelt!");
       assert.equal(await p.evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent === 'Würfeln')"), p === roller);
+      assert.deepEqual(await p.evaluate("[...document.querySelectorAll('.dice-controls button')].map(b=>b.textContent).filter(t=>t!=='Würfeln')"),
+        p === admin ? ["Überspringen"] : []);
       assert.equal(await p.evaluate("!!document.querySelector('.drink-actions')"), false);
     }
     await snapshot(roller, "drink-dice-ready");
@@ -1684,6 +1705,7 @@ async function main() {
     }
     await snapshot(admin, "drink-never-ever");
     drinkMode.rules.nextStart = 10;
+    drinkMode.rules.pool = [require("../backend/src/questions/drinkingRules.json").find(rule => rule.title === "Linkshänder")];
     await admin.button("Nächste Aufgabe");
     await admin.text("Neue Regel");
     await admin.button("Weiter");
@@ -1691,7 +1713,8 @@ async function main() {
       await p.text("Rocket Race");
       await p.text("0 von 3 bereit");
       await viewport(p, 320, 568);
-      assert.ok(await p.evaluate("document.querySelector('.race-actions').getBoundingClientRect().bottom <= innerHeight"));
+      assert.equal(await p.evaluate("document.querySelectorAll('.race-betting .btn').length"), 1);
+      assert.ok(await p.evaluate("document.querySelector('.race-betting .btn-game').getBoundingClientRect().bottom <= innerHeight"));
     }
     await alice.button("Nova");
     await alice.input(".race-stake input", 10);
@@ -1757,12 +1780,41 @@ async function main() {
     await alice.button("Kuchen");
     for (const p of drinkPages.values()) {
       await p.text("Richtig geraten");
-      await p.text("Falsch geraten");
-      await p.text("2 Schlücke");
+      await p.text("2 Schlücke trinken");
+      assert.equal(await p.evaluate("document.querySelectorAll('.said-results li').length"), 2);
+      assert.equal(await p.evaluate("document.querySelector('.said-tip')?.parentElement.querySelector('strong').textContent.toLowerCase()"),
+        p === bob ? undefined : p === admin ? "pizza" : "kuchen");
       assert.equal(await p.evaluate("document.querySelector('.said-choices [data-correct=true] strong').textContent"), "Kuchen");
       assert.equal(await p.evaluate("document.querySelectorAll('.said-choices li').length"), 2);
     }
+    assert.ok(await admin.evaluate("document.querySelector('.drink-actions .btn').offsetWidth === document.querySelector('.said-results').offsetWidth"));
     await snapshot(admin, "said-result");
+    drinkMode.picker.select = players => players.find(player => player.name === "Alice");
+    await admin.button("Nächste Aufgabe");
+    for (const p of drinkPages.values()) {
+      await p.text("Alice spielt vor");
+      await p.text("Linkshänder");
+      await viewport(p, 320, 568);
+      assert.equal(await p.evaluate("!!document.querySelector('.pantomime h2')"), p === alice);
+      assert.equal(await p.evaluate("!!document.querySelector('.pantomime button')"), p === alice);
+    }
+    await alice.text(pantomime.was);
+    await snapshot(alice, "pantomime-ready");
+    await alice.button("Start");
+    for (const p of drinkPages.values()) await p.until("!!document.querySelector('.pantomime-clock')");
+    const deadline = drinkMode.mini.deadline;
+    await reload(alice);
+    await alice.text(pantomime.was);
+    await alice.text("Erraten");
+    assert.equal(drinkMode.mini.deadline, deadline);
+    await snapshot(alice, "pantomime-playing");
+    await alice.button("Erraten");
+    for (const p of drinkPages.values()) {
+      await p.text(pantomime.was);
+      await p.text("Der Sieger verteilt 2 Schlücke.");
+      assert.equal(await p.evaluate("!!document.querySelector('.pantomime button, .pantomime-clock')"), false);
+    }
+    await snapshot(admin, "pantomime-result");
     await admin.button("Nächste Aufgabe");
     await admin.until("!!document.querySelector('.drink-heading strong')");
     await admin.button("Verlassen");

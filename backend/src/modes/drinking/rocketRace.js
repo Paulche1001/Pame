@@ -35,7 +35,7 @@ class RocketRace {
   }
 
   get finished() {
-    return this.phase === "skipped" || this.phase === "results";
+    return this.phase === "results";
   }
 
   update(present, online) {
@@ -50,20 +50,13 @@ class RocketRace {
   act(id, payload, players) {
     if (this.phase !== "betting" || !this.online.has(id) || this.bets.has(id)) return;
     const { action, rocket, stake } = payload;
-    if (action === "race_pass") {
-      this.bets.set(id, null);
-    } else if (action === "race_bet" && ROCKETS.includes(rocket) && Number.isInteger(stake) && stake >= 1 && stake <= 10) {
-      this.bets.set(id, { name: players.find(player => player.id === id).name, rocket, stake });
-    } else return;
+    if (action !== "race_bet" || !ROCKETS.includes(rocket) || !Number.isInteger(stake) || stake < 1 || stake > 10) return;
+    this.bets.set(id, { name: players.find(player => player.id === id).name, rocket, stake });
     this.checkReady();
   }
 
   checkReady() {
     if (!this.online.size || [...this.online].some(id => !this.bets.has(id))) return;
-    if (![...this.bets.values()].some(Boolean)) {
-      this.phase = "skipped";
-      return;
-    }
     this.phase = "racing";
     this.winner = ROCKETS[crypto.randomInt(ROCKETS.length)];
     this.paths = flightPaths(this.winner);
@@ -90,8 +83,7 @@ class RocketRace {
       const submitted = [...this.online].filter(playerId => this.bets.has(playerId)).length;
       return { ...state, submitted, total: this.online.size };
     }
-    if (this.phase === "skipped") return state;
-    const bets = [...this.bets.values()].filter(Boolean);
+    const bets = [...this.bets.values()];
     if (this.phase === "racing") {
       return { ...state, bets, paths: this.paths, startAt: this.startAt, durationMs: RACE_MS, serverNow: Date.now() };
     }

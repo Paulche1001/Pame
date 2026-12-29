@@ -43,10 +43,10 @@ export default function DiceRound({ state, admin, send, sipText, onNext }) {
         {phase === "ready" && <>
           {selected ? <button className="btn btn-game" onClick={() => send("roll_dice")}>Würfeln</button>
             : <p className="muted">Warten auf {actor} …</p>}
-          {(admin || selected) && <button className="btn btn-quiet" onClick={() => send("skip_roll")}>Aussetzen</button>}
+          {admin && <button className="btn btn-quiet" onClick={() => send("skip_roll")}>Überspringen</button>}
         </>}
         {phase === "rolling" && <p className="muted" role="status">Der Würfel rollt …</p>}
-        {phase === "skipped" && <p role="status">Diese Runde wird ausgesetzt.</p>}
+        {phase === "skipped" && <p role="status">Diese Runde wurde übersprungen.</p>}
         {phase === "result" && (
           <div className="dice-result" role="status">
             <strong>{value === 6 ? "Eine Sechs!" : `Gewürfelt: ${value}`}</strong>

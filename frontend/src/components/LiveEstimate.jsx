@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { formatEstimate } from "../lib/estimate";
 
 function Stopwatch({ elapsedMs }) {
@@ -59,6 +59,32 @@ function LiveResults({ state }) {
   );
 }
 
+function AbortTask({ send, sipText }) {
+  const dialog = useRef(null);
+  const close = () => dialog.current.close();
+  return (
+    <>
+      <button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => dialog.current.showModal()}>
+        Aufgabe abbrechen
+      </button>
+      <dialog ref={dialog} className="settings-dialog live-abort-dialog" aria-labelledby="abort-title"
+        aria-describedby="abort-hint" onClick={event => { if (event.target === event.currentTarget) close(); }}>
+        <div className="stack">
+          <h2 id="abort-title">Aufgabe abbrechen?</h2>
+          <p id="abort-hint">Wenn du abbrichst, trinkst du <strong>{sipText}</strong>.</p>
+          <div className="live-abort-actions">
+            <button className="btn btn-game" onClick={close}>Weiterspielen</button>
+            <button className="btn btn-danger" onClick={() => {
+              close();
+              send("abort_live");
+            }}>Jetzt abbrechen</button>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 export default function LiveEstimate({ state, send, sipText }) {
   const { phase, isActor, actor, unit, type, task, submitted, total, ownEstimate } = state;
   if (phase === "aborted") {
@@ -73,7 +99,7 @@ export default function LiveEstimate({ state, send, sipText }) {
           <Stopwatch elapsedMs={state.elapsedMs} />
           <button className="btn btn-game" onClick={() => send("finish_live")}>Fertig</button>
         </> : <NumberEntry label="Dein Ergebnis" unit={unit} onSubmit={value => send("submit_live", { value })} />)}
-        <button className="btn btn-quiet" onClick={() => send("abort_live")}>Aufgabe abbrechen</button>
+        <AbortTask send={send} sipText={sipText} />
       </div>
     );
   }

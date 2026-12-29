@@ -159,7 +159,9 @@ test("every admin/player game view renders real server states through complete p
         assert.ok(html.includes(`${engine.currentMode.questions.length} Fragen · Kein Zeitlimit`));
         assert.ok(html.includes("1.500 Minuten"));
         assert.ok(html.includes("1.440 Minuten"));
-        assert.ok(html.includes("60 Minuten daneben"));
+        assert.ok(html.includes("Abweichung · "));
+        assert.ok(html.includes("60 Minuten"));
+        assert.ok(html.includes("Gleiche Abweichung, gleicher Platz, gleiche Punkte."));
         assert.ok(html.includes("0 Punkte"));
       }
       assert.ok(host.includes(">Start</button>"));

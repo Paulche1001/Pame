@@ -7,8 +7,10 @@ const TwoThoughts = require("./drinking/twoThoughts");
 const Dice = require("./drinking/dice");
 const RocketRace = require("./drinking/rocketRace");
 const WhoSaidIt = require("./drinking/whoSaidIt");
+const Pantomime = require("./drinking/pantomime");
 
 const miniGames = {
+  pantomime: (mode, players) => new Pantomime(mode.question, mode.picker.select(players), players, mode.host.id, () => mode.sendState()),
   whoSaidIt: (mode, players) => new WhoSaidIt(mode.question, players, mode.picker),
   rocketRace: (mode, players) => new RocketRace(players, () => mode.sendState()),
   dice: (mode, players) => new Dice(mode.picker.select(players), mode.host.id, () => mode.sendState()),
@@ -75,7 +77,10 @@ module.exports = class DrinkingMode {
     if (this.rules.notice) return;
     const active = this.active;
     this.allPlayer = new Set(active.map(p => p.name));
-    while (this.question && requiredPlayers(this.question) > active.length) this.currentIndex++;
+    while (this.question && (requiredPlayers(this.question) > active.length ||
+      (this.question.id === "pantomime" && this.rules.active?.title === "Schweigeminute"))) {
+      this.currentIndex++;
+    }
     const q = this.question;
     if (!q) return;
     if (miniGames[q.id]) {
@@ -121,6 +126,7 @@ module.exports = class DrinkingMode {
       voteCount: this.selectedPlayers.size, topPlayers: this.reveal ? this.getTopVotedPlayers() : [],
       playerEstimates: Object.fromEntries(estimates),
       estimateRanking: this.reveal ? this.getRanking() : [],
+      unit: q?.unit,
       correctAnswer: this.reveal ? q?.answer ?? null : null,
     };
   }

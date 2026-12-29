@@ -18,7 +18,7 @@ class Dice {
 
   act(id, { action }) {
     if (this.phase !== "ready") return;
-    if (action === "skip_roll" && (id === this.actor.id || id === this.hostId)) {
+    if (action === "skip_roll" && id === this.hostId) {
       this.phase = "skipped";
       return;
     }

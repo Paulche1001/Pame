@@ -1,5 +1,37 @@
+import { formatEstimate } from "../lib/estimate";
+
+function EstimateResults({ gameState, participantName }) {
+  const { estimateRanking, correctAnswer, unit, sips } = gameState;
+  const sipText = sips + (sips === 1 ? " Schluck" : " Schlücke");
+  const withUnit = value => value == null ? "–" : formatEstimate(value) + (unit ? " " + unit : "");
+
+  return (
+    <div className="drink-estimate drink-estimate-results">
+      <div className="drink-result" role="status">
+        <p className="eyebrow">Richtige Antwort:</p>
+        <p className="drink-result__answer">{withUnit(correctAnswer)}</p>
+      </div>
+      {estimateRanking.length > 0 ? (
+        <ol className="drink-ranking">
+          {estimateRanking.map(({ name, estimate }, index) => {
+            const own = name === participantName;
+            return (
+              <li key={name} data-self={own}>
+                <span>{index + 1}. {name}{own && " (Du)"}</span>
+                <strong>{withUnit(estimate)}</strong>
+                {index === 0 && <small className="drink-give">{sipText} verteilen</small>}
+                {index === estimateRanking.length - 1 && <small className="drink-take">{sipText} trinken</small>}
+              </li>
+            );
+          })}
+        </ol>
+      ) : <p className="muted">Keine Schätzungen vorhanden.</p>}
+    </div>
+  );
+}
+
 export default function DrinkingRound({ gameState, participantName, answer, submitted, onAnswerChange, onSubmit, onSelect, onReveal, onNext }) {
-  const { questKind, allPlayer = [], selectedPlayers = {}, voted, topPlayers = [], voteCount, playerEstimates = {}, estimateRanking = [], correctAnswer, sips } = gameState;
+  const { questKind, allPlayer = [], selectedPlayers = {}, voted, topPlayers = [], voteCount, playerEstimates = {}, sips } = gameState;
   const sipLabel = sips === 1 ? "Schluck" : "Schlücke";
   const selectedName = Object.hasOwn(selectedPlayers, participantName) ? selectedPlayers[participantName] : null;
 
@@ -42,13 +74,7 @@ export default function DrinkingRound({ gameState, participantName, answer, subm
           {submitted && <p className="muted" role="status">Deine Schätzung ist dabei.</p>}
         </div>
       ) : (
-        <div className="drink-estimate">
-          <div className="drink-result" role="status"><p className="eyebrow">Richtige Antwort:</p><p className="drink-result__answer">{correctAnswer ?? "–"}</p></div>
-          {estimateRanking.length > 0 ? <>
-            <div className="drink-summary"><p><strong>{estimateRanking[0].name}</strong> darf {sips} {sipLabel} verteilen!</p><p><strong>{estimateRanking[estimateRanking.length - 1].name}</strong> muss {sips} {sipLabel} trinken!</p></div>
-            <ol className="drink-ranking">{estimateRanking.map((entry, index) => <li key={entry.name} data-self={entry.name === participantName}><span>{index + 1}. {entry.name}</span><strong>{entry.estimate}</strong></li>)}</ol>
-          </> : <p className="muted">Keine Schätzungen vorhanden.</p>}
-        </div>
+        <EstimateResults gameState={gameState} participantName={participantName} />
       ))}
 
       {onReveal && <footer className="drink-actions"><button type="button" className="btn btn-game" onClick={voted ? onNext : onReveal}>{voted ? "Nächste Aufgabe" : "Auflösen"}</button></footer>}

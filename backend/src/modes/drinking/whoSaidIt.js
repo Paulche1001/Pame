@@ -28,19 +28,13 @@ class WhoSaidIt {
   act(id, { action, value }) {
     if (this.finished || !this.required.includes(id)) return;
     if (this.phase === "answer") {
-      if (this.answers.has(id)) return;
-      if (action === "who_pass") this.answers.set(id, null);
-      else if (action === "who_answer" && typeof value === "string" && value.length <= 200) {
-        const text = value.trim().replace(/\s+/gu, " ");
-        if (!text) return;
-        this.answers.set(id, text);
-      } else return;
+      if (this.answers.has(id) || action !== "who_answer" || typeof value !== "string" || value.length > 200) return;
+      const text = value.trim().replace(/\s+/gu, " ");
+      if (!text) return;
+      this.answers.set(id, text);
     } else {
-      if (this.votes.has(id)) return;
-      if (action === "who_pass") this.votes.set(id, null);
-      else if (action === "who_vote" && this.choices.some(choice => choice.id === value)) {
-        this.votes.set(id, value);
-      } else return;
+      if (this.votes.has(id) || action !== "who_vote" || !this.choices.some(choice => choice.id === value)) return;
+      this.votes.set(id, value);
     }
     this.checkReady();
   }
@@ -53,13 +47,13 @@ class WhoSaidIt {
       this.phase = "results";
       return;
     }
-    const participants = required.filter(id => this.answers.get(id)).map(id => this.players.get(id));
+    const participants = required.map(id => this.players.get(id));
     if (participants.length < 3) {
       this.phase = "skipped";
       return;
     }
     // Freeze the voting group so a late reconnect cannot add an unlisted answer.
-    this.answers = new Map(participants.map(({ id }) => [id, this.answers.get(id)]));
+    this.answers = new Map(required.map(id => [id, this.answers.get(id)]));
     this.target = this.picker.select(participants);
     const groups = new Map();
     for (const player of shuffle(participants)) {
@@ -80,12 +74,11 @@ class WhoSaidIt {
     if (this.phase === "results") {
       const right = [], wrong = [];
       for (const [voter, vote] of this.votes) {
-        if (!vote) continue;
         const names = vote === this.correctId ? right : wrong;
         names.push(this.players.get(voter).name);
       }
       return {
-        ...state, target: this.target.name, right, wrong,
+        ...state, target: this.target.name, right, wrong, ownVoteId: this.votes.get(id),
         choices: this.choices.map(choice => ({ ...choice, correct: choice.id === this.correctId })),
       };
     }
@@ -94,7 +87,6 @@ class WhoSaidIt {
     const progress = {
       total: required.length,
       submitted: required.filter(playerId => responses.has(playerId)).length,
-      passed: responses.get(id) === null,
     };
     if (this.phase === "answer") return { ...state, ...progress, ownAnswer: this.answers.get(id) };
     const isTarget = this.target.id === id;

@@ -26,6 +26,15 @@
 }
 .gc-example div:nth-child(2) span { color: #d3467e; }
 .gc-example div:last-child span { color: var(--pink); }
+@media (max-width: 600px) {
+  .gc-example { gap: 6px; align-items: flex-start; }
+  .gc-example > div { font-size: .78rem; }
+  .gc-example span {
+    font-size: clamp(38px, 7.5dvh, 58px);
+    border-radius: 12px;
+    margin-bottom: 4px;
+  }
+}
 .gc-picture {
   display: grid;
   place-items: center;

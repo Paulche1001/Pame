@@ -267,7 +267,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
             </>}
             {modeSetup.id === "drinking" && <>
               <label className="field">Maximale Schlücke<input type="number" min={1} max={5} value={schlueckeCount} onChange={event => setSchlueckeCount(Math.min(5, Math.max(1, Number(event.target.value))))} /></label>
-              <p className="muted">Aufgaben, Abstimmungen, Schätzfragen, Live-Schätzfragen, Montagsmaler, Würfeln, Rocket Race, „2 Dumme, 1 Gedanke“, „Wer hat’s gesagt?“ und „Ich hab noch nie“ wechseln sich ab. Zeitweise gilt eine gemeinsame Regel. Ihr könnt jederzeit alkoholfrei spielen oder Schluckaufgaben überspringen.</p>
+              <p className="muted">Aufgaben, Abstimmungen, Schätzfragen, Live-Schätzfragen, Montagsmaler, Pantomime, Würfeln, Rocket Race, „2 Dumme, 1 Gedanke“, „Wer hat’s gesagt?“ und „Ich hab noch nie“ wechseln sich ab. Zeitweise gilt eine gemeinsame Regel. Ihr könnt jederzeit alkoholfrei spielen oder Schluckaufgaben überspringen.</p>
             </>}
             {modeSetup.id === "whatis" && <p className="muted">Danach sehen alle ein Beispiel und die Regeln. Du startest die Runde, sobald ihr bereit seid.</p>}
             {modeSetup.id === "montagsmaler" && <p className="muted">Du zeichnest und rätst als {adminName} mit. Rundenanzahl und Zeichenzeit stellt ihr gemeinsam auf der Vorbereitungsseite ein.</p>}

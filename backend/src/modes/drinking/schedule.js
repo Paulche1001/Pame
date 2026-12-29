@@ -6,10 +6,11 @@ const live = require("../../questions/liveEstimateQuestions.json");
 const thoughts = require("../../questions/drinking2dumme1gedanke.json");
 const neverEver = require("../../questions/drinkingNeverEver.json");
 const whoSaidIt = require("../../questions/drinkingWhoSaidIt.json");
+const pantomime = require("../../questions/drinkingPantomime.json");
 const rules = require("../../questions/drinkingRules.json");
 
 const pools = [
-  names, votes, estimates, whoSaidIt,
+  names, votes, estimates, whoSaidIt, pantomime,
   live.map(question => ({ ...question, id: "live" })),
   [{ id: "drawing" }], thoughts, [{ id: "dice" }], [{ id: "rocketRace" }],
 ];

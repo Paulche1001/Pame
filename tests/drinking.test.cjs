@@ -7,6 +7,7 @@ const live = require("../backend/src/questions/liveEstimateQuestions.json");
 const thoughts = require("../backend/src/questions/drinking2dumme1gedanke.json");
 const neverEver = require("../backend/src/questions/drinkingNeverEver.json");
 const whoSaidIt = require("../backend/src/questions/drinkingWhoSaidIt.json");
+const pantomime = require("../backend/src/questions/drinkingPantomime.json");
 const rules = require("../backend/src/questions/drinkingRules.json");
 const words = require("../backend/src/questions/montagsmalerWords.json");
 const { COLORS, WIDTHS } = require("../backend/src/montagsmalerUtils");
@@ -48,10 +49,10 @@ test("DrinkGame mixes every pool evenly, keeps all existing cards and counts eac
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
   const { mode, host, act, next, view } = fixture(t);
   const ids = mode.questions.map(q => q.id);
-  const kinds = ["2d1g", "dice", "drawing", "live", "names", "rocketRace", "schaetz", "werwuerde", "whoSaidIt"];
+  const kinds = ["2d1g", "dice", "drawing", "live", "names", "pantomime", "rocketRace", "schaetz", "werwuerde", "whoSaidIt"];
   const pools = ["drinkingNames", "drinkingWerWuerde", "estimateQuestionsSelbst"]
     .map(file => require("../backend/src/questions/" + file + ".json"));
-  pools.push(whoSaidIt);
+  pools.push(whoSaidIt, pantomime);
   const regular = ids.filter(id => id !== "neverEver");
   assert.equal(regular.length, kinds.length * Math.max(neverEver.length, thoughts.length, live.length, ...pools.map(pool => pool.length)));
   for (let i = 0; i < regular.length; i += kinds.length) assert.deepEqual(regular.slice(i, i + kinds.length).sort(), kinds);
@@ -68,6 +69,7 @@ test("DrinkGame mixes every pool evenly, keeps all existing cards and counts eac
   let lastRule;
   let endCount = 0;
   const titles = new Set();
+  let deckIndex = 0;
   for (let round = 0; round < ids.length; round++) {
     const notice = view(host.id).ruleNotice;
     if (notice) {
@@ -80,7 +82,9 @@ test("DrinkGame mixes every pool evenly, keeps all existing cards and counts eac
     }
     const state = view(host.id);
     assert.equal(mode.completed, round);
-    assert.equal(state.questKind, ids[round]);
+    if (state.rule?.title === "Schweigeminute" && ids[deckIndex] === "pantomime") deckIndex++;
+    if (deckIndex === ids.length) break;
+    assert.equal(state.questKind, ids[deckIndex++]);
     if (state.rule) {
       assert.deepEqual(Object.keys(state.rule), ["title", "description"]);
       assert.ok(state.rule.description.includes("2 Schlücke"));
@@ -111,7 +115,8 @@ test("DrinkGame mixes every pool evenly, keeps all existing cards and counts eac
         t.mock.timers.tick(mode.mini.deadline - Date.now());
         act(host.id, "evaluate_pair", { same: true });
       } else if (state.questKind === "rocketRace") {
-        for (const id of mode.online) act(id, "race_pass");
+        for (const id of mode.online) act(id, "race_bet", { rocket: "Nova", stake: 1 });
+        t.mock.timers.tick(15000);
       } else if (state.questKind === "whoSaidIt") {
         for (const id of mode.online) act(id, "who_answer", { value: id });
         const target = mode.mini.target.id;
@@ -124,6 +129,12 @@ test("DrinkGame mixes every pool evenly, keeps all existing cards and counts eac
         previousActor = actor;
         act(actor, "roll_dice");
         t.mock.timers.tick(1500);
+      } else if (state.questKind === "pantomime") {
+        const actor = mode.mini.actor.id;
+        assert.notEqual(actor, previousActor);
+        previousActor = actor;
+        act(actor, "pantomime_start");
+        act(actor, "pantomime_guessed");
       } else if (state.questKind === "drawing") {
         assert.notEqual(mode.mini.drawerId(), previousActor);
         previousActor = mode.mini.drawerId();
@@ -151,6 +162,88 @@ test("DrinkGame mixes every pool evenly, keeps all existing cards and counts eac
   assert.equal(view(host.id).screen, "end");
   const counts = [...mode.picker.counts.values()];
   assert.ok(Math.max(...counts) - Math.min(...counts) <= 1);
+});
+
+test("Pantomime keeps the word private until the actor ends the round without naming a winner", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const { mode, host, players, view, act, next } = fixture(t, [pantomime[0], task], 3);
+  const { id: actor } = mode.mini.actor;
+  const others = [...players, host].filter(p => p.id !== actor);
+  const [guesser] = others;
+  const checkPrivacy = () => {
+    assert.equal(view(actor).mini.word, pantomime[0].was);
+    for (const { id } of others) assert.ok(!JSON.stringify(view(id)).includes(pantomime[0].was));
+  };
+  checkPrivacy();
+  act(guesser.id, "pantomime_start", { playerId: actor });
+  act(actor, "pantomime_start", { roundId: "old" });
+  assert.equal(view(actor).mini.phase, "ready");
+  act(actor, "pantomime_start");
+  const deadline = Date.now() + 60_000;
+  t.mock.timers.tick(5000);
+  act(actor, "pantomime_start");
+  act(guesser.id, "pantomime_guessed");
+  assert.equal(view(guesser.id).mini.deadline, deadline);
+  assert.equal(view(guesser.id).mini.serverNow, Date.now());
+  checkPrivacy();
+  next();
+  assert.equal(mode.completed, 0);
+  act(actor, "pantomime_guessed");
+  assert.equal(view(host.id).voted, true);
+  t.mock.timers.tick(60_000);
+  for (const { id } of [host, ...players]) {
+    assert.equal(view(id).mini.phase, "result");
+    assert.equal(view(id).mini.guessed, true);
+    assert.equal(view(id).mini.winner, undefined);
+    assert.equal(view(id).mini.deadline, undefined);
+    assert.equal(view(id).mini.word, pantomime[0].was);
+    assert.equal(view(id).sips, 3);
+  }
+  next();
+  assert.equal(mode.completed, 1);
+});
+
+test("Pantomime restores the actor after reconnect and times out once after 60 seconds", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const { mode, players, host, view, act } = fixture(t, [pantomime[1]], 1);
+  const actor = mode.mini.actor.id;
+  act(actor, "pantomime_start");
+  const deadline = view(actor).mini.deadline;
+  mode.setPresence({ playerIds: players.filter(p => p.id !== actor).map(p => p.id), hostConnected: actor !== host.id });
+  t.mock.timers.tick(20_000);
+  mode.setPresence({ playerIds: players.map(p => p.id), hostConnected: true });
+  assert.equal(view(actor).mini.word, pantomime[1].was);
+  assert.equal(view(actor).mini.deadline, deadline);
+  t.mock.timers.tick(39_999);
+  assert.equal(view(host.id).voted, false);
+  t.mock.timers.tick(1);
+  act(actor, "pantomime_guessed");
+  assert.equal(view(host.id).voted, true);
+  assert.equal(view(host.id).mini.guessed, false);
+  assert.equal(view(host.id).mini.word, pantomime[1].was);
+  assert.equal(view(host.id).sips, 1);
+});
+
+test("Pantomime skips during silence, supports opting out and clears timers when the actor leaves", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const { mode, host, players, view, act, next, engine } = fixture(t, [task, ...pantomime.slice(0, 2), task, ...pantomime.slice(2, 4)]);
+  mode.rules.nextStart = 10;
+  mode.rules.active = rules.find(rule => rule.title === "Schweigeminute");
+  next();
+  assert.equal(view(host.id).questKind, "names");
+  assert.equal(mode.completed, 1);
+  mode.rules.active = null;
+  next();
+  act(mode.mini.actor.id, "pantomime_skip");
+  assert.equal(view(host.id).mini.phase, "skipped");
+  assert.equal(view(host.id).mini.word, undefined);
+  mode.picker.select = () => players[0];
+  next();
+  act(players[0].id, "pantomime_start");
+  engine.setPlayers(players.slice(1));
+  t.mock.timers.tick(60_000);
+  assert.equal(view(host.id).mini.phase, "skipped");
+  assert.equal(view(host.id).mini.word, undefined);
 });
 
 test("Who said it groups answers, hides authors and votes, and excludes the target from penalties", t => {
@@ -184,19 +277,49 @@ test("Who said it groups answers, hides authors and votes, and excludes the targ
   assert.equal(view(bob.id).mini.submitted, 1);
   assert.equal(view(bob.id).mini.voted, false);
   assert.equal(view(bob.id).mini.right, undefined);
+  assert.equal(view(anna.id).mini.ownVoteId, undefined);
   assert.equal(view(host.id).mini.wrong, undefined);
   next();
   assert.equal(mode.completed, 0);
   act(bob.id, "who_vote", { value: other.id });
-  act(chris.id, "who_pass");
+  act(chris.id, "who_vote", { value: correct.id });
   const result = view(host.id).mini;
   assert.equal(result.phase, "results");
-  assert.deepEqual(result.right, ["Anna"]);
+  assert.deepEqual(result.right, ["Anna", "Chris"]);
   assert.deepEqual(result.wrong, ["Bob"]);
+  assert.equal(result.ownVoteId, undefined);
+  assert.equal(view(anna.id).mini.ownVoteId, correct.id);
+  assert.equal(view(bob.id).mini.ownVoteId, other.id);
   assert.deepEqual(result.choices.find(choice => choice.correct).authors.sort(), ["Anna", "Host"]);
   assert.equal(view(host.id).sips, 3);
   next();
   assert.equal(view(host.id).questKind, "names");
+});
+
+test("Who said it rejects opt-outs in both phases even when all answers match", t => {
+  const { mode, host, players, view, act } = fixture(t, [whoSaidIt[0]]);
+  const [anna, bob, chris] = players;
+  mode.picker.select = candidates => candidates.find(p => p.id === host.id);
+  act(chris.id, "who_pass");
+  act(anna.id, "who_answer", { value: "Eis" });
+  assert.equal(view(host.id).mini.submitted, 1);
+  assert.equal(view(host.id).mini.total, 4);
+  act(bob.id, "who_answer", { value: "Eis" });
+  act(host.id, "who_answer", { value: "Eis" });
+  assert.equal(view(chris.id).mini.phase, "answer");
+  act(chris.id, "who_answer", { value: "Eis" });
+  assert.equal(view(anna.id).mini.choices.length, 1);
+  act(bob.id, "who_pass");
+  assert.equal(view(anna.id).mini.submitted, 0);
+  assert.equal(view(anna.id).mini.total, 3);
+  act(anna.id, "who_vote", { value: view(anna.id).mini.choices[0].id });
+  act(chris.id, "who_vote", { value: view(chris.id).mini.choices[0].id });
+  assert.equal(view(host.id).mini.phase, "vote");
+  act(bob.id, "who_vote", { value: view(bob.id).mini.choices[0].id });
+  const result = view(host.id).mini;
+  assert.deepEqual(result.right, ["Anna", "Chris", "Bob"]);
+  assert.deepEqual(result.wrong, []);
+  assert.deepEqual(result.choices[0].authors.sort(), ["Anna", "Bob", "Chris", "Host"]);
 });
 
 test("Who said it skips small groups and handles disconnected and new players", t => {
@@ -284,19 +407,17 @@ test("Rocket Race can change leaders after halfway without changing the drawn wi
   assert.equal(paths[0].at(-1), 1);
 });
 
-test("Rocket Race handles opting out, reconnects and a winner leaving the room", t => {
+test("Rocket Race rejects opt-outs and preserves bets across disconnects", t => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
-  const { mode, engine, host, players, act, view, next } = fixture(t, [race, race, task]);
+  const { mode, engine, host, players, act, view, next } = fixture(t, [race, task]);
   for (const id of mode.online) act(id, "race_pass");
-  assert.equal(view(host.id).mini.phase, "skipped");
-  next();
+  assert.equal(view(host.id).mini.phase, "betting");
+  assert.equal(view(host.id).mini.submitted, 0);
   t.mock.method(crypto, "randomInt", (min, max) => max === undefined ? 3 : min);
   const [anna, bob, chris] = players;
   act(anna.id, "race_bet", { rocket: "Blitz", stake: 5 });
   mode.setPresence({ playerIds: [bob.id, chris.id], hostConnected: true });
-  act(host.id, "race_pass");
-  act(bob.id, "race_pass");
-  act(chris.id, "race_pass");
+  for (const { id } of [host, bob, chris]) act(id, "race_bet", { rocket: "Orbit", stake: 1 });
   assert.equal(view(host.id).mini.phase, "racing");
   mode.setPresence({ playerIds: players.map(p => p.id), hostConnected: true });
   assert.equal(view(anna.id).mini.ownBet.rocket, "Blitz");
@@ -348,6 +469,16 @@ test("Dice only accepts the selected player's first roll and reveals the same re
   assert.equal(view(observer.id).mini.phase, "skipped");
   next();
   assert.equal(mode.completed, 2);
+});
+
+test("Only the host can skip a dice round, even when a player is selected to roll", t => {
+  const { mode, players, host, act, view } = fixture(t, [dice]);
+  mode.picker.select = active => active.find(p => p.id === players[0].id);
+  mode.start();
+  act(players[0].id, "skip_roll");
+  assert.equal(view(host.id).mini.phase, "ready");
+  act(host.id, "skip_roll");
+  assert.equal(view(players[0].id).mini.phase, "skipped");
 });
 
 test("A solo host can roll, changing modes cancels the timer and a departing roller skips the turn", t => {

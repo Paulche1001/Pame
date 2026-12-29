@@ -23,7 +23,7 @@ function Motif({ motif, color }) {
 
 function Intro({ state, admin, send }) {
   return (
-    <div className="round-content pixel-intro">
+    <div className="round-content pixel-intro compact-intro gc-intro">
       <header>
         <h3>So wird gespielt</h3>
         <p className="muted">{state.maxRounds} {state.maxRounds === 1 ? "Runde" : "Runden"} · je 60 Sekunden</p>
@@ -34,18 +34,22 @@ function Intro({ state, admin, send }) {
         ))}
       </div>
       <ol className="pixel-intro__rules">
-        <li><strong>Finde die fehlende Farbe.</strong> Die grauen Flächen gehören zusammen.</li>
-        <li><strong>Mische deinen Tipp.</strong> Wähle den Farbton, erhöhe die Sättigung und passe die Helligkeit an.</li>
-        <li><strong>Gib deine Farbe ab.</strong> Nach 60 Sekunden zählt dein letzter Stand.</li>
+        <li><strong>Mische die Farbe</strong> mit den drei Reglern.</li>
+        <li><strong>Gib deinen Tipp ab</strong> oder lass die Zeit ablaufen.</li>
+        <li>Je näher am <strong>Original</strong>, desto besser dein Platz.</li>
       </ol>
-      <p>Wer dem Original am nächsten kommt, erhält 3 Punkte. Platz 2 bekommt 2 Punkte, Platz 3 einen Punkt.</p>
+      <div className="pixel-intro__points" aria-label="Punkte je Platzierung">
+        <div><span>Platz 1</span><strong>3 Punkte</strong></div>
+        <div><span>Platz 2</span><strong>2 Punkte</strong></div>
+        <div><span>Platz 3</span><strong>1 Punkt</strong></div>
+      </div>
       {admin ? <>
         {!state.canStart && <p className="muted">Warte, bis jemand beitritt.</p>}
         <div className="pixel-intro__actions">
           <button className="btn btn-secondary" onClick={() => send("lobby")}>Zur Spielauswahl</button>
           <button className="btn btn-game" disabled={!state.canStart} onClick={() => send("start_color")}>Start</button>
         </div>
-      </> : <p className="pixel-intro__waiting">Die Spielleitung startet die Runde.</p>}
+      </> : <p role="status" className="pixel-intro__waiting">Die Spielleitung startet die Runde.</p>}
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import useDrinkCountdown from "../lib/useDrinkCountdown";
 import DrinkingRound from "./DrinkingRound";
 import MontagsmalerPlay from "./MontagsmalerPlay";
 import LiveEstimate from "./LiveEstimate";
@@ -6,11 +7,12 @@ import TwoThoughts from "./TwoThoughts";
 import DiceRound from "./DiceRound";
 import RocketRace from "./RocketRace";
 import WhoSaidIt from "./WhoSaidIt";
+import Pantomime from "./Pantomime";
 import "./drinkingGame.css";
 
 const miniTitles = {
   drawing: "Montagsmaler", live: "Live-Schätzfragen", "2d1g": "2 Dumme, 1 Gedanke",
-  rocketRace: "Rocket Race", whoSaidIt: "Wer hat’s gesagt?",
+  rocketRace: "Rocket Race", whoSaidIt: "Wer hat’s gesagt?", pantomime: "Pantomime",
 };
 
 function RuleNotice({ notice, admin, send }) {
@@ -51,15 +53,7 @@ function SipAward({ winners, sipText }) {
 }
 
 function DrinkingDrawing({ state, send, socket, rule, onLeave }) {
-  const [seconds, setSeconds] = useState(() => Math.ceil(state.remainingMs / 1000));
-  useEffect(() => {
-    const initial = Math.max(0, state.deadline - state.serverNow);
-    const started = performance.now();
-    const update = () => setSeconds(Math.max(0, Math.ceil((initial - (performance.now() - started)) / 1000)));
-    update();
-    const timer = setInterval(update, 200);
-    return () => clearInterval(timer);
-  }, [state.deadline, state.serverNow]);
+  const seconds = useDrinkCountdown(state);
   const onAction = useCallback((action, data) => {
     send(action, { ...data, sessionId: state.sessionId, drawingId: state.drawingId });
   }, [send, state.sessionId, state.drawingId]);
@@ -124,7 +118,9 @@ export default function DrinkingGame({ gameState, socket, participantName, admin
           ) : questKind === "rocketRace" ? (
             <RocketRace state={mini} send={send} />
           ) : questKind === "whoSaidIt" ? (
-            <WhoSaidIt state={mini} send={send} sipText={sipText} participantName={participantName} />
+            <WhoSaidIt state={mini} send={send} sipText={sipText} />
+          ) : questKind === "pantomime" ? (
+            <Pantomime state={mini} send={send} sipText={sipText} />
           ) : <LiveEstimate state={mini} send={send} sipText={sipText} />}
           {questKind === "live" && <SipAward winners={mini.winners} sipText={sipText} />}
           {questKind === "2d1g" && mini.phase === "same" && <SipAward winners={mini.names} sipText={sipText} />}
