@@ -1,5 +1,5 @@
 ﻿const { randomUUID } = require("node:crypto");
-const { integer, shuffle } = require("../utils");
+const { integer, shuffle, publicPlayers } = require("../utils");
 
 const ALPHABET = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 const DRAW_MS = 3000;
@@ -65,6 +65,12 @@ module.exports = class SLFMode {
   updatePlayers(list) {
     this.players = list;
     this.online = new Set(list.map(player => player.id));
+    if (this.locked) {
+      // Keep the last known total even if a player leaves during scoring.
+      const totals = new Map(this.getScorePlayers().map(p => [p.id, p.points]));
+      const rows = this.screen === "review" ? this.reviewPlayers : this.roundResults;
+      for (const row of rows) row.points = totals.get(row.id) ?? row.points;
+    }
     if (this.screen !== "input") return;
     const ids = new Set(this.getScorePlayers().map(p => p.id));
     this.submissions = Object.fromEntries(Object.entries(this.submissions).filter(([id]) => ids.has(id)));
@@ -180,7 +186,7 @@ module.exports = class SLFMode {
     this.clearTimers();
     this.screen = "review";
     this.graceRemaining = 0;
-    this.reviewPlayers = this.getScorePlayers().map(({ id, name }) => ({ id, name }));
+    this.reviewPlayers = publicPlayers(this.getScorePlayers());
     this.marks = Object.fromEntries(this.categories.map(cat => [cat, suggestedMarks(cat, this.reviewPlayers, this.submissions)]));
     this.sendState();
   }
@@ -206,6 +212,7 @@ module.exports = class SLFMode {
     if (this.screen !== "review" || reviewIndex !== this.reviewIndex) return;
     const last = this.categories.length - 1;
     if (action === "slf_mark" && category === this.categories[this.reviewIndex]
+      && typeof mark === "string" && typeof playerId === "string"
       && Object.hasOwn(POINTS, mark) && Object.hasOwn(this.marks[category], playerId)) {
       if (this.marks[category][playerId] === mark) return;
       this.marks[category][playerId] = mark;
@@ -222,11 +229,12 @@ module.exports = class SLFMode {
   finishRound() {
     this.screen = "results";
     const players = new Map(this.getScorePlayers().map(p => [p.id, p]));
-    this.roundResults = this.reviewPlayers.map(({ id, name }) => {
+    this.roundResults = this.reviewPlayers.map(({ id, name, points }) => {
       const roundPoints = this.categories.reduce((sum, cat) => sum + POINTS[this.marks[cat][id]], 0);
       const player = players.get(id);
-      if (player) player.points = (player.points || 0) + roundPoints;
-      return { id, name, roundPoints, points: player?.points ?? roundPoints };
+      const total = (player?.points ?? points) + roundPoints;
+      if (player) player.points = total;
+      return { id, name, roundPoints, points: total };
     });
     this.io.emit("players_update");
   }

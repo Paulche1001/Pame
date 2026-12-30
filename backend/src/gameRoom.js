@@ -5,7 +5,7 @@ function createGameRoom({ code, hostKey, hostName, io, reconnectMs }) {
   const channel = "game:" + code;
   const adminChannel = channel + ":admins";
   const transport = {
-    emit: (event, value) => io.to(channel).emit(event, value),
+    emit: (event, ...args) => io.to(channel).emit(event, ...args),
     to: target => io.to(target === "admins" ? adminChannel : target),
   };
   const room = {
@@ -40,14 +40,19 @@ function createGameRoom({ code, hostKey, hostName, io, reconnectMs }) {
         transport.emit("timer_done");
       }
     },
+    sendPlayers(target = transport) {
+      const players = this.gameEngine.getPublicPlayers();
+      if (this.gameEngine.currentMode) target.emit("players_update", players);
+      else target.emit("players_update", players, this.connectedPlayerIds());
+    },
     updatePlayers() {
       this.gameEngine.setPlayers([...this.players.values()]);
       this.refreshPresence();
-      transport.emit("players_update", this.gameEngine.getPublicPlayers());
+      this.sendPlayers();
       this.gameEngine.broadcastState();
     },
     sync(socket, role) {
-      socket.emit("players_update", this.gameEngine.getPublicPlayers());
+      this.sendPlayers(socket);
       socket.emit(role === "admin" ? "admin_state" : "game_state",
         this.gameEngine.getState({ role, playerId: socket.data.playerId }));
       socket.emit("leaderboard_toggle", this.showLeaderboard);
@@ -65,6 +70,7 @@ function createGameRoom({ code, hostKey, hostName, io, reconnectMs }) {
       this.refreshPresence();
       const player = this.players.get(socket.data.playerId);
       if (!player || player.socketId !== socket.id) return;
+      if (!this.gameEngine.currentMode) this.sendPlayers();
       clearTimeout(this.disconnectTimers.get(player.id));
       // Keep the draft and room identity while a phone sleeps through the countdown.
       const grace = this.gameEngine.currentMode?.name === "guesscolor" ? Math.max(reconnectMs, 90000) : reconnectMs;

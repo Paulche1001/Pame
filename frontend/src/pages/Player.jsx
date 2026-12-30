@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import RoundFrame from "../components/RoundFrame";
 import Scoreboard from "../components/Scoreboard";
 import RoomBanner from "../components/RoomBanner";
+import PlayerLobby from "../components/PlayerLobby";
 import { normalizeRoomCode, initialPlayerRoom, savedPlayerName, rememberPlayerRoom, clearPlayerRoom, setRoomInUrl } from "../lib/rooms";
 import EndPlayer from "./EndPlayer";
 import EstimatePlayer from "./EstimatePlayer";
@@ -29,6 +30,7 @@ export default function Player() {
   const [name, setName] = useState("");
   const [joined, setJoined] = useState(false);
   const [gameState, setGameState] = useState(null);
+  const [lobbyPlayers, setLobbyPlayers] = useState([]);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [timer, setTimer] = useState(null);
   const [connected, setConnected] = useState(false);
@@ -77,7 +79,13 @@ export default function Player() {
     socket.on("action_error", setError);
     socket.on("game_state", setGameState);
     socket.on("leaderboard_toggle", setShowLeaderboard);
-    socket.on("players_update", players => setGameState(previous => previous ? { ...previous, players } : previous));
+    socket.on("players_update", (players, connectedIds) => {
+      if (connectedIds) {
+        const online = new Set(connectedIds);
+        setLobbyPlayers(players.filter(player => online.has(player.id)));
+      }
+      setGameState(previous => previous ? { ...previous, players } : previous);
+    });
     socket.on("timer_update", setTimer);
     socket.on("timer_done", () => setTimer(null));
     socket.connect();
@@ -241,17 +249,7 @@ export default function Player() {
   }
 
 
-  // Die Lobby zeigt ausschließlich den aktuellen Raumzustand.
   return renderGame(
-    <section className="waiting-card">
-      <div className="waiting-card__symbol" aria-hidden="true">✳</div>
-      <p className="eyebrow">Willkommen in eurer Runde</p>
-      <h1>Du bist dabei, {name}!</h1>
-      <p>Der Spielleiter wählt ein Spiel. Gleich geht’s los.</p>
-      <div className="waiting-card__players">
-        <h2>Eure Runde · {gameState.players?.length || 0}</h2>
-        <ul className="player-chips">{(gameState.players || []).map(player => <li className="player-chip" key={player.id}>{player.name}</li>)}</ul>
-      </div>
-    </section>
+    <PlayerLobby key={activeRoom} name={name} playerId={PLAYER_ID} players={lobbyPlayers} socket={socket} />
   );
 }

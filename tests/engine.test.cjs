@@ -714,6 +714,7 @@ test("SLF: normalize duplicates, correct marks, score only once and keep the rou
   player(0, "slf_submit", { answers: { Stadt: "bad homburg", Land: "  " } });
   player(1, "slf_submit", { answers: { Stadt: "Berlin", Land: "Brasilien" } });
   player(2, "slf_submit", { answers: { Stadt: "Bonn" } });
+  players[2].points = 6;
   admin("slf_lock");
   assert.deepEqual(view().marks.Stadt, { p0: "dup", p1: "correct", p2: "correct", [hostId]: "dup" });
   assert.equal(view().marks.Land.p0, "wrong");
@@ -723,10 +724,12 @@ test("SLF: normalize duplicates, correct marks, score only once and keep the rou
   admin("slf_next_category", { reviewIndex: 0 });
   assert.equal(mode.reviewIndex, 1);
   admin("slf_prev_category");
+  admin("slf_mark", { playerId: "p1", category: "Stadt", mark: ["wrong"] });
+  assert.equal(view().marks.Stadt.p1, "correct");
   admin("slf_mark", { playerId: "p1", category: "Stadt", mark: "wrong" });
   assert.equal(view("p0").marks.Stadt.p1, "wrong");
   admin("slf_next_category");
-  assert.deepEqual(players.map(p => p.points), [0, 0, 0]);
+  assert.deepEqual(players.map(p => p.points), [0, 0, 6]);
   const late = { id: "p4", name: "Dana", points: 0, socketId: "s4" };
   engine.setPlayers([players[0], players[1], late]);
   assert.equal(view().reviewPlayers.length, 4);
@@ -736,6 +739,7 @@ test("SLF: normalize duplicates, correct marks, score only once and keep the rou
   admin("slf_mark", { playerId: "p0", category: "Land", mark: "correct" });
   assert.equal(mode.screen, "results");
   assert.deepEqual(view().roundResults.map(p => p.roundPoints), [1, 2, 2, 3]);
+  assert.equal(view().roundResults.find(p => p.id === "p2").points, 8);
   assert.equal(mode.host.points, 3);
   assert.deepEqual(players.slice(0, 2).map(p => p.points), [1, 2]);
   assert.equal(late.points, 0);
@@ -759,16 +763,24 @@ test("SLF: switching modes cancels both countdown timers", t => {
   assert.equal(mode.graceInterval, null);
 });
 
-test("Imposter: only own role/word, valid live voting, tie, eviction and win, complete word set", () => {
+test("Imposter: private roles and votes, tie, eviction and win, complete word set", () => {
   const f = fixture();
   f.select("imposter");
   const mode = f.engine.currentMode;
+  const view = playerId => f.engine.getState({ role: "player", playerId });
+  assert.equal(view("p0").screen, "intro");
+  assert.equal(view("p0").word, undefined);
+  f.engine.handleAdminAction({ action: "start_selection" });
+  assert.equal(mode.screen, "intro");
+  f.engine.handleAdminAction({ action: "start_imposter" });
   mode.imposters = new Set(["Alice"]);
-  const imposter = f.engine.getState({ role: "player", playerId: "p0" });
-  const crew = f.engine.getState({ role: "player", playerId: "p1" });
+  const imposter = view("p0");
+  const crew = view("p1");
   assert.equal(imposter.isImposter, true);
   assert.equal(imposter.word, null);
+  assert.ok(imposter.helpWord);
   assert.ok(crew.word);
+  assert.equal(crew.helpWord, null);
   assert.equal(crew.imposters, undefined);
   assert.equal(f.engine.getState({ role: "admin" }).isImposter, false);
   f.action(0, { action: "select_player", value: "Bob" });
@@ -776,17 +788,60 @@ test("Imposter: only own role/word, valid live voting, tie, eviction and win, co
   f.engine.handleAdminAction({ action: "start_selection" });
   f.action(0, { action: "select_player", value: "Bob" });
   f.action(1, { action: "select_player", value: "Alice" });
+  assert.deepEqual(view("p0").selectedPlayers, { Alice: "Bob" });
+  assert.deepEqual(view("p2").selectedPlayers, {});
+  assert.equal(view("p2").voteCount, 2);
+  assert.equal(view("p2").result, null);
+  assert.equal(view("p2").word, undefined);
   f.engine.handleAdminAction({ action: "vote_imposter" });
   assert.equal(mode.kicked.size, 0);
+  assert.deepEqual(view("p2").result.counts, { Alice: 1, Bob: 1 });
   f.action(2, { action: "select_player", voterName: "Alice", value: "Alice" });
+  assert.equal(view("p1").result, null);
   f.engine.handleAdminAction({ action: "vote_imposter" });
   assert.ok(mode.kicked.has("Alice"));
   assert.equal(mode.crewmatesWin, true);
+  assert.equal(view("p0").screen, "results");
+  assert.deepEqual(view("p0").imposters, ["Alice"]);
+  assert.equal(view("p0").word, crew.word);
   f.action(0, { action: "select_player", value: "Bob" });
   assert.equal(mode.selectedPlayers.size, 0);
   mode.currentIndex = mode.questions.length - 1;
   f.engine.handleAdminAction({ action: "next_round" });
   assert.equal(f.engine.getState().screen, "end");
+});
+
+test("Imposter: optional hints, intermediate results stay secret and only active players can vote", () => {
+  const f = fixture();
+  f.select("imposter", { helpWords: false });
+  const admin = action => f.engine.handleAdminAction({ action });
+  const view = () => f.engine.getState({ role: "admin" });
+  admin("start_imposter");
+  f.engine.currentMode.imposters = new Set(["Host"]);
+  assert.equal(view().helpWord, null);
+  assert.equal(view().word, null);
+  admin("start_selection");
+  f.engine.handleAdminAction({ action: "select_player", value: "Alice" });
+  admin("vote_imposter");
+  assert.equal(view().screen, "results");
+  assert.equal(view().word, undefined);
+  assert.equal(view().imposters, undefined);
+  assert.deepEqual(view().result.counts, { Alice: 1 });
+  admin("keep_playing");
+  admin("start_selection");
+  f.action(0, { action: "select_player", value: "Bob" });
+  f.action(1, { action: "select_player", value: "Alice" });
+  assert.equal(view().voteCount, 0);
+  f.action(1, { action: "select_player", value: "Chris" });
+  admin("vote_imposter");
+  assert.equal(view().imposterWin, true);
+  assert.deepEqual(view().imposters, ["Host"]);
+  assert.ok(view().word);
+  admin("keep_playing");
+  assert.equal(view().screen, "results");
+  admin("next_round");
+  assert.equal(view().screen, "imposter_screen");
+  assert.deepEqual(view().kicked, []);
 });
 
 test("DrinkGame: stable names, partial reveal rankings, zero answer, departed voter, complete questions", () => {

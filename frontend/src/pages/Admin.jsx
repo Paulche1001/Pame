@@ -8,6 +8,7 @@ import RoundFrame from "../components/RoundFrame";
 import Scoreboard from "../components/Scoreboard";
 import RoomSetup from "../components/RoomSetup";
 import RoomBanner from "../components/RoomBanner";
+import LobbyReactions from "../components/LobbyReactions";
 import { readHostRoom, rememberHostRoom, setRoomInUrl } from "../lib/rooms";
 
 // Gamescreens
@@ -177,6 +178,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
   if (!gameState || gameState.screen === "lobby") {
     return renderRoom(
       <>
+        {authorized && !showLeaderboard && <LobbyReactions socket={socket} />}
         {error && <p role="alert" className="notice">{error}</p>}
         {!connected && <p role="status" className="status">Verbindung zum Spielserver wird hergestellt …</p>}
         <header className="lobby-heading">

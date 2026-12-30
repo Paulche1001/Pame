@@ -156,12 +156,6 @@ img { max-width: 100%; }
 .category-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .category-list li { display: inline-flex; align-items: center; gap: 8px; padding-left: 12px; border: 1px solid var(--line); border-radius: 12px; background: #30243E; max-width: 100%; }
 .category-list li button { flex-shrink: 0; }
-.waiting-card { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: clamp(24px, 5vw, 44px); margin-top: 16px; }
-.waiting-card__symbol { display: grid; place-items: center; background: #38243F; color: var(--pink); border-radius: 18px; width: 64px; height: 64px; font-size: 36px; margin-bottom: 26px; }
-.waiting-card h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); }
-.waiting-card > p { margin: 14px 0 30px; color: var(--muted); }
-.waiting-card__players { border-top: 1px solid var(--line); padding-top: 24px; }
-.waiting-card__players h2 { font-size: 1rem; letter-spacing: 0; margin-bottom: 16px; }
 .round-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 4px 0 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
 .round-heading__title { display: flex; gap: 14px; align-items: center; min-width: 0; }
 .round-heading h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); }

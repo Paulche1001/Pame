@@ -524,6 +524,61 @@ test("host names are validated, reserved per room, restored and reused by partic
   assert.equal(f.getRoom(roomB.roomCode).hostName, "Other host");
 });
 
+test("Imposter: private socket views, reconnect, late join and shared reveal", async t => {
+  const f = await fixture(t, { reconnectMs: 5000 });
+  const alice = await f.connect();
+  const bob = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  await f.join(bob, "bob", "Bob");
+  const intro = await f.select("imposter");
+  assert.equal(intro.screen, "intro");
+  assert.equal(intro.word, undefined);
+  const role = waitFor(alice, "game_state", s => s.screen === "imposter_screen");
+  f.admin.emit("admin_action", "start_imposter");
+  const initial = await role;
+  const voting = waitFor(alice, "game_state", s => s.screen === "selection_screen");
+  f.admin.emit("admin_action", "start_selection");
+  await voting;
+  const hostView = waitFor(f.admin, "admin_state", s => s.voteCount === 1);
+  const bobView = waitFor(bob, "game_state", s => s.voteCount === 1);
+  const aliceView = waitFor(alice, "game_state", s => s.voteCount === 1);
+  alice.emit("player_action", { action: "select_player", voterName: "Bob", value: "Host" });
+  assert.deepEqual((await hostView).selectedPlayers, {});
+  assert.deepEqual((await bobView).selectedPlayers, {});
+  assert.deepEqual((await aliceView).selectedPlayers, { Alice: "Host" });
+  alice.disconnect();
+  const resumed = await f.connect();
+  const restored = waitFor(resumed, "game_state", s => s.screen === "selection_screen");
+  await f.join(resumed, "alice", "Alice");
+  assert.deepEqual((await restored).selectedPlayers, { Alice: "Host" });
+  const newcomer = await f.connect();
+  const waiting = waitFor(newcomer, "game_state", s => s.screen === "waiting");
+  await f.join(newcomer, "late", "Dana");
+  assert.equal((await waiting).word, undefined);
+  const again = waitFor(resumed, "game_state", s => s.screen === "imposter_screen");
+  f.admin.emit("admin_action", "keep_playing");
+  const sameRole = await again;
+  assert.equal(sameRole.isImposter, initial.isImposter);
+  assert.equal(sameRole.word, initial.word);
+  assert.equal(sameRole.helpWord, initial.helpWord);
+  const nextVote = waitFor(bob, "game_state", s => s.screen === "selection_screen");
+  f.admin.emit("admin_action", "start_selection");
+  await nextVote;
+  const target = [...f.gameEngine.currentMode.imposters][0];
+  const voted = waitFor(f.admin, "admin_state", s => s.voteCount === 1);
+  bob.emit("player_action", { action: "select_player", value: target });
+  await voted;
+  const results = [resumed, bob].map(socket => waitFor(socket, "game_state", s => s.screen === "results"));
+  f.admin.emit("admin_action", "vote_imposter");
+  const [a, b] = await Promise.all(results);
+  assert.deepEqual(a.imposters, [target]);
+  assert.equal(a.word, b.word);
+  assert.deepEqual(a.result, b.result);
+  const nextRound = waitFor(newcomer, "game_state", s => s.screen === "imposter_screen");
+  f.admin.emit("admin_action", "next_round");
+  assert.equal(typeof (await nextRound).isImposter, "boolean");
+});
+
 test("real sockets: player admission, unique names, role isolation and safe malformed messages", async t => {
   const f = await fixture(t);
   const alice = await f.connect();
@@ -952,6 +1007,50 @@ test("lobby leaderboard survives joins and reconnects, and closes on game start 
   assert.deepEqual((await lobby).players.map(p => p.points), [1,0]);
 });
 
+test("lobby reactions are limited, scoped to the connected player's room and stop during games", async t => {
+  const f = await fixture(t);
+  const alice = await f.connect();
+  const bob = await f.connect();
+  const otherHost = await f.connect();
+  const other = await otherHost.timeout(2000).emitWithAck("room_create", { hostName: "Andere Runde" });
+  const stranger = await f.connect();
+  await f.join(alice, "alice", "Alice");
+  await f.join(bob, "bob", "Bob");
+  const reactions = [];
+  const outside = [];
+  f.admin.on("lobby_reaction", emoji => reactions.push(emoji));
+  otherHost.on("lobby_reaction", emoji => outside.push(emoji));
+  const received = [alice, bob, f.admin].map(socket => waitFor(socket, "lobby_reaction"));
+  stranger.emit("lobby_reaction", "😂");
+  alice.emit("lobby_reaction", { emoji: "🍻", roomCode: other.roomCode });
+  alice.emit("lobby_reaction", "🙈");
+  alice.emit("lobby_reaction", "🔥");
+  alice.emit("lobby_reaction", "👀");
+  assert.deepEqual(await Promise.all(received), ["🔥", "🔥", "🔥"]);
+  const second = waitFor(f.admin, "lobby_reaction", emoji => emoji === "❤️");
+  bob.emit("lobby_reaction", "❤️");
+  await second;
+  assert.deepEqual(reactions, ["🔥", "❤️"]);
+  assert.deepEqual(outside, []);
+
+  const disconnected = new Promise(resolve => bob.once("players_update", (players, ids) => resolve({ players, ids })));
+  alice.disconnect();
+  const { players, ids } = await disconnected;
+  assert.equal(players.length, 2);
+  assert.deepEqual(ids, ["bob"]);
+  await f.select("test");
+  await f.join(stranger, "dana", "Dana");
+  stranger.emit("lobby_reaction", "🍻");
+  await f.join(stranger, "dana", "Dana");
+  const lobby = waitFor(stranger, "game_state", state => state.screen === "lobby");
+  f.admin.emit("admin_action", "lobby");
+  await lobby;
+  const returned = waitFor(f.admin, "lobby_reaction", emoji => emoji === "😂");
+  stranger.emit("lobby_reaction", "😂");
+  await returned;
+  assert.deepEqual(reactions, ["🔥", "❤️", "😂"]);
+});
+
 test("two groups have separate modes, identities, points, timers, leaderboards and broadcasts", async t => {
   const f = await fixture(t);
   const adminB = await f.connect();
@@ -1089,12 +1188,15 @@ test("SLF: host participation, private drafts, reconnect, late players and share
   const results = waitFor(bob, "game_state", s => s.screen === "results");
   f.admin.emit("admin_action", { action: "slf_finalize_round", roundId, reviewIndex: 0 });
   assert.deepEqual((await results).roundResults.map(p => p.roundPoints), [2, 2]);
+  const adjusted = waitFor(bob, "game_state", s => s.roundResults?.some(p => p.id === intro.hostId && p.points === 3));
+  f.admin.emit("admin_change_points", { playerId: intro.hostId, amount: 1 });
+  assert.equal((await adjusted).roundResults.find(p => p.id === intro.hostId).roundPoints, 2);
   const end = waitFor(resumed, "game_state", s => s.screen === "end");
   f.admin.emit("admin_action", { action: "slf_next_round", roundId });
-  assert.equal((await end).players.find(p => p.id === intro.hostId).points, 2);
+  assert.equal((await end).players.find(p => p.id === intro.hostId).points, 3);
   const lobby = waitFor(resumed, "game_state", s => s.screen === "lobby");
   f.admin.emit("admin_action", "lobby");
-  assert.equal((await lobby).leaderboardHost.points, 2);
+  assert.equal((await lobby).leaderboardHost.points, 3);
 });
 
 test("empty rooms expire with all timers disposed; occupied rooms stay and creation is bounded", async t => {

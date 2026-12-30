@@ -244,10 +244,17 @@ test("every admin/player game view renders real server states through complete p
       assert.equal(current.screen, "results");
     }
     if (mode === "imposter") {
+      const intro = await render(prefix, "Admin", engine.getState({ role: "admin" }));
+      assert.ok(intro.includes(">Start</button>"));
+      engine.handleAdminAction({ action: "start_imposter" });
       engine.currentMode.imposters = new Set(["Alice"]);
       const html = await render(prefix, "Player", engine.getState({ role: "player", playerId: "p0" }));
-      assert.ok(html.includes("Du bist Imposter"));
+      assert.ok(html.includes('aria-expanded="false"'));
+      assert.ok(html.includes("Rolle anzeigen"));
       engine.handleAdminAction({ action: "start_selection" });
+      await check();
+      engine.handleAdminAction({ action: "select_player", value: "Alice" });
+      engine.handleAdminAction({ action: "vote_imposter" });
       await check();
     }
     if (mode === "drinking") {

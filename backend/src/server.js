@@ -5,6 +5,9 @@ const { Server } = require("socket.io");
 const { timingSafeEqual, randomBytes, randomInt } = require("node:crypto");
 const { createGameRoom } = require("./gameRoom");
 
+const lobbyReactions = new Set(["😂", "🔥", "👀", "🍻", "❤️"]);
+const reactionCooldownMs = 400;
+
 function matchesSecret(value, secret) {
   if (typeof value !== "string") return false;
   const supplied = Buffer.from(value);
@@ -151,6 +154,17 @@ function createGameServer({
     socket.on("disconnect", () => {
       if (!closing) getRoom(socket.data.roomCode)?.disconnected(socket);
     });
+    socket.on("lobby_reaction", emoji => {
+      if (socket.data.role !== "player" || !lobbyReactions.has(emoji)) return;
+      const room = getRoom(socket.data.roomCode);
+      if (!room || room.gameEngine.currentMode || room.showLeaderboard) return;
+      const player = room.players.get(socket.data.playerId);
+      if (player?.socketId !== socket.id) return;
+      const now = Date.now();
+      if (now - (player.lastReactionAt ?? 0) < reactionCooldownMs) return;
+      player.lastReactionAt = now;
+      room.transport.emit("lobby_reaction", emoji);
+    });
     socket.on("player_action", payload => {
       const room = getRoom(socket.data.roomCode);
       if (!room || socket.data.role !== "player" || !room.players.has(socket.data.playerId)) return;
@@ -199,8 +213,12 @@ function createGameServer({
       const includedHost = ["montagsmaler", "whatis", "guesscolor", "slf"].includes(mode?.name);
       room.gameEngine.handleAdminAction(payload, room.transport);
       const action = typeof payload === "string" ? payload : payload?.action;
-      if (action === "lobby") { room.showLeaderboard = false; room.transport.emit("leaderboard_toggle", false); }
-      if (action === "lobby" && includedHost) room.updatePlayers();
+      if (action === "lobby") {
+        room.showLeaderboard = false;
+        room.transport.emit("leaderboard_toggle", false);
+        if (includedHost) room.updatePlayers();
+        else room.sendPlayers();
+      }
       if (mode?.name === "whatis" && action !== "lobby") {
         if (mode.screen !== previousScreen && room.timerRemaining !== null) room.clearTimer(true);
       } else if (["lobby", "next", "next_question", "next_image", "next_hint", "next_round", "slf_next_round", "correct"].includes(action)) room.clearTimer(true);

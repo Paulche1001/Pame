@@ -227,6 +227,27 @@ async function main() {
     }
     await admin.text("2 Spieler online");
     console.log("Browser smoke: two players joined.");
+    await alice.text("2 Spieler online");
+    await alice.until("document.querySelectorAll('.lobby-avatar').length === 2");
+    assert.equal(await alice.evaluate("document.querySelector('.lobby-avatar[data-self=true] .lobby-avatar__name').textContent"), "Alice");
+    for (const [width, height] of [[320,480], [390,844], [1024,768]]) {
+      await viewport(alice, width, height);
+      assert.ok(await alice.evaluate("document.documentElement.scrollHeight <= innerHeight"), "Player lobby fits " + width);
+    }
+    await viewport(alice,390,844);
+    const starColor = "getComputedStyle(document.querySelector('.lobby-star')).color";
+    const beforeTap = await alice.evaluate(starColor);
+    await alice.button("Pame-Stern umfärben");
+    await alice.until(starColor + " !== " + JSON.stringify(beforeTap));
+    assert.equal(await bob.evaluate(starColor), beforeTap);
+    await alice.button("🔥");
+    await bob.button("😂");
+    for (const p of [alice, bob, admin]) {
+      await p.until("document.querySelectorAll('.lobby-floats span').length === 2");
+      assert.equal(await p.evaluate("getComputedStyle(document.querySelector('.lobby-floats')).pointerEvents"), "none");
+    }
+    await snapshot(alice, "player-lobby-reactions");
+    await alice.until("document.querySelectorAll('.lobby-floats span').length === 0");
     assert.equal(await alice.evaluate("document.querySelector('.app-content .room-banner')"),null);
     await alice.button("Einstellungen");
     await alice.until("document.querySelector('#pame-settings').open");
@@ -266,6 +287,11 @@ async function main() {
       await new Promise((resolve, reject) => guest.emit("player_join", { roomCode, playerId: "layout-" + i, playerToken: "layout-token-for-responsive-test-" + i, name: i === 0 ? "SehrLangerSpielernameOhneLeerzeichen1234567".slice(0,40) : "Gast " + i }, response => response.success ? resolve() : reject(Error(response.message))));
     }
     await admin.text("20 Spieler online");
+    await alice.text("20 Spieler online");
+    await viewport(alice, 320, 480);
+    assert.equal(await alice.evaluate("document.querySelectorAll('.lobby-avatar').length"), 20);
+    assert.ok(await alice.evaluate("document.querySelector('.lobby-reactions').getBoundingClientRect().bottom <= innerHeight"));
+    await viewport(alice, 390, 844);
     for (const [width, height] of [[360,800],[390,844],[768,1024],[1024,768],[1440,1000]]) {
       await viewport(admin,width,height);
       const layout = await admin.evaluate("(()=>{const a=document.querySelector('.player-panel').getBoundingClientRect(),b=document.querySelector('.game-grid').getBoundingClientRect(),c=document.querySelector('.player-chips').getBoundingClientRect();return {side:b.right<=a.left,height:c.height,columns:getComputedStyle(document.querySelector('.game-grid')).gridTemplateColumns.split(' ').length};})()");
@@ -1606,23 +1632,45 @@ async function main() {
     await mode("Imposter");
     await admin.text(hostName);
     assert.equal(await admin.evaluate("document.querySelector('.setup-dialog input[type=text]')"), null);
-    await admin.button("Spiel starten");
-    await alice.until("!!document.querySelector('.round-content summary')");
-    await alice.evaluate("document.querySelector('.round-content summary').click()");
-    await alice.text(gameEngine.currentMode.imposters.has("Alice") ? "Du bist Imposter" : "Du bist Crewmate");
+    await admin.button("Hilfswörter für Imposter");
+    await admin.button("Zur Vorbereitung");
+    await alice.text("Der Spielleiter startet die Runde.");
+    await admin.text("Ohne Hilfswort");
+    for (const p of [alice, admin]) {
+      await viewport(p, 320, 480);
+      assert.ok(await p.evaluate("document.documentElement.scrollHeight <= innerHeight"));
+    }
+    await admin.button("Start");
+    const imposter = gameEngine.currentMode;
+    for (const [p, name] of [[alice, "Alice"], [admin, hostName]]) {
+      await p.until('document.querySelector(".imposter-card")?.getAttribute("aria-expanded") === "false"');
+      assert.equal(await p.evaluate("document.body.innerText.includes('Du bist ')"), false);
+      await p.button("Rolle anzeigen");
+      await p.text(imposter.imposters.has(name) ? "Du bist Imposter" : "Du bist Crewmate");
+      await p.text(imposter.imposters.has(name) ? "Kein Hilfswort" : imposter.questions[imposter.currentIndex].word);
+      await roundLayout(p);
+      await p.button("Rolle verbergen");
+      await p.until("!document.body.innerText.includes('Du bist ')");
+    }
     await admin.button("Abstimmung");
-    await alice.until("!!document.querySelector('input[type=radio]')");
+    await alice.text("0/3 haben abgestimmt");
     await roundLayout(admin);
     await roundLayout(alice);
-    const target = [...gameEngine.currentMode.imposters][0];
-    for (const p of [alice, bob]) {
-      await p.until("document.querySelector('input[type=radio]') !== null");
-      await p.evaluate(`Array.from(document.querySelectorAll('li')).find(li=>li.textContent.includes(${JSON.stringify(target === (p === alice ? "Alice" : "Bob") ? "Du" : target)})).querySelector('input').click()`);
+    const target = [...imposter.imposters][0];
+    for (const [p, name] of [[alice, "Alice"], [bob, "Bob"]]) {
+      await p.until("!!document.querySelector('.imposter-row')");
+      await p.evaluate(`Array.from(document.querySelectorAll('.imposter-row')).find(row=>row.querySelector('.imposter-name').textContent===${JSON.stringify(target === name ? target + " (Du)" : target)}).click()`);
+      await p.text("Stimme abgegeben");
     }
+    await admin.text("2/3 haben abgestimmt");
+    assert.equal(await admin.evaluate("document.querySelectorAll('.imposter-row[aria-pressed=true], .imposter-track').length"), 0);
     await admin.button("Abstimmung auswerten");
-    await alice.text("Crewmate");
+    await alice.text("Crewmates gewinnen!");
+    await alice.text(imposter.questions[imposter.currentIndex].word);
+    await alice.text(target);
+    await alice.until("document.querySelectorAll('.imposter-track').length === 3");
     await admin.button("Nächste Runde");
-    await alice.until("!!document.querySelector('.round-content details') && !document.querySelector('.round-content details').open");
+    await alice.until('document.querySelector(".imposter-card")?.getAttribute("aria-expanded") === "false"');
     await admin.button("Verlassen");
     await admin.text("Was spielt ihr heute?");
 
