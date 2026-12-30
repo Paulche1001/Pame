@@ -69,6 +69,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
   const [slfRounds, setSlfRounds] = useState(5);
 
   const [imposterCount, setImposterCount] = useState(1);
+  const [helpWords, setHelpWords] = useState(true);
   const [schlueckeCount, setSchlueckeCount] = useState(2);
   const [adminName, setAdminName] = useState("");
 
@@ -130,7 +131,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
     if (game.id === "whois") { setWhoisVariant("whois_emojis"); setQuestionCount(5); }
     if (game.id === "pixel") setPixelCount(Math.min(5, gameState?.pixelImageCount ?? 5));
     if (game.id === "slf") { setSlfCats(["Stadt", "Land", "Fluss"]); setSlfCatInput(""); setSlfRounds(5); }
-    if (game.id === "imposter") setImposterCount(1);
+    if (game.id === "imposter") { setImposterCount(1); setHelpWords(true); }
   };
   const addCategory = () => {
     const category = slfCatInput.trim();
@@ -146,7 +147,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
       pixel: { modeName: "pixel", options: { questionCount: pixelCount } },
       whois: { modeName: whoisVariant, options: { questionCount } },
       slf: { modeName: "slf", options: { categories: slfCats, rounds: slfRounds, graceSeconds: 5 } },
-      imposter: { modeName: "imposter", options: { imposterCount, adminName: String(adminName).trim() } },
+      imposter: { modeName: "imposter", options: { imposterCount, helpWords, adminName: String(adminName).trim() } },
       drinking: { modeName: "drinking", options: { adminName: String(adminName).trim(), schlueckeCount } },
     };
     socket.emit("admin_select_mode", settings[id] || id);
@@ -220,7 +221,7 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
               setModeSetup(null);
             }} />
         ) : modeSetup && (
-          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate", "whatis", "quizpoker", "guesscolor", "whois", "slf"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
+          <GameSetupDialog game={modeSetup} onClose={() => setModeSetup(null)} onStart={startGame} disabled={startDisabled} startLabel={["pixel", "estimate", "whatis", "quizpoker", "guesscolor", "whois", "slf", "imposter"].includes(modeSetup.id) ? "Zur Vorbereitung" : undefined}>
             {modeSetup.id === "guesscolor" && <>
               <label className="field">Anzahl der Runden
                 <input type="number" min={1} max={gameState?.colorMotifCount} value={colorRounds}
@@ -275,6 +276,9 @@ function RoomAdmin({ roomCode, hostKey, onInvalid }) {
             {(modeSetup.id === "imposter" || modeSetup.id === "drinking") && <p className="muted">Du spielst als <strong>{adminName}</strong> mit.</p>}
             {modeSetup.id === "imposter" && <>
               <label className="field">Anzahl der Imposter<input type="number" min={1} max={Math.max(1, Math.floor(players.length / 2))} value={imposterCount} onChange={event => setImposterCount(Math.max(1, Math.min(Math.floor(players.length / 2), Number(event.target.value))))} /></label>
+              <button type="button" className="fullscreen-switch" role="switch" aria-checked={helpWords} onClick={() => setHelpWords(!helpWords)}>
+                Hilfswörter für Imposter<span aria-hidden="true" />
+              </button>
               {players.length < 2 && <p className="muted">Für Imposter müssen mindestens zwei Spieler beitreten.</p>}
             </>}
             {modeSetup.id === "drinking" && <>
